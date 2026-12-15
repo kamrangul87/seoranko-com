@@ -161,21 +161,12 @@ export const FIX_STRATEGY_PRODUCT_DECISIONS = {
   crawlPagesPerRunFree: 25 as number,
 
   /**
-   * Per-crawl page enqueue limit — paid fallback when Stripe Price/Product
-   * metadata does not set `seoranko_crawl_pages` (or `crawl_pages_per_run`).
-   * Chosen 2026-10-14 (pre-launch): **100 (Starter)** — never silently use
-   * Pro's 500. Missing/unknown metadata must log an error and use this
-   * lowest paid tier. Per-plan caps live on SEORANKO_PLANS.pagesPerCrawlDisplay
-   * (Starter 100 / Pro 500 / Agency 2000) and are applied when metadata is set
-   * or when resolving a known plan_id for display/tests.
+   * Starter's page cap, used only in upgrade-prompt copy. NOT an enforcement
+   * fallback: paid caps come from src/lib/stripe/plan-limits.ts
+   * (PLAN_LIMITS_BY_PRICE_ENV, keyed by the Stripe price env vars). An
+   * unknown price throws there instead of falling back to this number.
    */
   crawlPagesPerRunPaidDefault: 100 as number,
-
-  /**
-   * Stripe metadata key (Price, then Product, then Subscription) for the
-   * per-crawl page limit. Value must be a positive integer.
-   */
-  crawlPagesStripeMetadataKey: 'seoranko_crawl_pages' as string,
 
   /**
    * Render guard — body word floor (after stripping tags/scripts).

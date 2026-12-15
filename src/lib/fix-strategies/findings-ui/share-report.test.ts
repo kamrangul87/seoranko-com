@@ -12,6 +12,7 @@ import {
   buildShareableReport,
   parseOutcomeLedger,
   renderReportText,
+  toPublicShareableReport,
 } from './share-report'
 import { BANNED_CLAIM_WORDS_RE } from '@/lib/copy-rules'
 
@@ -216,6 +217,40 @@ describe('buildShareableReport', () => {
     const report = await buildShareableReport({ siteId: 'site-c', origin: 'https://example.com', store, repoRoot: ledgerRoot })
     expect(report.notFixed.length).toBe(1)
     expect(report.notFixed[0]!.finding.whyNotAutoFixed).toBeTruthy()
+  })
+})
+
+describe('toPublicShareableReport', () => {
+  beforeEach(() => {
+    resetMemoryFindingsStore()
+    useMemoryFindingsStore()
+  })
+
+  it('carries no siteId, finding id or user id — only what the share page renders', async () => {
+    const SITE = '9f1c2b7a-1234-4abc-8def-0123456789ab'
+    const USER = '0a0b0c0d-1111-4222-8333-444455556666'
+    const store = createMemoryFindingsStore()
+    const run = await store.createRun({ siteId: SITE, userId: USER, origin: 'https://example.com' })
+    await store.upsertFindings({
+      siteId: SITE,
+      userId: USER,
+      runId: run.id,
+      findings: [makeFinding()],
+      internalEvidence: [],
+    })
+    const raw = await buildShareableReport({ siteId: SITE, origin: 'https://example.com', store })
+    expect(raw.detected.length).toBe(1)
+    // The internal shape does carry the id; the projection is what removes it.
+    expect(JSON.stringify(raw)).toContain(SITE)
+
+    const pub = toPublicShareableReport(raw)
+    const json = JSON.stringify(pub)
+    expect(json).not.toContain(SITE)
+    expect(json).not.toContain(USER)
+    expect(json).not.toContain(run.id)
+    expect(json).not.toMatch(/"siteId"|"acceptedBy"|"proposedDiff"|"internalEvidence"/)
+    expect(pub.detected[0]!.finding.pageUrl).toBe('https://example.com/page')
+    expect(renderReportText(pub)).not.toContain(SITE)
   })
 })
 

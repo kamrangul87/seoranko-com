@@ -4,6 +4,7 @@ import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import {
   buildShareableReport,
   renderReportText,
+  toPublicShareableReport,
 } from '@/lib/fix-strategies/findings-ui/share-report'
 
 export const dynamic = 'force-dynamic'
@@ -44,13 +45,15 @@ export async function GET(
   const format = url.searchParams.get('format') === 'text' ? 'text' : 'json'
 
   const store = getFindingsStore()
-  const report = await buildShareableReport({
+  // Public projection: the token is the only key; no siteId or other
+  // internal id leaves this route (see toPublicShareableReport).
+  const report = toPublicShareableReport(await buildShareableReport({
     siteId: site.id,
     origin: `https://${site.domain}`,
     from,
     to,
     store,
-  })
+  }))
 
   if (format === 'text') {
     return new NextResponse(renderReportText(report), {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireSiteOwner } from '@/lib/require-site-owner'
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { gscAvailableEndDate } from '@/lib/gsc/client'
 import { aggregateWindowForQueryPage, pickWindowDates, type QueryPageDaily } from '@/lib/gsc/opportunities'
@@ -10,6 +11,8 @@ export const maxDuration = 120
 export async function GET(req: Request): Promise<Response> {
   const { searchParams } = new URL(req.url)
   const siteId = searchParams.get('siteId') || ''
+  const owner = await requireSiteOwner(req, siteId)
+  if (!owner.ok) return owner.response
   if (!siteId) return NextResponse.json({ error: 'siteId is required' }, { status: 400 })
   try {
     const sb = createServiceRoleClient()

@@ -1,14 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   assertFixWriteEntitled,
-  crawlDailyLimitForUser,
-  crawlPageQuotaForUser,
-  crawlPagesCapForPlanId,
   formatPlanPageLimitMessage,
   isMasterUserEmail,
-  paidCrawlPagesFromStripe,
+  planLimitsForUser,
 } from '@/lib/stripe/entitlements'
-import { SEORANKO_PLANS } from '@/lib/stripe/plans'
+import { UnknownPlanPriceError } from '@/lib/stripe/plan-limits'
 import {
   reserveCrawlStart,
   releaseCrawlStart,
@@ -101,81 +98,108 @@ describe('assertFixWriteEntitled', () => {
   })
 })
 
-describe('crawlPageQuotaForUser', () => {
+function mockStripePrice(priceId: string | null) {
+  vi.mocked(getStripe).mockReturnValue({
+    subscriptions: {
+      retrieve: vi.fn().mockResolvedValue({
+        // Metadata deliberately set: limits must ignore it.
+        metadata: { seoranko_crawl_pages: '9999', crawl_pages_per_run: '9999' },
+        items: { data: [{ price: { id: priceId, metadata: { seoranko_crawl_pages: '9999' } } }] },
+      }),
+    },
+  } as never)
+}
+
+describe('planLimitsForUser', () => {
+  beforeEach(() => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+    process.env.STRIPE_STARTER_PRICE_ID = 'price_starter_test'
+    process.env.STRIPE_PRO_PRICE_ID = 'price_pro_test'
+    process.env.STRIPE_AGENCY_PRICE_ID = 'price_agency_test'
+  })
   afterEach(() => {
     vi.clearAllMocks()
+    vi.restoreAllMocks()
     delete process.env.MASTER_EMAIL
     delete process.env.STRIPE_SECRET_KEY
+    delete process.env.STRIPE_STARTER_PRICE_ID
+    delete process.env.STRIPE_PRO_PRICE_ID
+    delete process.env.STRIPE_AGENCY_PRICE_ID
   })
 
-  it('returns free 25-page quota by default', async () => {
+  it('no subscription → free tier (25 pages, free daily starts)', async () => {
     mockSubscriptionRow(null)
-    await expect(
-      crawlPageQuotaForUser({ userId: 'u1', email: 'a@b.co' }),
-    ).resolves.toEqual({
-      maxPages: FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree,
+    await expect(planLimitsForUser({ userId: 'u1', email: 'a@b.co' })).resolves.toMatchObject({
+      crawlPagesPerRun: FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree,
+      crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDayFree,
       planLabel: 'free',
       isFree: true,
     })
+    expect(getStripe).not.toHaveBeenCalled()
   })
 
-  it('falls back to Starter (100), never 500, when Stripe metadata absent', async () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
-    mockSubscriptionRow({
-      status: 'active',
-      plan_id: 'seoranko_starter',
-      stripe_subscription_id: 'sub_x',
-    })
-    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
-    vi.mocked(getStripe).mockReturnValue({
-      subscriptions: {
-        retrieve: vi.fn().mockResolvedValue({
-          metadata: {},
-          items: { data: [{ price: { id: 'price_x', metadata: {}, product: { metadata: {} } } }] },
-        }),
-      },
-    } as never)
-    await expect(
-      crawlPageQuotaForUser({ userId: 'u1', email: 'a@b.co' }),
-    ).resolves.toMatchObject({
-      maxPages: 100,
-      planLabel: 'Starter',
+  it('canceled subscription → free tier', async () => {
+    mockSubscriptionRow({ status: 'canceled', plan_id: 'seoranko_pro', stripe_subscription_id: 'sub_x' })
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({ isFree: true })
+  })
+
+  it.each([
+    ['price_starter_test', 100, 'Starter'],
+    ['price_pro_test', 500, 'Pro'],
+    ['price_agency_test', 2000, 'Agency'],
+  ])('price %s → %i pages (metadata ignored)', async (priceId, pages, label) => {
+    mockSubscriptionRow({ status: 'active', plan_id: undefined, stripe_subscription_id: 'sub_x' })
+    mockStripePrice(priceId)
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({
+      crawlPagesPerRun: pages,
+      crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed,
+      planLabel: label,
       isFree: false,
     })
-    expect(FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunPaidDefault).toBe(100)
-    expect(err).toHaveBeenCalled()
-    const msg = String(err.mock.calls[0]?.[0] ?? '')
-    expect(msg).toMatch(/falling back to Starter/i)
-    err.mockRestore()
   })
 
-  it('reads seoranko_crawl_pages from Stripe Price metadata', async () => {
-    mockSubscriptionRow({
-      status: 'active',
-      plan_id: 'seoranko_starter',
-      stripe_subscription_id: 'sub_x',
-    })
-    process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+  it('unknown price on an active subscription throws (no fallback to 100)', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockSubscriptionRow({ status: 'active', plan_id: 'seoranko_starter', stripe_subscription_id: 'sub_x' })
+    mockStripePrice('price_someone_else')
+    await expect(planLimitsForUser({ userId: 'u1' })).rejects.toBeInstanceOf(UnknownPlanPriceError)
+    expect(err.mock.calls.some((c) => /unknown Stripe price/.test(String(c[0])))).toBe(true)
+  })
+
+  it('Stripe failure on an active subscription throws and logs', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockSubscriptionRow({ status: 'active', plan_id: 'seoranko_pro', stripe_subscription_id: 'sub_x' })
     vi.mocked(getStripe).mockReturnValue({
-      subscriptions: {
-        retrieve: vi.fn().mockResolvedValue({
-          metadata: {},
-          items: {
-            data: [
-              {
-                price: {
-                  metadata: { seoranko_crawl_pages: '750' },
-                  product: { metadata: {} },
-                },
-              },
-            ],
-          },
-        }),
-      },
+      subscriptions: { retrieve: vi.fn().mockRejectedValue(new Error('stripe down')) },
     } as never)
+    await expect(planLimitsForUser({ userId: 'u1' })).rejects.toThrow('stripe down')
+    expect(err).toHaveBeenCalled()
+  })
+
+  it('warns when stored plan_id disagrees with the price (limits follow the price)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockSubscriptionRow({ status: 'active', plan_id: 'seoranko_starter', stripe_subscription_id: 'sub_x' })
+    mockStripePrice('price_agency_test')
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({ crawlPagesPerRun: 2000 })
+    expect(warn.mock.calls.some((c) => /plan_id mismatch/.test(String(c[0])))).toBe(true)
+  })
+
+  it('subscription lookup error → free tier (fail closed), logged', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: { message: 'db down' } })
+    const eq = vi.fn().mockReturnValue({ maybeSingle })
+    const select = vi.fn().mockReturnValue({ eq })
+    vi.mocked(createServiceRoleClient).mockReturnValue({ from: vi.fn().mockReturnValue({ select }) } as never)
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({ isFree: true })
+    expect(err).toHaveBeenCalled()
+  })
+
+  it('master email → Agency limits without a subscription row', async () => {
+    process.env.MASTER_EMAIL = 'owner@example.com'
     await expect(
-      crawlPageQuotaForUser({ userId: 'u1', email: 'a@b.co' }),
-    ).resolves.toMatchObject({ maxPages: 750, isFree: false })
+      planLimitsForUser({ userId: 'u1', email: 'owner@example.com' }),
+    ).resolves.toMatchObject({ crawlPagesPerRun: 2000, planLabel: 'Agency', isFree: false })
+    expect(createServiceRoleClient).not.toHaveBeenCalled()
   })
 })
 
@@ -188,32 +212,6 @@ describe('formatPlanPageLimitMessage', () => {
         planLabel: 'free',
       }),
     ).toBe('25 of 180 pages crawled — free plan limit')
-  })
-})
-
-describe('crawlDailyLimitForUser', () => {
-  afterEach(() => {
-    vi.clearAllMocks()
-    delete process.env.MASTER_EMAIL
-  })
-
-  it('returns free tier by default', async () => {
-    mockSubscriptionRow(null)
-    await expect(
-      crawlDailyLimitForUser({ userId: 'u1', email: 'a@b.co' }),
-    ).resolves.toBe(FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDayFree)
-  })
-
-  it('returns subscribed tier for active plans and master', async () => {
-    mockSubscriptionRow({ status: 'trialing', plan_id: 'seoranko_starter' })
-    await expect(
-      crawlDailyLimitForUser({ userId: 'u1', email: 'a@b.co' }),
-    ).resolves.toBe(FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed)
-
-    process.env.MASTER_EMAIL = 'owner@example.com'
-    await expect(
-      crawlDailyLimitForUser({ userId: 'u1', email: 'owner@example.com' }),
-    ).resolves.toBe(FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed)
   })
 })
 
@@ -284,38 +282,8 @@ describe('reserveCrawlStart with explicit limit', () => {
 })
 
 describe('product-decisions page limits', () => {
-  it('ships free 25 and paid fallback Starter 100 (never silent 500)', () => {
+  it('ships free 25 (paid caps live in plan-limits.ts)', () => {
     expect(FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree).toBe(25)
     expect(FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunPaidDefault).toBe(100)
-  })
-})
-
-describe('crawlPagesCapForPlanId', () => {
-  it('maps each plan to its page cap', () => {
-    expect(crawlPagesCapForPlanId('seoranko_starter')).toBe(100)
-    expect(crawlPagesCapForPlanId('seoranko_pro')).toBe(500)
-    expect(crawlPagesCapForPlanId('seoranko_agency')).toBe(2000)
-    expect(SEORANKO_PLANS.seoranko_starter.pagesPerCrawlDisplay).toBe(100)
-    expect(SEORANKO_PLANS.seoranko_pro.pagesPerCrawlDisplay).toBe(500)
-    expect(SEORANKO_PLANS.seoranko_agency.pagesPerCrawlDisplay).toBe(2000)
-  })
-
-  it('unknown plan id falls back to Starter 100, never 500', () => {
-    expect(crawlPagesCapForPlanId('legacy_unknown')).toBe(100)
-    expect(crawlPagesCapForPlanId(null)).toBe(100)
-  })
-})
-
-describe('paidCrawlPagesFromStripe', () => {
-  afterEach(() => {
-    vi.clearAllMocks()
-    delete process.env.STRIPE_SECRET_KEY
-  })
-
-  it('logs and returns Starter 100 when subscription id missing', async () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await expect(paidCrawlPagesFromStripe(null)).resolves.toBe(100)
-    expect(err).toHaveBeenCalled()
-    err.mockRestore()
   })
 })

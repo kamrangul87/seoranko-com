@@ -232,7 +232,74 @@ export async function buildShareableReport(input: {
   }
 }
 
-function sourceLine(f: UiFinding): string {
+/**
+ * Public share-link projection. A share link is keyed by its token alone, so
+ * the payload must not carry internal identifiers: no siteId, no finding id,
+ * no acceptedBy user id, no proposed diffs or internal evidence. Only the
+ * fields the /report/[token] page and renderReportText actually read.
+ */
+export type PublicReportFinding = {
+  finding: {
+    pageUrl: string | null
+    ownerPlainEnglish: string | null
+    whyNotAutoFixed: string | null
+    sourceTier: UiFinding['sourceTier']
+    primarySourceId: number | null
+    sources: { sourceId: number; url: string | null; verifiedOn: string | null }[]
+  }
+  ledger: LedgerEntry | null
+}
+
+export type PublicShareableReport = {
+  origin: string
+  from: string | null
+  to: string | null
+  generatedAt: string
+  detected: PublicReportFinding[]
+  fixesApplied: FixAppliedEntry[]
+  resolved: PublicReportFinding[]
+  regressed: PublicReportFinding[]
+  notFixed: PublicReportFinding[]
+}
+
+function toPublicFinding(entry: ReportFinding): PublicReportFinding {
+  const f = entry.finding
+  return {
+    finding: {
+      pageUrl: f.pageUrl,
+      ownerPlainEnglish: f.ownerPlainEnglish,
+      whyNotAutoFixed: f.whyNotAutoFixed,
+      sourceTier: f.sourceTier,
+      primarySourceId: f.primarySourceId,
+      sources: f.sources.map((s) => ({
+        sourceId: s.sourceId,
+        url: s.url,
+        verifiedOn: s.verifiedOn ?? null,
+      })),
+    },
+    ledger: entry.ledger,
+  }
+}
+
+export function toPublicShareableReport(report: ShareableReport): PublicShareableReport {
+  return {
+    origin: report.origin,
+    from: report.from,
+    to: report.to,
+    generatedAt: report.generatedAt,
+    detected: report.detected.map(toPublicFinding),
+    fixesApplied: report.fixesApplied.map((e) => ({
+      page: e.page,
+      plainEnglish: e.plainEnglish,
+      ledger: e.ledger,
+    })),
+    resolved: report.resolved.map(toPublicFinding),
+    regressed: report.regressed.map(toPublicFinding),
+    notFixed: report.notFixed.map(toPublicFinding),
+  }
+}
+
+function sourceLine(f: PublicReportFinding['finding']): string {
   const id = f.primarySourceId
   const row = (id != null ? f.sources.find((s) => s.sourceId === id) : null) ?? f.sources[0] ?? null
   const verified = row?.verifiedOn ? `, verified ${row.verifiedOn}` : ''
@@ -241,7 +308,7 @@ function sourceLine(f: UiFinding): string {
 }
 
 /** Plain-text rendering — what a share link's page shows, and what pastes cleanly into chat. */
-export function renderReportText(report: ShareableReport): string {
+export function renderReportText(report: ShareableReport | PublicShareableReport): string {
   const lines: string[] = []
   const range =
     report.from || report.to

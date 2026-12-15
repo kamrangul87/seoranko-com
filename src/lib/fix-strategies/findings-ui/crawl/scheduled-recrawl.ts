@@ -11,10 +11,7 @@
  * - Resolution only for URLs assessed in that run (orchestrator contract).
  */
 
-import {
-  crawlDailyLimitForUser,
-  crawlPageQuotaForUser,
-} from '@/lib/stripe/entitlements'
+import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { CrawlRunRecord } from './constants'
 import {
   failAbandonedCrawlRuns,
@@ -56,6 +53,7 @@ export type ScheduledSkipReason =
   | 'in_progress_this_week'
   | 'two_consecutive_scheduled_failures'
   | 'crawl_quota'
+  | 'plan_unresolved'
   | 'no_origin'
 
 export type ScheduledSiteDecision =
@@ -347,12 +345,37 @@ export async function runScheduledRecrawlForSite(
     }
   }
 
-  const dailyLimit =
-    opts?.dailyLimit ??
-    (await crawlDailyLimitForUser({
-      userId: site.userId,
-      email: site.email,
-    }))
+  // One plan-limit lookup (daily starts + page cap) unless tests inject both.
+  const injected =
+    opts?.dailyLimit != null && opts?.maxPages != null && opts.planLabel
+      ? { dailyLimit: opts.dailyLimit, maxPages: opts.maxPages, planLabel: opts.planLabel }
+      : null
+  let resolved: { dailyLimit: number; maxPages: number; planLabel: string }
+  if (injected) {
+    resolved = injected
+  } else {
+    try {
+      const limits = await planLimitsForUser({ userId: site.userId, email: site.email })
+      resolved = {
+        dailyLimit: opts?.dailyLimit ?? limits.crawlRunsPerDay,
+        maxPages: opts?.maxPages ?? limits.crawlPagesPerRun,
+        planLabel: opts?.planLabel ?? limits.planLabel,
+      }
+    } catch (err) {
+      // Cause already logged by planLimitsForUser / getPlanLimits.
+      return {
+        siteId: site.siteId,
+        userId: site.userId,
+        origin,
+        decision: {
+          action: 'skip',
+          reason: 'plan_unresolved',
+          detail: `Plan limits could not be resolved: ${err instanceof Error ? err.message : String(err)}`,
+        },
+      }
+    }
+  }
+  const dailyLimit = resolved.dailyLimit
   const reserve = opts?.reserve ?? reserveCrawlStart
   const release = opts?.release ?? releaseCrawlStart
   const reservation = await reserve(site.userId, dailyLimit)
@@ -369,13 +392,7 @@ export async function runScheduledRecrawlForSite(
     }
   }
 
-  const pageQuota =
-    opts?.maxPages != null && opts.planLabel
-      ? { maxPages: opts.maxPages, planLabel: opts.planLabel }
-      : await crawlPageQuotaForUser({
-          userId: site.userId,
-          email: site.email,
-        })
+  const pageQuota = { maxPages: resolved.maxPages, planLabel: resolved.planLabel }
 
   let runId: string
   try {

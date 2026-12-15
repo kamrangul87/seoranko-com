@@ -8,8 +8,8 @@
  * Swap price IDs / add tiers later without touching checkout or webhook
  * code: set the env var named by priceEnvVar to the real Stripe Price id.
  *
- * pagesPerCrawlDisplay is marketing copy only — crawl page caps are still
- * enforced via entitlements + Stripe Price metadata (see entitlements.ts).
+ * pagesPerCrawlDisplay is display copy. Crawl page caps are enforced by
+ * src/lib/stripe/plan-limits.ts, keyed by the Stripe price env vars.
  */
 
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
@@ -35,17 +35,11 @@ export type SeorankoPlan = {
 }
 
 /**
- * True of every paid tier today: checkout and entitlements only
- * distinguish "subscribed" from "free" (src/lib/stripe/entitlements.ts),
- * not one paid tier from another. The one real per-tier lever that
- * already exists is crawl-pages-per-run, which paidCrawlPagesFromStripe()
- * reads from the subscribed Stripe Price's metadata
- * (FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesStripeMetadataKey) — set that
- * metadata key differently on each of the three real Stripe Prices to
- * make Starter/Pro/Agency actually enforce different crawl sizes. Until
- * that metadata is set, all three unlock the same allowance. Do not add
- * copy here implying a hard difference (e.g. a site-count cap) that nothing
- * in the code enforces.
+ * Paid tiers share features and differ by crawl pages per run. Enforcement
+ * lives in src/lib/stripe/plan-limits.ts (keyed by the Stripe price env
+ * vars); pagesPerCrawlDisplay here must match it (plan-limits.test.ts).
+ * Do not add copy implying a hard difference (e.g. a site-count cap) that
+ * nothing in the code enforces.
  */
 const SHARED_FEATURES_TAIL = [
   'Full site crawl and audit',
