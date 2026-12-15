@@ -1,0 +1,56 @@
+# I-07 duplicate implementations (non-test src). Pattern -> defining files
+## URL normalisation: exported/declared functions named normali[sz]e*Url|normUrl|normSite|normalizeOrigin
+src/app/api/verify-install/route.ts:9:function normalizeSiteId(domain: string): string {
+src/app/api/fixes/route.ts:18:function normUrl(raw: string): string {
+src/app/api/fixes/route.ts:31:function normSite(raw: string): string {
+src/lib/rank-monitor-pass.ts:165:function normalizeTrackUrl(url: string): string | null {
+src/lib/fix-agent-e2e/compare.ts:33:function normalizeUrl(u: string | null | undefined): string {
+src/lib/normalise-site-url.ts:4:export function normaliseSiteUrl(input: string): string | null {
+src/lib/link-graph/normalize.ts:33:export function normalizeLinkUrl(
+src/lib/supabase/audit-db.ts:39:export function normalizeUrl(url: string): string {
+src/lib/publish-verification.ts:47:function normaliseUrl(url: string): string {
+src/lib/compliance/jurisdiction.ts:16:export function normalizeSiteJurisdiction(
+src/lib/compliance/policy-diff.ts:207:export function normalizeUrl(u: string): string {
+src/lib/registry-url-health.ts:64:export function normalizeRegistryPageUrl(url: string): string {
+src/lib/fix-strategies/shared/url-normalize.ts:19:export function normalizeFixStrategyUrl(
+src/lib/fix-strategies/shared/hop-recording-fetch.ts:73:export function normalizeHopUrl(url: string, base?: string): string | null {
+src/lib/fix-strategies/site-model/index.ts:99:function normalizeUrlPath(urlPath: string): string[] {
+src/lib/fix-strategies/findings-ui/crawl/store.ts:247:export function normalizeAssessedPageUrl(raw: string): string {
+src/lib/fix-strategies/findings-ui/crawl/normalize-public-origin.ts:8:export function normalizePublicOrigin(raw: string): string | null {
+src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.ts:84:function normalizePreviewOrigin(raw: string): string | null {
+src/lib/publisher-adapters/liveness-verifier.ts:42:function normaliseUrl(url: string): string {
+src/lib/drift-tracker.ts:63:  const normalizedUrl = normalizeUrl(page_url);
+## CMS/platform detection
+src/app/api/detect-platform/route.ts:33:function detect(html: string, headers: Headers): DetectedPlatform['platform'] {
+src/lib/site-adapters/detect-cms.ts:9:export async function detectCMS(domain: string): Promise<DetectedCMS> {
+src/lib/site-type-detector.ts:32:export function detectSiteType(html: string, url: string): SiteTypeDetection {
+## Supabase client factories
+src/lib/supabase/ssr-client.ts:9:export function createSupabaseSsrClient(
+src/lib/supabase/js-client.ts:13:export function createSupabaseJsClient(
+src/lib/supabase/service-role.ts:9:export function createServiceRoleClient(): SupabaseClient {
+src/lib/supabase/route-auth.ts:9:export function createRouteAuthClient() {
+src/lib/fix-strategies/findings-ui/crawl/supabase-store.ts:228:export function createSupabaseFindingsStore(
+src/lib/fix-strategies/findings-ui/fix-flow/persist.ts:166:export function createSupabaseFixFlowStore(): FixFlowStore {
+src/lib/fix-strategies/findings-ui/fix-run/store.ts:312:export function createSupabaseFixRunStore(): FixRunStore {
+src/lib/run-heartbeat/supabase-deps.ts:100:export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
+## crawler/fetch entry points (files exporting crawl*/fetch* page helpers)
+src/lib/fetch-page-content.ts
+src/lib/stripe/entitlements.ts
+src/lib/fix-strategies/shared/pagination.ts
+src/lib/fix-strategies/fetch/evidence.ts
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts
+src/lib/fix-strategies/findings-ui/crawl/fetch-page.ts
+src/lib/fix-strategies/findings-ui/crawl/safe-crawl-fetch.ts
+src/lib/site-audit/scorer.ts
+src/lib/crawl-fetch.ts
+## market/location maps
+src/lib/rank-monitor-pass.ts
+src/lib/digest-email.ts
+src/lib/rank-tracker.ts
+src/lib/serp-intent.ts
+src/lib/dataforseo.ts
+src/lib/markets.ts
+src/lib/citation-tracker.ts
+src/lib/winnability.ts
+src/lib/rank-check-log.ts
+src/lib/competitor.ts

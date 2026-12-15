@@ -1,0 +1,58 @@
+# I-05 TODO/FIXME/HACK counts by top folder (src, scripts; excl tests)
+      2 src/lib/structured-article-schema.ts
+      2 src/app/api
+      1 src/lib/article-master.ts
+
+# feature flags (process.env.*ENABLED|FLAG|FEATURE)
+     10 process.env.LEGACY_CUSTOMER_WRITES_ENABLED
+      2 process.env.NEXT_PUBLIC_LEGACY_CUSTOMER_WRITES_ENABLED
+      1 process.env.STRUCTURED_ARTICLE_WRITING_ENABLED
+      1 process.env.CRAWL_RENDER_DISABLED
+
+# hardcoded market/brand/domain defaults (src/**/*.ts,tsx excluding tests and __fixtures__)
+## 'United Kingdom' : 7 files
+src/components/SERPIntentAnalyser.tsx:56:  { value: 2826, label: 'United Kingdom' },
+src/app/dashboard/site-audit/page.tsx:1402:                { title: 'Add key statements', detail: 'Add: instance of (P31) → business (Q4830453) · official website (P85
+src/lib/rank-tracker.ts:15:  uk: { code: 2826, name: 'United Kingdom', flag: '🇬🇧' },
+src/lib/compliance/jurisdiction.ts:7:  { value: 'UK', label: 'United Kingdom' },
+src/lib/compliance/assembler.ts:18:  'United Kingdom': 'the Information Commissioner’s Office (ICO)',
+src/lib/markets.ts:58:  { value: 'UK', label: 'United Kingdom', locationCode: 2826 },
+src/lib/schema-generator.ts:41:  market?: string                // e.g. 'United Kingdom' — used to set inLanguage
+## 'GB' : 2 files
+src/lib/compliance/jurisdiction.ts:23:  if (upper === 'GB' || upper === 'UNITED KINGDOM') return 'UK'
+src/lib/fix-strategies/shared/hreflang-iso-tables.ts:517:    autoFixTo: 'GB',
+## 'en-GB' : 14 files
+src/components/ContentROIDashboard.tsx:245:          {new Date(article.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+src/components/RANKODiagnosisPanel.tsx:563:              <p className="text-xs text-gray-400">{diagnosis.siteUrl} · {new Date(diagnosis.diagnosedAt).toLocaleDateString('
+src/components/RankingAgentDashboard.tsx:796:                  Auto-fixed {new Date(article.last_reoptimise_at).toLocaleDateString('en-GB')}
+src/components/RankingAgentDashboard.tsx:938:                    Rank checked {new Date(article.last_rank_check).toLocaleDateString('en-GB', {
+src/components/RankingAgentDashboard.tsx:946:                    AI citation checked {new Date(article.last_citation_check).toLocaleDateString('en-GB', {
+src/components/CannibalisationPanel.tsx:237:            {result.checkedAt ? ` · Checked ${new Date(result.checkedAt).toLocaleString('en-GB')}` : ''}
+src/components/GEOAuditor.tsx:187:            Audited {new Date(result.auditedAt).toLocaleString('en-GB')} · Results saved to your audit history
+src/app/dashboard/site-audit/page.tsx:1167:              <span>💾 <strong>Loaded from last audit</strong> — {new Date(lastAuditedAt).toLocaleDateString('en-GB', { day
+## autodun : 39 files
+src/components/SitesManager.tsx:13:const BRAND_OPTIONS = ['autodun', 'seoranko', 'fitford', 'other']
+src/components/CompanyFooter.tsx:36:          <Link href="/case-studies/autodun" style={linkStyle}>
+src/components/MarketingNav.tsx:9:  { href: '/case-studies/autodun', label: 'Case study' },
+src/app/api/admin/github-app-health/route.ts:25:  const mintRepo = url.searchParams.get('mint_repo') // e.g. autodun-ai
+src/app/api/admin/github-app-health/route.ts:226:    // Owner-only: open a tiny no-op PR on autodun-ai via App installation token
+src/app/api/cron/verify-link-registry/route.ts:3: * 1. Remap known-wrong tool URLs (mot-checker → mot.autodun.com, etc.)
+src/app/api/cron/scheduled-recrawl/route.ts:5: * Optional: ?domain=autodun.com to limit to one host (acceptance / ops).
+src/app/api/site-audit/fix/route.ts:405:    fixed = fixed.replace(fakeAddressPattern, 'Contact: support@autodun.com');
+## £ : 28 files
+src/lib/time-anchored-claim-repair.ts:23:  standing fact the reader should verify, e.g. "grants of up to £350, subject to change" or
+src/lib/article-master.ts:364:DATED FIGURES: any policy, pricing, grant, or regulatory figure must be written without an absolute date anchor (no "as of ${currentMonth} $
+src/lib/article-master.ts:390:Every specific £ amount, percentage, fee, fine, grant cap, or deadline in the article must come from the live verified facts above, with a 
+src/lib/article-master.ts:391:If it is not in live facts: do NOT guess and do NOT use "approximately £X" as a substitute — write "current rates — verify at [official
+src/lib/article-master.ts:485:- ONLY state a specific £ amount, percentage, cap, or deadline if it appears in the LIVE VERIFIED FACTS above AND you can attach a real sou
+src/lib/article-master.ts:486:- If the figure is NOT in live facts: write around it — e.g. "the scheme covers up to a set percentage of eligible costs — check the off
+src/lib/article-master.ts:493:□ Otherwise → Omit the specific £ / % / deadline entirely — do not invent one
+src/lib/article-master.ts:513:   - A measured outcome with concrete non-invented detail: time taken, steps counted, versions tested — NOT invented grant/price £ or % f
+## 2826 : 5 files
+src/components/SERPIntentAnalyser.tsx:56:  { value: 2826, label: 'United Kingdom' },
+src/app/dashboard/nlp/page.tsx:105:  { label: "United Kingdom", code: 2826 },
+src/app/dashboard/nlp/page.tsx:121:  2826: "UK",
+src/app/dashboard/nlp/page.tsx:136:  Global: 0, UK: 2826, US: 2840, AU: 2036, CA: 2124,
+src/lib/rank-tracker.ts:15:  uk: { code: 2826, name: 'United Kingdom', flag: '🇬🇧' },
+src/lib/markets.ts:58:  { value: 'UK', label: 'United Kingdom', locationCode: 2826 },
+src/lib/competitor.ts:10:  // Was a 4-country ternary falling through to 2826 (UK) for everything

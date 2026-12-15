@@ -1,0 +1,2464 @@
+# npx vitest run --reporter=dot
+# start 2026-12-15T07:44:31Z
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.10 /home/user/seoranko-com
+
+··············stderr | src/lib/quality-regression-suite.test.ts > Quality regression suite A–X (fixtures) > H: Fix All revalidates and returns score from final HTML
+[sentence-integrity] rejected typically-real-repetition match: typically
+[sentence-integrity] rejected typically-real-repetition match: typically
+[sentence-integrity] rejected typically-real-repetition match: typically
+
+stderr | src/lib/quality-regression-suite.test.ts > Quality regression suite A–X (fixtures) > H: Fix All revalidates and returns score from final HTML
+[fix-all] E-E-A-T improve failed: Error: Could not resolve authentication method. Expected either apiKey or authToken to be set. Or for one of the "X-Api-Key" or "Authorization" headers to be explicitly omitted
+    at Anthropic.validateHeaders (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/index.mjs:81:15)
+    at Anthropic.buildHeaders (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:270:14)
+    at Anthropic.buildRequest (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:234:33)
+    at Anthropic.makeRequest (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:312:44)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at improveArticle (/home/user/seoranko-com/src/lib/article-improver.ts:201:20)
+    at fixAllArticleIssues (/home/user/seoranko-com/src/lib/article-fix-all.ts:140:24)
+    at /home/user/seoranko-com/src/lib/quality-regression-suite.test.ts:218:20
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+stderr | src/lib/quality-regression-suite.test.ts > Quality regression suite A–X (fixtures) > H: Fix All revalidates and returns score from final HTML
+[sentence-integrity] rejected typically-real-repetition match: typically
+[sentence-integrity] rejected typically-real-repetition match: typically
+[sentence-integrity] rejected typically-real-repetition match: typically
+
+·························································································································stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run write gate > create_branch via gated tick succeeds when ops require an active gate
+[resolve-source] at run start { siteId: 'site-gate', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-gate', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run write gate > create_branch via gated tick succeeds when ops require an active gate
+[fix-run] started {
+  runId: '096a9223-409d-4f55-b9de-1588cb07e76d',
+  siteId: 'site-gate',
+  findingIds: [ '536e806c-5419-4edc-9a3e-011c916240bd' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebos6',
+  sources: [
+    {
+      id: '536e806c-5419-4edc-9a3e-011c916240bd',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run write gate > create_branch via gated tick succeeds when ops require an active gate
+[fix-run] branch created {
+  runId: '096a9223-409d-4f55-b9de-1588cb07e76d',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebos6'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run write gate > create_branch failure stores plain-language gate message, not raw internals
+[resolve-source] at run start { siteId: 'site-gate-fail', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-gate-fail', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run write gate > create_branch failure stores plain-language gate message, not raw internals
+[fix-run] started {
+  runId: '4d3dca91-af8d-4948-813a-4937ce2c865d',
+  siteId: 'site-gate-fail',
+  findingIds: [ '0fddb993-2339-4927-b2f7-f7dfba2c507c' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebosb',
+  sources: [
+    {
+      id: '0fddb993-2339-4927-b2f7-f7dfba2c507c',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[resolve-source] at run start { siteId: 'site-fix', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-fix', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] started {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  siteId: 'site-fix',
+  findingIds: [
+    'aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231',
+    '7f40a3c5-07c4-403d-9d74-7b30599e0057',
+    'c7179bed-437f-4ab2-9c3d-328621dd6d12'
+  ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebosf',
+  sources: [
+    {
+      id: 'aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231',
+      path: 'public/a.html',
+      sha: 'sha-a.html'
+    },
+    {
+      id: '7f40a3c5-07c4-403d-9d74-7b30599e0057',
+      path: 'public/b.html',
+      sha: 'sha-b.html'
+    },
+    {
+      id: 'c7179bed-437f-4ab2-9c3d-328621dd6d12',
+      path: 'public/c.html',
+      sha: 'sha-c.html'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] branch created {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebosf'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] committed {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] committed {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: '7f40a3c5-07c4-403d-9d74-7b30599e0057',
+  commitSha: 'sha2',
+  path: 'public/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] committed {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'c7179bed-437f-4ab2-9c3d-328621dd6d12',
+  commitSha: 'sha3',
+  path: 'public/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] PR open {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] preview verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231',
+  url: 'https://fix-run-preview-sha1.vercel.app/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] preview verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: '7f40a3c5-07c4-403d-9d74-7b30599e0057',
+  url: 'https://fix-run-preview-sha2.vercel.app/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] preview verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'c7179bed-437f-4ab2-9c3d-328621dd6d12',
+  url: 'https://fix-run-preview-sha3.vercel.app/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] production deploy ready {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  mergeSha: 'sha4',
+  detail: 'fixture production ready for sha4'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] production verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231',
+  url: 'https://fixture.example/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] production verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: '7f40a3c5-07c4-403d-9d74-7b30599e0057',
+  url: 'https://fixture.example/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+[fix-run] production verified {
+  runId: '310dce49-9be9-4db2-81eb-462655eee021',
+  findingId: 'c7179bed-437f-4ab2-9c3d-328621dd6d12',
+  url: 'https://fixture.example/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live
+FIX_RUN_STATE_JSON {
+  "runId": "310dce49-9be9-4db2-81eb-462655eee021",
+  "status": "complete",
+  "phase": "done",
+  "branchName": "seoranko/fix-run-fixture-example-mxoebosf",
+  "prNumber": 1,
+  "prUrl": "https://github.com/fixture/repo/pull/1",
+  "mergeSha": "sha4",
+  "summary": {
+    "total": 3,
+    "committed": 3,
+    "previewVerified": 3,
+    "verifiedLive": 3,
+    "failed": 0,
+    "noop": 0
+  },
+  "items": [
+    {
+      "findingId": "aa56c3b7-068f-4cc1-b3c1-55c1b5fd7231",
+      "status": "verified_live",
+      "commitSha": "sha1",
+      "path": "public/a.html",
+      "previewVerifiedAt": "2026-12-15T07:44:35.395Z",
+      "productionVerifiedAt": "2026-12-15T07:44:35.398Z",
+      "failureReason": null
+    },
+    {
+      "findingId": "7f40a3c5-07c4-403d-9d74-7b30599e0057",
+      "status": "verified_live",
+      "commitSha": "sha2",
+      "path": "public/b.html",
+      "previewVerifiedAt": "2026-12-15T07:44:35.396Z",
+      "productionVerifiedAt": "2026-12-15T07:44:35.399Z",
+      "failureReason": null
+    },
+    {
+      "findingId": "c7179bed-437f-4ab2-9c3d-328621dd6d12",
+      "status": "verified_live",
+      "commitSha": "sha3",
+      "path": "public/c.html",
+      "previewVerifiedAt": "2026-12-15T07:44:35.396Z",
+      "productionVerifiedAt": "2026-12-15T07:44:35.401Z",
+      "failureReason": null
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[resolve-source] at run start { siteId: 'site-fix', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-fix', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] started {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  siteId: 'site-fix',
+  findingIds: [
+    '51011c63-6e2c-4c9c-988c-a0483fa2d3a8',
+    '57fbac27-b77e-4f89-b236-9613614b232d',
+    '4ef8b4d4-b285-4824-b22a-fb4b3ed25b9e'
+  ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoeboss',
+  sources: [
+    {
+      id: '51011c63-6e2c-4c9c-988c-a0483fa2d3a8',
+      path: 'public/a.html',
+      sha: 'sha-a.html'
+    },
+    {
+      id: '57fbac27-b77e-4f89-b236-9613614b232d',
+      path: 'public/b.html',
+      sha: 'sha-b.html'
+    },
+    {
+      id: '4ef8b4d4-b285-4824-b22a-fb4b3ed25b9e',
+      path: 'public/c.html',
+      sha: 'sha-c.html'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] branch created {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  branchName: 'seoranko/fix-run-fixture-example-mxoeboss'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] committed {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '51011c63-6e2c-4c9c-988c-a0483fa2d3a8',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] committed {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '57fbac27-b77e-4f89-b236-9613614b232d',
+  commitSha: 'sha2',
+  path: 'public/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] committed {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '4ef8b4d4-b285-4824-b22a-fb4b3ed25b9e',
+  commitSha: 'sha3',
+  path: 'public/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] PR open {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] preview verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '51011c63-6e2c-4c9c-988c-a0483fa2d3a8',
+  url: 'https://fix-run-preview-sha1.vercel.app/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] preview verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '57fbac27-b77e-4f89-b236-9613614b232d',
+  url: 'https://fix-run-preview-sha2.vercel.app/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] preview verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '4ef8b4d4-b285-4824-b22a-fb4b3ed25b9e',
+  url: 'https://fix-run-preview-sha3.vercel.app/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] production deploy wait pending {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  mergeSha: 'sha4',
+  error: 'Production GitHub deployment still in progress for merge SHA',
+  elapsedMs: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] production deploy ready {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  mergeSha: 'sha4',
+  detail: 'Production deployment ready (test)'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] production verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '51011c63-6e2c-4c9c-988c-a0483fa2d3a8',
+  url: 'https://fixture.example/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] production verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '57fbac27-b77e-4f89-b236-9613614b232d',
+  url: 'https://fixture.example/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > waits for production deploy READY before verifying any production item
+[fix-run] production verified {
+  runId: '73c01229-6a93-420d-bbe1-1c986dcc2628',
+  findingId: '4ef8b4d4-b285-4824-b22a-fb4b3ed25b9e',
+  url: 'https://fixture.example/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > starting Fix my site while a run is active returns already_in_progress with the run
+[resolve-source] at run start { siteId: 'site-fix', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-fix', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > starting Fix my site while a run is active returns already_in_progress with the run
+[fix-run] started {
+  runId: '942c8a8f-b5fb-4fa1-b495-8dfff6a168c9',
+  siteId: 'site-fix',
+  findingIds: [
+    '2e2a3e5e-1d8e-4ed1-97d3-63753858dd2a',
+    'd9eb6b37-8ca4-4c75-8c67-587c24d452c3',
+    'bb86021e-5756-432f-80e3-4ffbcb569ec5'
+  ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebot5',
+  sources: [
+    {
+      id: '2e2a3e5e-1d8e-4ed1-97d3-63753858dd2a',
+      path: 'public/a.html',
+      sha: 'sha-a.html'
+    },
+    {
+      id: 'd9eb6b37-8ca4-4c75-8c67-587c24d452c3',
+      path: 'public/b.html',
+      sha: 'sha-b.html'
+    },
+    {
+      id: 'bb86021e-5756-432f-80e3-4ffbcb569ec5',
+      path: 'public/c.html',
+      sha: 'sha-c.html'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[resolve-source] at run start { siteId: 'site-fix', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-fix', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] started {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  siteId: 'site-fix',
+  findingIds: [
+    '6a2c60ec-ea4b-48a3-be8d-1f709d4a4303',
+    'bc6d6599-e1d8-4dc1-9a5c-fb14d2bbb8a0',
+    '3269993e-3551-40ca-afb9-66b65439a2bc'
+  ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebot7',
+  sources: [
+    {
+      id: '6a2c60ec-ea4b-48a3-be8d-1f709d4a4303',
+      path: 'public/a.html',
+      sha: 'sha-a.html'
+    },
+    {
+      id: 'bc6d6599-e1d8-4dc1-9a5c-fb14d2bbb8a0',
+      path: 'public/b.html',
+      sha: 'sha-b.html'
+    },
+    {
+      id: '3269993e-3551-40ca-afb9-66b65439a2bc',
+      path: 'public/c.html',
+      sha: 'sha-c.html'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] branch created {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebot7'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] committed {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '6a2c60ec-ea4b-48a3-be8d-1f709d4a4303',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] commit failed {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: 'bc6d6599-e1d8-4dc1-9a5c-fb14d2bbb8a0',
+  error: 'Forced fixture failure for public/b.html'
+}
+[fix-failure] record SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+[fix-failure] evaluateAndMaybePause SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] committed {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '3269993e-3551-40ca-afb9-66b65439a2bc',
+  commitSha: 'sha2',
+  path: 'public/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] PR open {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] preview verified {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '6a2c60ec-ea4b-48a3-be8d-1f709d4a4303',
+  url: 'https://fix-run-preview-sha1.vercel.app/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] preview verified {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '3269993e-3551-40ca-afb9-66b65439a2bc',
+  url: 'https://fix-run-preview-sha2.vercel.app/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] production deploy ready {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  mergeSha: 'sha3',
+  detail: 'fixture production ready for sha3'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] production verified {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '6a2c60ec-ea4b-48a3-be8d-1f709d4a4303',
+  url: 'https://fixture.example/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/fix-run.test.ts > fix-run fixture acceptance (3 defects → 1 PR) > partial failure: one transform fails, others complete, PR lacks failed change
+[fix-run] production verified {
+  runId: '498a9233-0ed6-4a29-83ac-3b2aa8622e0c',
+  findingId: '3269993e-3551-40ca-afb9-66b65439a2bc',
+  url: 'https://fixture.example/c.html'
+}
+
+·················stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress fix 096a9223-409d-4f55-b9de-1588cb07e76d Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 310dce49-9be9-4db2-81eb-462655eee021 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 73c01229-6a93-420d-bbe1-1c986dcc2628 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 498a9233-0ed6-4a29-83ac-3b2aa8622e0c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+············································stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > returns preview from GitHub deployment statuses when available
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 1,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > commitSha overrides branch tip — refuses deployments for a different SHA
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  status: 200,
+  count: 1,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments return 403
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null,
+  body: '{"message":"Resource not accessible by integration"}'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments return 403
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments return 403
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments return 403
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments return 403
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: true, url: 'https://widget-cb33dqkht-team.vercel.app' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to commit status when target_url is a vercel.app host
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to commit status when target_url is a vercel.app host
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to commit status when target_url is a vercel.app host
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: {
+    ok: true,
+    source: 'commit_status',
+    url: 'https://widget-cb33dqkht-team.vercel.app'
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > fails hard with auth message when preview returns 401
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 1,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > reports deployments HTTP 403 as the missing signal when no fallback yields a URL
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null,
+  body: '{"message":"Resource not accessible by integration"}'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > reports deployments HTTP 403 as the missing signal when no fallback yields a URL
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > reports deployments HTTP 403 as the missing signal when no fallback yields a URL
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > reports deployments HTTP 403 as the missing signal when no fallback yields a URL
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > reports deployments HTTP 403 as the missing signal when no fallback yields a URL
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: {
+    ok: false,
+    error: 'No vercel[bot] PR comment with a preview URL yet'
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments 403 and commit statuses are absent
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null,
+  body: '{"message":"Resource not accessible by integration"}'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments 403 and commit statuses are absent
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments 403 and commit statuses are absent
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments 403 and commit statuses are absent
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkPreviewOnce > falls back to vercel[bot] PR comment when deployments 403 and commit statuses are absent
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: true, url: 'https://widget-cb33dqkht-team.vercel.app' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: {
+    ok: false,
+    error: 'No vercel[bot] PR comment with a preview URL yet'
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: {
+    ok: false,
+    error: 'No vercel[bot] PR comment with a preview URL yet'
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0,
+  body: undefined
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] deployments_by_ref {
+  owner: 'acme',
+  repo: 'widget',
+  ref: 'seoranko/fix-run-widget-abc',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] commit_statuses {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on commit statuses' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] check_runs {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: { ok: false, error: 'no vercel.app URL on check-runs' }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > waitForPrPreviewDeploy timeout copy > fails with a plain missing-signal sentence after the bound
+[preview-discover] pr_comments {
+  owner: 'acme',
+  repo: 'widget',
+  prNumber: 1,
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  result: {
+    ok: false,
+    error: 'No vercel[bot] PR comment with a preview URL yet'
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkProductionDeployOnce > returns ok when Production deployment status is success
+[prod-deploy-wait] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 200,
+  count: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.test.ts > checkProductionDeployOnce > falls back to Vercel commit status when deployments return 403
+[prod-deploy-wait] deployments_by_sha {
+  owner: 'acme',
+  repo: 'widget',
+  sha: '7b3f04ab073263293685b0a67b224c1562e3bbf8',
+  status: 403,
+  count: null
+}
+
+·············stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > resolved cases per wired topic > topic 74 — origin-prefixed href needle promotes to auto-fixable
+[resolve-source] attempt {
+  siteId: 'site-1',
+  findingId: 'f-74',
+  topicId: '74',
+  branch: 'attempt',
+  url: 'https://autodun.com/',
+  needleLen: 37,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > resolved cases per wired topic > topic 74 — origin-prefixed href needle promotes to auto-fixable
+[resolve-source] resolved {
+  siteId: 'site-1',
+  findingId: 'f-74',
+  topicId: '74',
+  branch: 'resolved',
+  path: 'public/index.html',
+  blobSha: 'sha-idx'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > resolveOneFindingSource re-resolves after SHA change
+[resolve-source] attempt {
+  siteId: 'site-1',
+  findingId: 'f-sha',
+  topicId: '22',
+  branch: 'attempt',
+  url: 'https://autodun.com/robots.txt',
+  needleLen: 15,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > resolveOneFindingSource re-resolves after SHA change
+[resolve-source] resolved {
+  siteId: 'site-1',
+  findingId: 'f-sha',
+  topicId: '22',
+  branch: 'resolved',
+  path: 'public/robots.txt',
+  blobSha: 'fresh-sha'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > link-map related-articles hosted row (surfaceClass finding, empty source_rows, no source_path) becomes auto-fixable once the page file resolves
+[resolve-source] attempt {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '43f462f0-8d11-414f-815a-da5a9f7c9fd2',
+  topicId: 'related',
+  branch: 'attempt',
+  url: 'https://autodun.com/blog/mot-retest-cost-uk-2026.html',
+  needleLen: 5,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > link-map related-articles hosted row (surfaceClass finding, empty source_rows, no source_path) becomes auto-fixable once the page file resolves
+[resolve-source] resolved {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '43f462f0-8d11-414f-815a-da5a9f7c9fd2',
+  topicId: 'related',
+  branch: 'resolved',
+  path: 'public/blog/mot-retest-cost-uk-2026.html',
+  blobSha: 'sha-retest'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > does not offer fix for a report-only human-review finding even if the page file exists
+[resolve-source] attempt {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '6541541c-65da-4e86-a390-9e5d7306de19',
+  topicId: 'related',
+  branch: 'attempt',
+  url: 'https://autodun.com/blog/mot-retest-cost-uk-2026.html',
+  needleLen: 5,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.test.ts > blob SHA change forces re-resolution > does not offer fix for a report-only human-review finding even if the page file exists
+[resolve-source] resolved {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '6541541c-65da-4e86-a390-9e5d7306de19',
+  topicId: 'related',
+  branch: 'resolved',
+  path: 'public/blog/mot-retest-cost-uk-2026.html',
+  blobSha: 'sha-retest'
+}
+
+······························································stdout | src/lib/fix-strategies/findings-ui/crawl/crawl.test.ts > rollupAndClassify buckets > reclaims orphaned running jobs so a stuck run can reach complete/partial
+[crawl-tick] {
+  runId: '6a340912-729c-4a7d-8aaa-a9f439456e65',
+  processedThisTick: 0,
+  remainingQueued: 0,
+  status: 'complete',
+  done: true,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 0,
+  totalMs: 10
+}
+
+·········stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress crawl 6a340912-729c-4a7d-8aaa-a9f439456e65 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+·········································································-····················stderr | src/lib/fix-agent-e2e/update-e2e-no-rewind.test.ts > updateE2eRun forward-only CAS > two concurrent writers with old and new snapshots keep newest progress
+[e2e_runs] rejected write run=e2e-1 reason=rejected steps rewind (maxReached 1 < live 2)
+[e2e_runs] rejected write run=e2e-1 reason=rejected current_step rewind crawl_compare → wait_seed_production
+
+····················································································································stdout | src/lib/fix-strategies/findings-ui/crawl/post-crawl.test.ts > orchestrator never completes with post-crawl outstanding > stays running after frontier drain until post-crawl done
+[crawl-tick] {
+  runId: '4ea447da-08a9-4a4b-9a2f-d4828487a622',
+  processedThisTick: 0,
+  remainingQueued: 0,
+  status: 'running',
+  done: false,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 127,
+  upsertMs: 3,
+  resolveSourcesMs: 0,
+  chunksClaimed: 0,
+  totalMs: 133
+}
+
+·stderr | src/lib/fix-strategies/findings-ui/crawl/post-crawl.test.ts > orchestrator never completes with post-crawl outstanding > applyPostCrawlTick persists phase on the run
+[heartbeat] touchLastProgress crawl 4ea447da-08a9-4a4b-9a2f-d4828487a622 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+······stderr | src/lib/quality-gate-recurring-failures.test.ts > issue 1 — Article.image is synchronized with the shipped image > emits Article.image when a hero image ships
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://autodun.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+·stdout | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > cuts off a hanging page step and completes the run with that URL failed
+[crawl-tick] {
+  runId: 'c05f3e11-ebb7-43e7-9e88-d2f17c720035',
+  processedThisTick: 2,
+  remainingQueued: 0,
+  status: 'running',
+  done: false,
+  urlFetchMs: 1,
+  detectorsMs: 0,
+  postCrawlMs: 38,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 145
+}
+
+·stderr | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > advances run counters after each job, not only at tick end
+[heartbeat] touchLastProgress crawl c05f3e11-ebb7-43e7-9e88-d2f17c720035 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > advances run counters after each job, not only at tick end
+[crawl-tick] {
+  runId: 'd7b50101-b0f9-4889-9ce5-1e93311a0099',
+  processedThisTick: 3,
+  remainingQueued: 0,
+  status: 'running',
+  done: false,
+  urlFetchMs: 1,
+  detectorsMs: 0,
+  postCrawlMs: 24,
+  upsertMs: 1,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 31
+}
+
+stderr | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > advances run counters after each job, not only at tick end
+[heartbeat] touchLastProgress crawl d7b50101-b0f9-4889-9ce5-1e93311a0099 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > crawl completes all pages when www variant throws TLS
+[crawl-tick] {
+  runId: '84c7a52b-60d8-45e7-b5c6-78862863d62c',
+  processedThisTick: 5,
+  remainingQueued: 0,
+  status: 'running',
+  done: false,
+  urlFetchMs: 1,
+  detectorsMs: 0,
+  postCrawlMs: 7,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 10
+}
+
+stderr | src/lib/fix-strategies/findings-ui/crawl/crawl-stall.test.ts > crawl stall guards > crawl completes all pages when www variant throws TLS
+[heartbeat] touchLastProgress crawl 84c7a52b-60d8-45e7-b5c6-78862863d62c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+
+····································································································································stdout | src/lib/fix-strategies/findings-ui/crawl/finding-regression.test.ts > Change Monitoring 3.2 — regression fields (acceptance) > seed → resolve → reintroduce reports REGRESSION on the same finding id
+{
+  "acceptance": "seed→resolve→reintroduce",
+  "findingId": "4d20dd56-eaeb-47df-95a8-9dfa828353b8",
+  "status": "regressed",
+  "first_seen_at": "2026-12-15T07:44:41.091Z",
+  "last_seen_at": "2026-12-15T07:44:41.097Z",
+  "resolved_at": "2026-12-15T07:44:41.092Z",
+  "fixed_at": null,
+  "verification_at": null,
+  "post_fix_status": null,
+  "regression_observed_at": "2026-12-15T07:44:41.097Z",
+  "report": {
+    "isRegression": true,
+    "sameFindingId": "4d20dd56-eaeb-47df-95a8-9dfa828353b8",
+    "headline": "REGRESSION",
+    "detail": "This is the same finding (not a new one). It was previously resolved at 2026-12-15T07:44:41.092Z and the condition has reappeared (observed 2026-12-15T07:44:41.097Z).",
+    "fixPr": null
+  }
+}
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/finding-regression.test.ts > Change Monitoring 3.2 — regression fields (acceptance) > SEORANKO-fixed finding names the PR when it regresses
+{
+  "acceptance": "seoranko-fix-names-pr-on-regression",
+  "findingId": "ee8c512f-4e84-4001-b2ec-c056e58898a5",
+  "status": "regressed",
+  "post_fix_status": "regressed",
+  "fixed_at": "2026-09-22T06:41:58.000Z",
+  "verification_at": "2026-09-22T06:44:00.000Z",
+  "regression_observed_at": "2026-12-15T07:44:41.102Z",
+  "report": {
+    "isRegression": true,
+    "sameFindingId": "ee8c512f-4e84-4001-b2ec-c056e58898a5",
+    "headline": "REGRESSION",
+    "detail": "This is the same finding (not a new one). SEORANKO previously fixed it in PR #34 (https://github.com/kamrangul87/autodun-ai/pull/34); that fix appears to have been reverted or undone (observed 2026-12-15T07:44:41.102Z). See docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md for the closed-loop ledger entry.",
+    "fixPr": {
+      "prUrl": "https://github.com/kamrangul87/autodun-ai/pull/34",
+      "prNumber": 34,
+      "source": "fix_flow"
+    }
+  }
+}
+
+·············stderr | src/lib/sentence-integrity.test.ts > sentence-integrity > applyGuardedReplace keeps original when replacement corrupts
+[sentence-integrity] rejected test: surrounding sentence broke
+
+·························································stderr | src/lib/scannability-phase3.test.ts > Phase 3 sentence-boundaries (authoritative) > J. final article is evaluated after paragraph transforms
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://example.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+···························································stdout | src/lib/fix-strategies/findings-ui/crawl/fixture-surface-class.test.ts > fixture homepage 42/74 promote after source resolve > detects origin-prefixed href on fixture index.html and promotes after resolve
+[resolve-source] attempt {
+  siteId: 'fixture',
+  findingId: '74-auto-unwrap-origin-prefix',
+  topicId: '74',
+  branch: 'attempt',
+  url: 'https://seoranko-fixture.vercel.app/',
+  needleLen: 37,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/fixture-surface-class.test.ts > fixture homepage 42/74 promote after source resolve > detects origin-prefixed href on fixture index.html and promotes after resolve
+[resolve-source] resolved {
+  siteId: 'fixture',
+  findingId: '74-auto-unwrap-origin-prefix',
+  topicId: '74',
+  branch: 'resolved',
+  path: 'index.html',
+  blobSha: 'sha-index'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/fixture-surface-class.test.ts > fixture homepage 42/74 promote after source resolve > promotes topic 42 auto-rewrite on fixture homepage after resolve
+[resolve-source] attempt {
+  siteId: 'fixture',
+  findingId: '42-auto-rewrite',
+  topicId: '42',
+  branch: 'attempt',
+  url: 'https://seoranko-fixture.vercel.app/',
+  needleLen: 9,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/fixture-surface-class.test.ts > fixture homepage 42/74 promote after source resolve > promotes topic 42 auto-rewrite on fixture homepage after resolve
+[resolve-source] resolved {
+  siteId: 'fixture',
+  findingId: '42-auto-rewrite',
+  topicId: '42',
+  branch: 'resolved',
+  path: 'index.html',
+  blobSha: 'sha-index'
+}
+
+·······stderr | src/lib/schema-final-artifact-phase11.test.ts > Phase 11 — final artifact schema ↔ Quality Gate parity > shared logo policy: omit when no logo_url — generation/recheck/Fix All agree
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://example.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+··················stderr | src/lib/core-web-vitals.test.ts > fetchCoreWebVitals network wrapper > persists a graceful advisory when PSI returns non-2xx
+[core-web-vitals] PSI non-OK {
+  url: 'https://example.com',
+  status: 429,
+  detail: 'quota',
+  hasApiKey: false
+}
+
+·········stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'cebde672-3cdb-4221-a56b-9f4c335a2058',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '71968e34-a33b-4dcd-aa7d-d9dcbd83fcea',
+  commitSha: 'sha2',
+  path: 'public/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'c0218f67-12cb-41ff-9161-b29dacfe0a79',
+  commitSha: 'sha3',
+  path: 'public/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'e3398b60-8a32-4a73-aa6b-90a9d8625026',
+  commitSha: 'sha4',
+  path: 'public/d.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'aee4c2d1-c406-4902-bc52-bcfef045f2ad',
+  commitSha: 'sha5',
+  path: 'public/e.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '6bb8d900-d968-4626-9d74-4702bb952e24',
+  commitSha: 'sha6',
+  path: 'public/f.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] committed {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '4a78b5d9-d6cc-4984-a2ed-9097c0dc2adf',
+  commitSha: 'sha7',
+  path: 'public/g.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] PR open {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'cebde672-3cdb-4221-a56b-9f4c335a2058',
+  url: 'https://fix-run-preview-sha1.vercel.app/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '71968e34-a33b-4dcd-aa7d-d9dcbd83fcea',
+  url: 'https://fix-run-preview-sha2.vercel.app/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'c0218f67-12cb-41ff-9161-b29dacfe0a79',
+  url: 'https://fix-run-preview-sha3.vercel.app/c.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'e3398b60-8a32-4a73-aa6b-90a9d8625026',
+  url: 'https://fix-run-preview-sha4.vercel.app/d.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: 'aee4c2d1-c406-4902-bc52-bcfef045f2ad',
+  url: 'https://fix-run-preview-sha5.vercel.app/e.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '6bb8d900-d968-4626-9d74-4702bb952e24',
+  url: 'https://fix-run-preview-sha6.vercel.app/f.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/seven-item-apply.test.ts > 7-item apply → preview (exactly once each) > applies each of 7 items once and reaches await_approval with all preview_verified
+[fix-run] preview verified {
+  runId: 'a3e21db5-e439-4ff6-890c-d602fd46fb42',
+  findingId: '4a78b5d9-d6cc-4984-a2ed-9097c0dc2adf',
+  url: 'https://fix-run-preview-sha7.vercel.app/g.html'
+}
+
+···stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix a3e21db5-e439-4ff6-890c-d602fd46fb42 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+············································································stderr | src/lib/dated-policy-severity.test.ts > dated-policy severity unify > Fix All sees the same dated-policy severity as runQualityGate
+[fix-all] E-E-A-T improve failed: Error: Could not resolve authentication method. Expected either apiKey or authToken to be set. Or for one of the "X-Api-Key" or "Authorization" headers to be explicitly omitted
+    at Anthropic.validateHeaders (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/index.mjs:81:15)
+    at Anthropic.buildHeaders (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:270:14)
+    at Anthropic.buildRequest (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:234:33)
+    at Anthropic.makeRequest (file:///home/user/seoranko-com/node_modules/@anthropic-ai/sdk/core.mjs:312:44)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at improveArticle (/home/user/seoranko-com/src/lib/article-improver.ts:201:20)
+    at fixAllArticleIssues (/home/user/seoranko-com/src/lib/article-fix-all.ts:140:24)
+    at /home/user/seoranko-com/src/lib/dated-policy-severity.test.ts:80:20
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:20
+
+············································stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during wait_preview → skip preview and proceed to production verify
+[resolve-source] at run start { siteId: 'site-pr', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-pr', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during wait_preview → skip preview and proceed to production verify
+[fix-run] started {
+  runId: 'c1b7bb92-8687-40b5-91ef-2e72c4b3f387',
+  siteId: 'site-pr',
+  findingIds: [ 'ddd72808-bc3d-4788-a960-e70d32cbf8ad' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjc',
+  sources: [
+    {
+      id: 'ddd72808-bc3d-4788-a960-e70d32cbf8ad',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during wait_preview → skip preview and proceed to production verify
+[fix-run] branch created {
+  runId: 'c1b7bb92-8687-40b5-91ef-2e72c4b3f387',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjc'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during wait_preview → skip preview and proceed to production verify
+[fix-run] committed {
+  runId: 'c1b7bb92-8687-40b5-91ef-2e72c4b3f387',
+  findingId: 'ddd72808-bc3d-4788-a960-e70d32cbf8ad',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during wait_preview → skip preview and proceed to production verify
+[fix-run] PR open {
+  runId: 'c1b7bb92-8687-40b5-91ef-2e72c4b3f387',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[resolve-source] at run start { siteId: 'site-pr', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-pr', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[fix-run] started {
+  runId: '9bb2836d-39eb-41e5-8d12-ab37495d3a62',
+  siteId: 'site-pr',
+  findingIds: [ '338def26-ab1a-49bc-9ff7-4071d48a8505' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjl',
+  sources: [
+    {
+      id: '338def26-ab1a-49bc-9ff7-4071d48a8505',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[fix-run] branch created {
+  runId: '9bb2836d-39eb-41e5-8d12-ab37495d3a62',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjl'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[fix-run] committed {
+  runId: '9bb2836d-39eb-41e5-8d12-ab37495d3a62',
+  findingId: '338def26-ab1a-49bc-9ff7-4071d48a8505',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[fix-run] PR open {
+  runId: '9bb2836d-39eb-41e5-8d12-ab37495d3a62',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > merged during awaiting-approval → proceed to production verify
+[fix-run] preview verified {
+  runId: '9bb2836d-39eb-41e5-8d12-ab37495d3a62',
+  findingId: '338def26-ab1a-49bc-9ff7-4071d48a8505',
+  url: 'https://fix-run-preview-sha1.vercel.app/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > closed without merge → end cleanly
+[resolve-source] at run start { siteId: 'site-pr', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-pr', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > closed without merge → end cleanly
+[fix-run] started {
+  runId: 'fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c',
+  siteId: 'site-pr',
+  findingIds: [ '3b61aefb-a2d4-4d16-9656-5bbdfa7d5c2d' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjq',
+  sources: [
+    {
+      id: '3b61aefb-a2d4-4d16-9656-5bbdfa7d5c2d',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+··········stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > closed without merge → end cleanly
+[fix-run] branch created {
+  runId: 'fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebwjq'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > closed without merge → end cleanly
+[fix-run] committed {
+  runId: 'fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c',
+  findingId: '3b61aefb-a2d4-4d16-9656-5bbdfa7d5c2d',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts > PR state handling (manual merge/close) > closed without merge → end cleanly
+[fix-run] PR open {
+  runId: 'fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stderr | src/lib/fix-strategies/findings-ui/fix-run/pr-state-handling.test.ts
+[heartbeat] touchLastProgress fix c1b7bb92-8687-40b5-91ef-2e72c4b3f387 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c1b7bb92-8687-40b5-91ef-2e72c4b3f387 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c1b7bb92-8687-40b5-91ef-2e72c4b3f387 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c1b7bb92-8687-40b5-91ef-2e72c4b3f387 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c1b7bb92-8687-40b5-91ef-2e72c4b3f387 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix 9bb2836d-39eb-41e5-8d12-ab37495d3a62 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix fbf4fa3c-a828-42fc-8432-f1dfabd9ca3c Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+··································································stdout | src/lib/run-heartbeat/crawl-stall.test.ts > SPA crawl stall regression > heartbeat alone drains a render-heavy queue without stalling
+[crawl-tick] {
+  runId: '54885ce0-afee-4ef7-bd23-96ea57c4dd97',
+  processedThisTick: 4,
+  remainingQueued: 4,
+  status: 'running',
+  done: false,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 2,
+  totalMs: 13
+}
+
+stdout | src/lib/run-heartbeat/crawl-stall.test.ts > SPA crawl stall regression > heartbeat alone drains a render-heavy queue without stalling
+[crawl-tick] {
+  runId: '54885ce0-afee-4ef7-bd23-96ea57c4dd97',
+  processedThisTick: 4,
+  remainingQueued: 2,
+  status: 'running',
+  done: false,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 2,
+  totalMs: 0
+}
+
+stdout | src/lib/run-heartbeat/crawl-stall.test.ts > SPA crawl stall regression > heartbeat alone drains a render-heavy queue without stalling
+[crawl-tick] {
+  runId: '54885ce0-afee-4ef7-bd23-96ea57c4dd97',
+  processedThisTick: 2,
+  remainingQueued: 0,
+  status: 'partial',
+  done: true,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 1
+}
+
+··stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress crawl 54885ce0-afee-4ef7-bd23-96ea57c4dd97 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress crawl 54885ce0-afee-4ef7-bd23-96ea57c4dd97 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress crawl 54885ce0-afee-4ef7-bd23-96ea57c4dd97 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+·stderr | src/lib/phase6-9-quality-policies.test.ts > Phase 9 — autofix confirmation > runQualityGate autoFixedCount equals confirmed resolutions
+[sentence-integrity] rejected ai-slop-remove match: In today's landscape
+
+···············stderr | src/lib/time-anchored-claim-repair.test.ts > repairTimeAnchoredClaims > rejects a patch that changes the numeric figure and surfaces the failure
+[time-anchored-claim-repair] rejected a patch that altered the numeric figure: Currently, the grant covers 75% of installation costs.
+
+stderr | src/lib/time-anchored-claim-repair.test.ts > repairTimeAnchoredClaims > surfaces as a real failure (not silently dropped) when Haiku errors out entirely
+[time-anchored-claim-repair] Haiku rewrite failed: Error: rate limited
+    at /home/user/seoranko-com/src/lib/time-anchored-claim-repair.test.ts:103:34
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64
+
+······stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[resolve-source] at run start { siteId: 'site-recover', branch: 'run-start' }
+[resolve-source] skip — supabase env missing { siteId: 'site-recover', branch: 'no-env' }
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] started {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  siteId: 'site-recover',
+  findingIds: [ '443e2d89-9706-45d4-b6bc-33da82a425b3' ],
+  branchName: 'seoranko/fix-run-fixture-example-mxoebyg5',
+  sources: [
+    {
+      id: '443e2d89-9706-45d4-b6bc-33da82a425b3',
+      path: 'public/a.html',
+      sha: 'sha-a'
+    }
+  ]
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] branch created {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  branchName: 'seoranko/fix-run-fixture-example-mxoebyg5'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] committed {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  findingId: '443e2d89-9706-45d4-b6bc-33da82a425b3',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] PR open {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  prNumber: 1,
+  prUrl: 'https://github.com/fixture/repo/pull/1'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] production deploy ready {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  mergeSha: 'sha2',
+  detail: 'fixture production ready for sha2'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/recover-receipt.test.ts > recover receipt for customer-merged failed run > verifies committed items against production after recovery
+[fix-run] production verified {
+  runId: 'c464b3f7-9652-41bb-a103-49d270582354',
+  findingId: '443e2d89-9706-45d4-b6bc-33da82a425b3',
+  url: 'https://fixture.example/a.html'
+}
+
+·stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix c464b3f7-9652-41bb-a103-49d270582354 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > emits Article.image as an array, not a bare string
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > omits Article.image entirely when no valid https imageUrl is given
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > omits logo from publisher and organizationSchema when no logo URL resolves
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > never derives a Clearbit (or any other) fallback candidate — the API was shut down and always returned a dead URL
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://acme.example.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > defaults Organization url to the public canonical origin
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > defaults dateModified to publishDate when not provided
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > uses the provided dateModified when given
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > sets inLanguage from the market lookup table
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+stderr | src/lib/schema-generator.test.ts > generateArticleSchema > falls back to generic "en" for an unrecognised or missing market
+[schema-generator] No brand_settings.logo_url configured for organizationUrl="https://www.seoranko.com" — Organization.logo omitted (no fallback is generated; a dead logo URL is worse than none).
+
+··························-···································stderr | src/lib/topical-map.test.ts > buildTopicalMap — never surfaces a fabricated placeholder subtopic > falls back to deterministic keyword grouping (empty missingSubtopics) when the model output never parses as JSON
+[topical-map] clustering response failed to parse — retrying once
+
+stderr | src/lib/topical-map.test.ts > buildTopicalMap — never surfaces a fabricated placeholder subtopic > falls back to deterministic keyword grouping (empty missingSubtopics) when the model output never parses as JSON
+[topical-map] clustering failed twice — using deterministic keyword grouping, no fabricated subtopics
+
+stderr | src/lib/topical-map.test.ts > buildTopicalMap — never surfaces a fabricated placeholder subtopic > recovers via the retry when the first attempt is truncated but the second succeeds
+[topical-map] clustering response failed to parse — retrying once
+
+·············································stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > fetches the tree once and caches file reads across findings
+[resolve-source] attempt {
+  siteId: 'site-resolve',
+  findingId: '0901b83a-9942-40e3-92bc-38d8c1c72c46',
+  topicId: '49',
+  branch: 'attempt',
+  url: 'https://example.com/b',
+  needleLen: 6,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > fetches the tree once and caches file reads across findings
+[resolve-source] resolved {
+  siteId: 'site-resolve',
+  findingId: '0901b83a-9942-40e3-92bc-38d8c1c72c46',
+  topicId: '49',
+  branch: 'resolved',
+  path: 'public/b.html',
+  blobSha: 'sha-b'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > fetches the tree once and caches file reads across findings
+[resolve-source] attempt {
+  siteId: 'site-resolve',
+  findingId: '26b1f3fb-1733-4218-b969-52bae9d4ff5e',
+  topicId: '49',
+  branch: 'attempt',
+  url: 'https://example.com/a',
+  needleLen: 6,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > fetches the tree once and caches file reads across findings
+[resolve-source] resolved {
+  siteId: 'site-resolve',
+  findingId: '26b1f3fb-1733-4218-b969-52bae9d4ff5e',
+  topicId: '49',
+  branch: 'resolved',
+  path: 'public/a.html',
+  blobSha: 'sha-a'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > fetches the tree once and caches file reads across findings
+[resolve-source] site complete {
+  siteId: 'site-resolve',
+  resolved: 2,
+  unresolved: 0,
+  skipped: 0,
+  complete: true,
+  lastProcessedId: '26b1f3fb-1733-4218-b969-52bae9d4ff5e',
+  treeMs: 0,
+  resolveMs: 5,
+  totalMs: 12,
+  targets: 2,
+  fileReads: 2,
+  fileCacheHits: 0
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.test.ts > resolveFindingSourcesForSite > stops when deadline elapses and reports incomplete so the tick can resume
+[resolve-source] deadline before tree { siteId: 'site-budget', targets: 5 }
+
+··················xstdout | src/lib/fix-strategies/topic-49/verify-live-dimensions.test.ts > verifyLiveImgDimensions — blog/index.html + hero.jpg > fails when image bytes were corrupted by res.text() (fetchPage adapter bug)
+[topic-49/verify] {
+  deploymentUrl: 'https://seoranko-fixture-158c8b6-preview.vercel.app/blog/',
+  deploymentSha: '158c8b6deadbeef',
+  resolvedImgUrl: 'https://seoranko-fixture-158c8b6-preview.vercel.app/images/hero.jpg',
+  httpStatus: 200,
+  contentType: 'image/jpeg',
+  byteLength: 156,
+  magicHex: 'efbfbdef',
+  heightAuto: true,
+  failedCondition: 'intrinsic header unreadable'
+}
+
+stdout | src/lib/fix-strategies/topic-49/verify-live-dimensions.test.ts > verifyLiveImgDimensions — blog/index.html + hero.jpg > fails with diagnostics when image is served from production (wrong origin) with mismatched size
+[topic-49/verify] {
+  deploymentUrl: 'https://seoranko-fixture.vercel.app/blog/',
+  deploymentSha: null,
+  resolvedImgUrl: 'https://seoranko-fixture.vercel.app/images/hero.jpg',
+  httpStatus: 200,
+  intrinsicWidth: 1,
+  intrinsicHeight: 1,
+  attrWidth: 1200,
+  attrHeight: 675,
+  heightAuto: true,
+  failedCondition: 'ratio 1200×675 ≠ intrinsic 1×1'
+}
+
+··········stdout | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > does not fail when maxTicks runs out mid-frontier; next drain completes
+[crawl-tick] {
+  runId: '312d18b5-f54f-47b2-9d80-d1564e5a514b',
+  processedThisTick: 0,
+  remainingQueued: 20,
+  status: 'running',
+  done: false,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 7
+}
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > does not fail when maxTicks runs out mid-frontier; next drain completes
+[crawl-tick] {
+  runId: '312d18b5-f54f-47b2-9d80-d1564e5a514b',
+  processedThisTick: 20,
+  remainingQueued: 0,
+  status: 'partial',
+  done: true,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 4,
+  totalMs: 3
+}
+
+stderr | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > single tick drains a 15-URL frontier (multi-chunk) under soft budget
+[heartbeat] touchLastProgress crawl 312d18b5-f54f-47b2-9d80-d1564e5a514b Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > single tick drains a 15-URL frontier (multi-chunk) under soft budget
+[crawl-tick] {
+  runId: '14f71aca-ca5a-48df-bfc2-8c4347f2a992',
+  processedThisTick: 15,
+  remainingQueued: 0,
+  status: 'partial',
+  done: true,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 3,
+  totalMs: 9
+}
+
+stderr | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > single tick drains a 15-URL frontier (multi-chunk) under soft budget
+[heartbeat] touchLastProgress crawl 14f71aca-ca5a-48df-bfc2-8c4347f2a992 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:1096:7
+
+stdout | src/lib/fix-strategies/findings-ui/crawl/drain-tick-budget.test.ts > drainCrawlRunToTerminal tick budget > stops claiming more chunks when soft deadline is already past
+[crawl-tick] {
+  runId: 'deaf2642-48cf-4d1e-85fb-2509f2d3bcd2',
+  processedThisTick: 0,
+  remainingQueued: 12,
+  status: 'running',
+  done: false,
+  urlFetchMs: 0,
+  detectorsMs: 0,
+  postCrawlMs: 0,
+  upsertMs: 0,
+  resolveSourcesMs: 0,
+  chunksClaimed: 1,
+  totalMs: 6
+}
+
+··················-·····stdout | src/lib/fix-strategies/findings-ui/fix-run/production-fallback-no-creds.test.ts > verify_production_next fallback without GitHub creds > assumes production ready after timeout and verifies live
+[fix-run] production deploy wait pending {
+  runId: 'd13f01e7-4f8b-4c78-9cc7-5026090f86d5',
+  mergeSha: 'cafebabe',
+  error: 'no-creds',
+  elapsedMs: 0
+}
+[fix-run] production deploy assumed ready by timeout {
+  runId: 'd13f01e7-4f8b-4c78-9cc7-5026090f86d5',
+  mergeSha: 'cafebabe',
+  elapsedMs: 0,
+  sinceMergeMs: 1200003,
+  error: 'no-creds'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/production-fallback-no-creds.test.ts > verify_production_next fallback without GitHub creds > assumes production ready after timeout and verifies live
+[fix-run] production deploy ready {
+  runId: 'd13f01e7-4f8b-4c78-9cc7-5026090f86d5',
+  mergeSha: 'cafebabe',
+  detail: 'assumed READY by timeout'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/production-fallback-no-creds.test.ts > verify_production_next fallback without GitHub creds > assumes production ready after timeout and verifies live
+[fix-run] production verified {
+  runId: 'd13f01e7-4f8b-4c78-9cc7-5026090f86d5',
+  findingId: 'aaecb07b-e6b4-4b2e-aecf-cb3811e03571',
+  url: 'https://fixture.example/a.html'
+}
+
+········stderr | src/lib/fix-strategies/findings-ui/fix-run/production-fallback-no-creds.test.ts
+[heartbeat] touchLastProgress fix d13f01e7-4f8b-4c78-9cc7-5026090f86d5 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix d13f01e7-4f8b-4c78-9cc7-5026090f86d5 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+···········stderr | src/lib/temporal-claims-repair.test.ts > repairTemporalClaims > rejects a patch that alters the numeric figure and surfaces the failure
+[temporal-claims-repair] rejected a patch that altered the numeric figure: Currently, the grant covers 75% of installation costs.
+
+stderr | src/lib/temporal-claims-repair.test.ts > repairTemporalClaims > surfaces as a real failure when Haiku errors out entirely
+[temporal-claims-repair] Haiku rewrite failed: Error: rate limited
+    at /home/user/seoranko-com/src/lib/temporal-claims-repair.test.ts:84:34
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///home/user/seoranko-com/node_modules/@vitest/runner/dist/chunk-artifact.js:2955:64
+
+······································stdout | src/lib/fix-strategies/findings-ui/fix-run/apply-cursor-tick.test.ts > apply_next item cursor > advances item_cursor 0→1→2→3 across ticks and never re-commits item 0
+[fix-run] committed {
+  runId: 'db20ce7f-6e95-40ed-8623-49cb06b4af54',
+  findingId: 'bbb0110a-5ebe-4a5c-8fba-01108e6fa8b7',
+  commitSha: 'sha1',
+  path: 'public/a.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/apply-cursor-tick.test.ts > apply_next item cursor > advances item_cursor 0→1→2→3 across ticks and never re-commits item 0
+[fix-run] committed {
+  runId: 'db20ce7f-6e95-40ed-8623-49cb06b4af54',
+  findingId: '4d21f935-44ec-4452-977a-5595dc139a2b',
+  commitSha: 'sha2',
+  path: 'public/b.html'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/apply-cursor-tick.test.ts > apply_next item cursor > advances item_cursor 0→1→2→3 across ticks and never re-commits item 0
+[fix-run] committed {
+  runId: 'db20ce7f-6e95-40ed-8623-49cb06b4af54',
+  findingId: '833b153e-40a9-4011-a346-d35298d3847f',
+  commitSha: 'sha3',
+  path: 'public/c.html'
+}
+
+·stderr | touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:30:13)
+[heartbeat] touchLastProgress fix db20ce7f-6e95-40ed-8623-49cb06b4af54 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix db20ce7f-6e95-40ed-8623-49cb06b4af54 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+[heartbeat] touchLastProgress fix db20ce7f-6e95-40ed-8623-49cb06b4af54 Error: SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) required
+    at createServiceRoleClient (/home/user/seoranko-com/src/lib/supabase/service-role.ts:13:11)
+    at touchLastProgress (/home/user/seoranko-com/src/lib/run-heartbeat/touch-progress.ts:21:16)
+    at /home/user/seoranko-com/src/lib/fix-strategies/findings-ui/fix-run/tick.ts:325:9
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+····stdout | src/lib/fix-strategies/findings-ui/fix-flow/prepare-registered-fix.test.ts > prepare-registered-fix — hosted related-articles row > promotes the hosted row after Audit-style page-file resolve, then canOfferFix
+[resolve-source] attempt {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '6541541c-65da-4e86-a390-9e5d7306de19',
+  topicId: 'related',
+  branch: 'attempt',
+  url: 'https://autodun.com/blog/mot-retest-cost-uk-2026.html',
+  needleLen: 5,
+  expectedCount: 1
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-flow/prepare-registered-fix.test.ts > prepare-registered-fix — hosted related-articles row > promotes the hosted row after Audit-style page-file resolve, then canOfferFix
+[resolve-source] resolved {
+  siteId: '50b305a3-baab-49ce-8966-04796b8b27c4',
+  findingId: '6541541c-65da-4e86-a390-9e5d7306de19',
+  topicId: 'related',
+  branch: 'resolved',
+  path: 'public/blog/mot-retest-cost-uk-2026.html',
+  blobSha: 'sha-retest'
+}
+
+········stdout | src/lib/fix-agent-e2e/reset-seed.test.ts > closeStuckFixturePrs parallel + non-blocking reset > resetFixtureMainToSeed does not await PR cleanup before reset commit
+[reset-seed] closed PRs 7,8,12
+
+··············································x··········-································stdout | scripts/check-supabase-no-store.test.mjs
+ok: 1328 files scanned; server Supabase clients must use no-store factories
+
+-······stdout | src/lib/fix-strategies/findings-ui/fix-run/create-source.test.ts > resolveSourceFile SPA shell strip (never create over live route) > resolves to index.html shell strip — never public/privacy stub
+[resolve-source] refuse create over live route {
+  createPath: 'public/privacy/index.html',
+  url: 'https://autodun.com/privacy',
+  reason: 'vercel.json rewrite maps /privacy → /index.html — creating public/privacy/index.html would replace the live route'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/create-source.test.ts > resolveSourceFile SPA shell strip (never create over live route) > fail closed: does not create when live route exists (fixture)
+[resolve-source] refuse create over live route {
+  createPath: 'public/privacy/index.html',
+  url: 'https://autodun.com/privacy',
+  reason: 'vercel.json rewrite maps /privacy → /index.html — creating public/privacy/index.html would replace the live route'
+}
+
+stdout | src/lib/fix-strategies/findings-ui/fix-run/create-source.test.ts > resolveSourceFile SPA shell strip (never create over live route) > fail closed: does not create when live route exists (fixture)
+[resolve-source] spa shell strip blocked {
+  url: 'https://autodun.com/privacy',
+  action: 'human-review',
+  reason: 'One or more SPA routes lack a client-side canonical (setSEO/Helmet) — refuse shell strip',
+  missing: [ 'src/pages/Privacy.tsx' ]
+}
+
+························································································································································································································································································-···············································x···········································-········································stderr | src/lib/gsc/googles-view/autodun-live.test.ts > autodun.com Google's view live > 8 redirect URLs are EXPECTED; /contact 404 row is healthy
+skip autodun live — network unavailable
+
+·······························································································································································································································································································································································
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  scripts/check-supabase-no-store.test.mjs [ scripts/check-supabase-no-store.test.mjs ]
+Error: No test suite found in file /home/user/seoranko-com/scripts/check-supabase-no-store.test.mjs
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/lib/registry-url-health.test.ts > live reachability (real network) > confirms the two tool subdomains resolve and the two wrong apex paths do not
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/lib/registry-url-health.test.ts:111:20
+    109|     const gap = await checkUrlReachable('https://autodun.com/running-c…
+    110|
+    111|     expect(mot.ok).toBe(true)
+       |                    ^
+    112|     expect(ev.ok).toBe(true)
+    113|     expect(wrongMot.ok).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/lib/public-index-diagnosis/public-index-diagnosis.test.ts > validatePublicDomainInput > accepts a resolvable public domain
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/lib/public-index-diagnosis/public-index-diagnosis.test.ts:76:18
+     74|   it('accepts a resolvable public domain', async () => {
+     75|     const r = await validatePublicDomainInput('example.com')
+     76|     expect(r.ok).toBe(true)
+       |                  ^
+     77|     if (r.ok) {
+     78|       expect(r.normalizedUrl).toMatch(/^https:\/\/example\.com/)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/lib/sitemap-generator/drift.autodun.test.ts > autodun.com live deployed sitemap > all live sitemap URLs return HTTP 200 and no noindex contradictions among crawled pages
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/lib/sitemap-generator/drift.autodun.test.ts:80:40
+     78|       )
+     79|
+     80|       expect(drift.liveSitemapFetched).toBe(true)
+       |                                        ^
+     81|       expect(drift.liveUrlCount).toBeGreaterThan(0)
+     82|       expect(drift.liveHealthChecked).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  4 failed | 345 passed | 6 skipped (355)
+      Tests  3 failed | 2099 passed | 7 skipped (2109)
+   Start at  07:44:32
+   Duration  34.67s (transform 8.91s, setup 0ms, import 44.24s, tests 17.44s, environment 37ms)
+
+# exit 1 after 35s

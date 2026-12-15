@@ -1,0 +1,51 @@
+# GET https://minsofurniture.co.uk/
+# UA: SEORANKO-Detector/1.0
+# status: 200
+# time: 2026-12-15T07:39:26Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+server: nginx
+date: Tue, 15 Dec 2026 07:39:26 GMT
+content-type: text/html; charset=UTF-8
+vary: Accept-Encoding
+x-cache-enabled: True
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+link: <https://minsofurniture.co.uk/wp-json/>; rel="https://api.w.org/"
+link: <https://minsofurniture.co.uk/wp-json/wp/v2/pages/1361>; rel="alternate"; title="JSON"; type="application/json"
+link: <https://minsofurniture.co.uk/>; rel=shortlink
+x-httpd-modphp: 1
+host-header: 8441280b0c35cbc1147f8ba998a563a7
+x-proxy-cache: HIT
+
+## body (first 2048 bytes)
+<!DOCTYPE html>
+<html lang="en-GB" prefix="og: https://ogp.me/ns#">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="profile" href="https://gmpg.org/xfn/11"> 
+	
+<!-- Search Engine Optimisation by Rank Math - https://rankmath.com/ -->
+<title>Minso Furniture - Beds, Sofas &amp; Wardrobes Delivered Across England</title>
+<meta name="description" content="Beds, sofas, sofa beds and wardrobes delivered across England. Free delivery in London and within 15 miles. Call 020 3576 0851 or WhatsApp 07404 939018."/>
+<meta name="robots" content="follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large"/>
+<link rel="canonical" href="https://minsofurniture.co.uk/" />
+<meta property="og:locale" content="en_GB" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Minso Furniture - Beds, Sofas &amp; Wardrobes Delivered Across England" />
+<meta property="og:description" content="Beds, sofas, sofa beds and wardrobes delivered across England. Free delivery in London and within 15 miles. Call 020 3576 0851 or WhatsApp 07404 939018." />
+<meta property="og:url" content="https://minsofurniture.co.uk/" />
+<meta property="og:site_name" content="Minso Furniture" />
+<meta property="og:updated_time" content="2026-12-01T08:48:08+00:00" />
+<meta property="og:image" content="https://minsofurniture.co.uk/wp-content/uploads/2026/12/minso-share-cover-v4.jpg" />
+<meta property="og:image:secure_url" content="https://minsofurniture.co.uk/wp-content/uploads/2026/12/minso-share-cover-v4.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Minso Furniture – beds, sofas and wardrobes delivered across England" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Minso Furniture - Beds, Sofas &amp; Wardrobes Delivered Across England" />
+<meta name="twitt

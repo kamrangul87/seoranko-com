@@ -1,0 +1,132 @@
+[
+ {
+  "id": "H-20-home",
+  "path": "/",
+  "status": 200,
+  "ms": 2216,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "H-21-pricing",
+  "path": "/pricing",
+  "status": 200,
+  "ms": 1316,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "H-22-about",
+  "path": "/about",
+  "status": 200,
+  "ms": 1006,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "H-23-case-study",
+  "path": "/case-studies/autodun",
+  "status": 200,
+  "ms": 1432,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "H-24-signup",
+  "path": "/signup",
+  "status": 200,
+  "ms": 1192,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "GET https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "H-25-login",
+  "path": "/login",
+  "status": 200,
+  "ms": 1008,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "GET https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onloadTurnstileCallback&render=explicit net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+ },
+ {
+  "id": "L6-01-index-diagnosis-autodun",
+  "path": "/tools/index-diagnosis",
+  "status": 200,
+  "ms": 4017,
+  "consoleErrors": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "failedRequests": [
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED",
+   "POST https://o4512129454374912.ingest.de.sentry.io/api/4512129459421264/envelope/?sentry_version=7&sentry_key=c7eae6ddc5c3fcc net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "apiStatus": 200,
+  "apiMs": 2965,
+  "apiSummary": {
+   "keys": [
+    "ok",
+    "scanId",
+    "domain",
+    "scannedAt",
+    "urlsDiscovered",
+    "urlsFetched",
+    "partial",
+    "terminationReason",
+    "terminationEvidence",
+    "topCauses",
+    "fixPreviews",
+    "indexableCount",
+    "problemCount",
+    "urlCount",
+    "siteTooLarge",
+    "urlsUnlocked",
+    "urls"
+   ],
+   "ok": true,
+   "issues": 0
+  },
+  "visibleText": "FREE TOOL\n\nIndex Diagnosis\n\nEnter a domain. SEORANKO crawls it (respecting robots.txt) and returns the top reasons pages may not be indexable — with mechanical evidence, not AI guesses.\n\nDiagnose indexing\n\nResults for autodun.com · 18 fetched / 18 discovered\n\nTop reasons pages may not be indexed\n\n#1 · THIN CONTENT · 1 URL\n\n1 thin page (< 200 words)\n\n1 URL has fewer than 200 words of main content. Example: https://autodun.com/.\n\nWhat to change: Expand the main body to at least 200 words of unique substance, or add noindex if the page should not rank.\n\nTrack and fix this in SEORANKO — create a free account.\n\nGet the full report\n\nUnlock the evidence table for all 18 URLs (HTTP status, robots rule, meta robots, canonical, depth, inlinks).\n\nShow full table\n\nWe store your email on this scan only. No message is sent.\n\nWant continuous audits, Fix Agent, and Google Search Console status? Create a free SEORANKO account."
+ }
+]

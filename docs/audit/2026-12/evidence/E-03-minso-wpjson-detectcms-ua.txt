@@ -1,0 +1,26 @@
+# GET https://minsofurniture.co.uk/wp-json/
+# UA: SEORANKO-Detector/1.0
+# status: 200
+# time: 2026-12-15T07:39:30Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+server: nginx
+date: Tue, 15 Dec 2026 07:39:30 GMT
+content-type: application/json; charset=UTF-8
+vary: Accept-Encoding
+x-robots-tag: noindex
+link: <https://minsofurniture.co.uk/wp-json/>; rel="https://api.w.org/"
+x-content-type-options: nosniff
+access-control-expose-headers: X-WP-Total, X-WP-TotalPages, Link
+access-control-allow-headers: Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type
+x-xss-protection: 1; mode=block
+allow: GET
+x-httpd-modphp: 1
+host-header: 6b7412fb82ca5edfd0917e3957f05d89
+x-proxy-cache: MISS
+x-proxy-cache-info: 0 NC:000000 UP:
+
+## body (first 2048 bytes)
+{"name":"Minso Furniture","description":"Ottoman Beds, Sofas &amp; Wardrobes Delivered Across England","url":"https:\/\/minsofurniture.co.uk","home":"https:\/\/minsofurniture.co.uk","gmt_offset":"0","timezone_string":"","page_for_posts":0,"page_on_front":1361,"show_on_front":"page","namespaces":["oembed\/1.0","rankmath\/v1","rankmath\/v1\/setupWizard","sg-ai-studio","siteground-optimizer\/v1","sg-security\/v1","wc\/v3","wc\/v1","woocommerce","wc\/pos\/v1\/catalog","minso-ops\/v1","jetpack\/v4","complianz\/v1","pinterest\/v1","woo-variation-swatches\/v1","paypal\/v1","wc\/v3\/wc_paypal","wc-site-health\/v1","wc-admin","wc-analytics","wc\/store","wc\/store\/v1","wc\/private","wp-mail-smtp\/setup-wizard\/v1","wc\/v2","astra\/v1","rankmath\/v1\/ai-visibility","rankmath\/v1\/ca","rankmath\/v1\/an","rankmath\/v1\/in","rankmath\/v1\/status","wc-admin-email","wc-push-notifications","wc-telemetry","wccom-site\/v3","nps-survey\/v1","code-snippets\/v1","mcp","wp\/v2","wp-site-health\/v1","wp-block-editor\/v1","wp-abilities\/v1"],"authentication":{"application-passwords":{"endpoints":{"authorization":"https:\/\/minsofurniture.co.uk\/wp-admin\/authorize-application.php"}}},"routes":{"\/":{"namespace":"","methods":["GET"],"endpoints":[{"methods":["GET"],"args":{"context":{"default":"view","required":false}}}],"_links":{"self":[{"href":"https:\/\/minsofurniture.co.uk\/wp-json\/"}]}},"\/batch\/v1":{"namespace":"","methods":["POST"],"endpoints":[{"methods":["POST"],"args":{"validation":{"type":"string","enum":["require-all-validate","normal"],"default":"normal","required":false},"requests":{"type":"array","maxItems":25,"items":{"type":"object","properties":{"method":{"type":"string","enum":["POST","PUT","PATCH","DELETE"],"default":"POST"},"path":{"type":"string","required":true},"body":{"type":"object","properties":[],"additionalProperties":true},"headers":{"type":"object","properties":[],"additionalProperties":{"type":["string","array"],"items":{"type":"string"}}}}},"required":true}}}],"_links":{"self":[{"href":"https:\/\/minsof

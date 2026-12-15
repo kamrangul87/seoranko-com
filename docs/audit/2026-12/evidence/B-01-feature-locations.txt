@@ -1,0 +1,25 @@
+# B-01 feature locations (code) — SHA 794751d — full git history
+Crawler/audit | src/app/api/fix-strategies/findings/crawl/route.ts | last commit 2026-10-19
+Fix Agent run | src/app/api/fix-strategies/findings/[id]/fix/route.ts | last commit 2026-11-10
+Fix runs | src/app/api/fix-strategies/runs/route.ts | last commit 2026-11-09
+Receipts | src/app/dashboard/receipts/page.tsx | last commit 2026-11-09
+Public receipt | src/app/receipt/[token]/page.tsx | last commit 2026-10-15
+Public fix report | src/app/report/[token]/page.tsx | last commit 2026-09-29
+Link map | src/app/dashboard/links/page.tsx | last commit 2026-11-11
+Reports | src/app/dashboard/reports/page.tsx | last commit 2026-11-09
+Diagnostics | src/app/dashboard/audit/page.tsx | last commit 2026-10-06
+Google status / experiments | src/app/dashboard/experiments/page.tsx | last commit 2026-11-09
+Experiments API | src/app/api/experiments/create/route.ts | last commit 2026-10-19
+GSC OAuth | src/app/api/gsc/connect/route.ts | last commit 2026-10-19
+GSC inspections | src/app/api/gsc/inspections/route.ts | last commit 2026-10-19
+Index Diagnosis public | src/app/tools/index-diagnosis/page.tsx | last commit 2026-10-15
+Install (script tag) | src/app/dashboard/install/page.tsx | last commit 2026-11-04
+Universal tag | src/app/api/universal-tag/[siteToken]/route.ts | last commit 2026-10-19
+Billing | src/app/dashboard/billing/page.tsx | last commit 2026-11-04
+GitHub App | src/app/api/github/app/setup/route.ts | last commit 2026-10-19
+Fix-agent e2e cron | src/app/api/cron/fix-agent-e2e/route.ts | last commit 2026-10-19
+Weekly recrawl cron | src/app/api/cron/scheduled-recrawl/route.ts | last commit 2026-10-19
+Internal link map API | src/app/api/internal-link-map/route.ts | last commit 2026-11-10
+AI visibility (copilot) | src/app/api/copilot/ai-visibility/run/route.ts | last commit 2026-10-19
+GEO audit | src/app/api/geo-audit/route.ts | last commit 2026-10-19
+Chrome extension | chrome-extension/manifest.json | last commit 2026-06-29

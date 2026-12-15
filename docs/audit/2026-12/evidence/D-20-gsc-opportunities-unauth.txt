@@ -1,0 +1,22 @@
+# GET https://www.seoranko.com/api/gsc/opportunities?siteId=00000000-0000-0000-0000-000000000000
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# curl: 0|
+# time: 2026-12-15T07:40:30Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+age: 0
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Tue, 15 Dec 2026 07:40:30 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-matched-path: /api/gsc/opportunities
+x-vercel-cache: MISS
+x-vercel-id: cle1::iad1::gdfx8-1797320430265-6024180795ea
+
+## body (first 2048 bytes)
+{"siteId":"00000000-0000-0000-0000-000000000000","windowDays":0,"opportunities":[],"message":"No finalized Search Console data yet. Connect Search Console and wait for the next sync."}

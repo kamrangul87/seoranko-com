@@ -1,0 +1,756 @@
+# npx --yes knip@5 --no-progress --reporter compact --no-exit-code
+# start 2026-12-15T07:45:06Z
+Unused files (75)
+.cursor/skills/systematic-debugging/condition-based-waiting-example.ts
+chrome-extension/background.js
+chrome-extension/content.js
+chrome-extension/popup.js
+docs/audit/2026-12/scripts/detectors.mjs
+docs/audit/2026-12/scripts/live-routes.mjs
+docs/audit/2026-12/scripts/route-inventory.mjs
+docs/audit/2026-12/scripts/run-detect-cms-offline.ts
+public/seoranko.js
+scripts/autodun-stream-probe.mts
+scripts/cleanup-client-fix-branches.mjs
+scripts/cleanup-fixture-stuck.ts
+scripts/e2e-topic49-fix-flow.ts
+scripts/fix-registry-tool-urls.ts
+scripts/fix-wrong-internal-links.ts
+scripts/generate-fixture-expected.ts
+scripts/gsc-phase2a-token-probe.mjs
+scripts/list-bot-auth-users.mjs
+scripts/push-autodun-canonical-redirect.ts
+scripts/repair-saved-articles.ts
+scripts/test-article-content-repair.ts
+scripts/test-merge-artifact-and-meta.ts
+scripts/test-qg-regression-ev-charger.ts
+scripts/test-quality-gate-citation-prose.ts
+scripts/test-quality-gate-html-strip.ts
+scripts/test-schema-logo-validation.ts
+scripts/test-serp-gap-cluster.ts
+scripts/topic1-live-crawl-report.mjs
+scripts/verify-autodun-canonical.ts
+scripts/verify-github-app-install.ts
+scripts/verify-prod-topic49.ts
+scripts/verify-quality-editing-upgrade.ts
+src/components/ArticleWriter.tsx
+src/components/AuditPasteFix.tsx
+src/components/ContentScores.tsx
+src/components/QualityGatePanel.tsx
+src/components/SERPIntentAnalyser.tsx
+src/components/VelocityPredictor.tsx
+src/lib/__test-stubs__/server-only.ts
+src/lib/article-publisher.ts
+src/lib/article-system-prompt.ts
+src/lib/citation-link-validator.ts
+src/lib/citation-tester.ts
+src/lib/competitor-gap.ts
+src/lib/content-identity-guard.ts
+src/lib/dataforseo.ts
+src/lib/digest-email.ts
+src/lib/drift-tracker.ts
+src/lib/fact-density.ts
+src/lib/fact-verifier.ts
+src/lib/fix-strategies/findings-ui/fix-flow/index.ts
+src/lib/fix-strategies/findings-ui/index.ts
+src/lib/indexnow.ts
+src/lib/keyword-cluster.ts
+src/lib/link-graph/index.ts
+src/lib/longtail-expander.ts
+src/lib/pages.ts
+src/lib/publish-hosted-flow.ts
+src/lib/publish-hosted.ts
+src/lib/publish-safeguards.ts
+src/lib/publisher-adapters/github-publisher.ts
+src/lib/publisher-adapters/index.ts
+src/lib/publisher-adapters/shopify-publisher.ts
+src/lib/publisher-adapters/universal-tag-publisher.ts
+src/lib/publisher-adapters/webflow-publisher.ts
+src/lib/publisher-adapters/wordpress-publisher.ts
+src/lib/rank-check-log.ts
+src/lib/ranking-intelligence.ts
+src/lib/serp-intent.ts
+src/lib/social-meta-tags.ts
+src/lib/structured-article-schema.ts
+src/lib/supabase-result.ts
+src/lib/supabase/route-auth.ts
+src/lib/table-of-contents.ts
+src/lib/winnability.ts
+Unused dependencies (1)
+package.json: @types/parse5, zod
+Unused exports (263)
+src/components/DashboardNav.tsx: NAV_ITEMS
+src/components/SeorankoLogo.tsx: SEORANKO_LOGO_S_STROKE, SeorankoLogoMark
+src/lib/__fixtures__/audit-sites/index.ts: canonicalAndRedirects, brokenLinksAndOrphans, duplicateContent, jsRenderedSpa
+src/lib/__fixtures__/audit-sites/load-site.ts: loadFixtureHtml, pageDefToFetched
+src/lib/aeo-signals.ts: generateLLMsEntry
+src/lib/ai-slop-patterns.ts: AI_SLOP_BANNED_PHRASES
+src/lib/ai-visibility/citation-engines.ts: normalizeDomain, brandMentioned, engineFailure, extractOpenAIResponseText
+src/lib/ai-visibility/citation-gap-brief.ts: citationEngineLabel, gapClosingGuidance
+src/lib/anthropic.ts: getAnthropicClient, streamClaude
+src/lib/article-content-repair.ts: injectMissingMetaDescription
+src/lib/article-image-guard.ts: buildFallbackHeroFigure, firstShippedImageUrl
+src/lib/article-improver.ts: improveArticleStream
+src/lib/article-master.ts: buildInternalLinksPrompt, fetchVerifiedFacts, checkAnswerFirst, computeRankScore, extractHowToSteps
+src/lib/article-outline.ts: formatOutlineForWriter, generateArticleOutline, buildOutlineLockedWritePrompt
+src/lib/article-quality-gate.ts: dedupeFactualClaimIssues, timeAnchoredClaimFailureToIssue, freshnessFindingToIssue, buildDatedPolicyIssuesAsync, maskDomainLikeTokens, checkImageCompleteness, checkBriefCoverage, checkSecondaryKeywordCoverage
+src/lib/auth/auth-hash.ts: AUTH_HASH_STORAGE_KEY, isAuthHashPresent
+src/lib/auth/password-recovery.ts: PASSWORD_RESET_PATH, FORGOT_PASSWORD_PATH, AUTH_CALLBACK_PATH, AUTH_CALLBACK_REDIRECT_WWW, AUTH_CALLBACK_REDIRECT_APEX
+src/lib/brands.ts: BRAND_DOMAINS, WRITE_BRAND_STORAGE_KEY, WRITE_DOMAIN_STORAGE_KEY, normalizeDomain
+src/lib/cannibalization-detector.ts: getSharedTerms, executeMergeFix
+src/lib/canonical-builder.ts: buildCanonicalTags, buildArticleUrl, generateSlug
+src/lib/claim-evidence.ts: isOfficialClaimUrl, sourceAuthorityForUrl, isMaterialPolicyClaimKind, articleVisibleHtml, buildClaimRecommendedAction, deriveClaimEvidenceStatus
+src/lib/claim-factuality.ts: VERIFIABLE_FACT_MARKER_RE, ADVISORY_OPINION_RE, SOFT_POLICY_NOUN_RE
+src/lib/competitor-privacy.ts: citationGapLabel
+src/lib/competitor.ts: generateUniqueAngle
+src/lib/compliance/assembler.ts: SUPERVISORY_AUTHORITY_BY_JURISDICTION
+src/lib/compliance/clauses/index.ts: VENDOR_CLAUSES
+src/lib/compliance/clauses/sections.ts: CLAUSE_LIBRARY_VERSION
+src/lib/compliance/clauses/vendors.ts: CLAUSE_LIBRARY_VERSION, VENDOR_CLAUSES
+src/lib/compliance/extract-signals.ts: cookieNamesFromHeaders
+src/lib/compliance/policy-diff.ts: findPageByUrl, normalizeUrl
+src/lib/compliance/vendor-signatures.ts: vendorById
+src/lib/connected-sites.ts: setSiteAutoMergeEnabled
+src/lib/content-scorer.ts: keywordDensityScore, calculateKeywordDensity, improveEEAT, improveReadability, improveHumanScore, improveKeywordDensity
+src/lib/copy-export.ts: snippetsToText
+src/lib/core-web-vitals.ts: buildCoreWebVitalsIssues, PSI_FETCH_TIMEOUT_MS, classifyPsiNetworkError
+src/lib/crawl-render/detector-representation.ts: DETECTOR_REPRESENTATION_BY_TOPIC
+src/lib/crawl-render/index.ts: renderPageHtml, closeCrawlRenderBrowser, suppressHeadlineVerdict, DETECTOR_REPRESENTATION_BY_TOPIC, representationForTopic, clientOnlyAfterRender, isRenderDependentTopicUnavailable, renderUnavailableEmit
+src/lib/crawl-render/render.ts: closeCrawlRenderBrowser
+src/lib/crawl-render/resolve.ts: suppressHeadlineVerdict
+src/lib/csp/build-policy.ts: mergeHarvestedOrigins
+src/lib/customer-write-gate.ts: assertPurposeAllowed, withCustomerWriteGateSync, getActiveCustomerWritePermit
+src/lib/developer-snippet-placements.ts: DEPLOY_AFTER_SAVE_NOTE, buildVercelJsonRedirectSnippet
+src/lib/editorial-word-count.ts: buildEditorialWordCountTarget
+src/lib/entity-checker.ts: checkEntityPresence
+src/lib/extract-meta-description.ts: extractMetaNameDescription
+src/lib/fact-checker.ts: NAMED_SOURCE_RE, paragraphsFromHtml
+src/lib/faq-generator.ts: validateFAQQuality
+src/lib/fetch-page-content.ts: fetchPageWithTitle
+src/lib/finding-status.ts: FINDING_STATUS_HELP
+src/lib/fix-agent-classification.ts: SERVER_CMS_CONNECTION_TYPES, UNIVERSAL_TAG_SAFE_AUTO_KINDS, isUniversalTagConnection, annotateIssuesWithFixPath
+src/lib/fix-agent-e2e/index.ts: E2E_FIXTURE_ORIGIN, E2E_STEP_ORDER, compareFindingsExact, loadExpectedFindings, loadExpectedAutoFixable, startOrGetE2eRun, assertExpectedFixturePresent, updateE2eRun, liveSatisfiesForwardPatch, listRunningE2eRuns, mergeStepsNoRewind, maxReachedStepIndex, wouldRewindSteps, prepareForwardOnlyE2eWrite, resetFixtureMainToSeed, closeStuckFixturePrs, scheduleCloseStuckFixturePrs, listOpenFixturePrs
+src/lib/fix-agent-e2e/reset-seed.ts: listOpenFixturePrs, scheduleCloseStuckFixturePrs
+src/lib/fix-agent-e2e/runner.ts: startOrGetE2eRun, assertExpectedFixturePresent
+src/lib/fix-agent-html-mutations.ts: isRootPagePath
+src/lib/fix-agent-idempotency.ts: BLOCKING_FIX_STATUSES
+src/lib/fix-agent-redirect.ts: redirectEntryObject, redirectAlreadyInConfig
+src/lib/fix-agent-strategy-contract.ts: contractForKind
+src/lib/fix-agent.ts: formatFixWritePath
+src/lib/fix-strategies/__fixtures__/topic-1-410/pages.ts: HEALTHY_PATH, healthyPageHtml, gonePageBody
+src/lib/fix-strategies/duplicate-url/detect.ts: recordRedirectHops
+src/lib/fix-strategies/duplicate-url/index.ts: allParamsAreTracking, hasAuthOrSignedParam
+src/lib/fix-strategies/fetch/content-presence.ts: presenceAfterRenderedDom
+src/lib/fix-strategies/fetch/index.ts: FETCH_EVIDENCE_CONFIG, parseRetryAfter, classifyHttpStatus, fetchUrl, readResponseBodyToCompletion, presenceAfterServedHtml, presenceAfterRenderedDom, presenceLabel, probeContentSignals, defectFindings
+src/lib/fix-strategies/findings-ui/client.ts: classifyVerdictBucket, classifySurfaceClass, isListVisible, ownerPlainEnglish, ownerFacingVerdictTitle, humanizeVerdictCode, whyNotFixed, whyNotFixedOrFallback, sourceTierForTopic, primarySourceIdForTopic, sourceTierLabel, whyFindingNotAutoFixed, OWNER_PLAIN_ENGLISH, WHY_NOT_FIXED
+src/lib/fix-strategies/findings-ui/crawl/constants.ts: CRAWL_STALL_UI_MS, CRAWL_PROBE_FETCH_TIMEOUT_MS
+src/lib/fix-strategies/findings-ui/crawl/index.ts: CRAWL_TICK_DEADLINE_MS, CRAWL_POST_CRAWL_DEADLINE_MS, CRAWL_STALL_UI_MS, CRAWL_STEP_TIMEOUT_MS, CRAWL_PROBE_FETCH_TIMEOUT_MS, CRAWL_INTER_REQUEST_GAP_MS, withStepTimeout, isStepTimeoutError, StepTimeoutError, discoverSameHostUrls, extractSameHostLinks, crawlOneUrl, runDetectorsOnPages, runWholeSiteDetectorsOnCrawl, runTopic43OnCrawl, linkCrossTopicRootCauses, arePreferredUrlFormVariants, parseCanonicalElsewhereTarget, setFindingsStore, createSupabaseFindingsStore, supabaseFindingsStoreAvailable, normalizeAssessedPageUrl, idsToSupersedeAsPresentDuplicates, logicalPresentFindingKey, advancePostCrawlPhases, applyPostCrawlTick, isPostCrawlComplete, nextPostCrawlPhase, wholeSitePagesFromJobs, collectAllPostCrawlEmits, normalizePublicOrigin, resolveFixPrReference, drainCrawlRunToTerminal, runScheduledRecrawlPass, summarizePartialCoverage, buildWhatChangedDigest, pickPreviousTerminalRunId
+src/lib/fix-strategies/findings-ui/crawl/post-crawl.ts: collectAllPostCrawlEmits, persistPostCrawlTopicEmits
+src/lib/fix-strategies/findings-ui/crawl/rate-limit.ts: __resetCrawlRateLimitForTests
+src/lib/fix-strategies/findings-ui/crawl/regression-report.ts: resolveFixPrReference
+src/lib/fix-strategies/findings-ui/crawl/run-detectors.ts: runTopic43OnCrawl
+src/lib/fix-strategies/findings-ui/crawl/store.ts: setFindingsStore
+src/lib/fix-strategies/findings-ui/crawl/what-changed.ts: groupWhatChangedRefs
+src/lib/fix-strategies/findings-ui/fix-flow-store.ts: getFixFlowStore, useMemoryFixFlowStore, resetMemoryFixFlowStore
+src/lib/fix-strategies/findings-ui/fix-flow/apply-topic-49.ts: topic49ProposedSnippet
+src/lib/fix-strategies/findings-ui/fix-flow/persist.ts: createMemoryFixFlowStore, createSupabaseFixFlowStore, _testIdle, toUi
+src/lib/fix-strategies/findings-ui/fix-run/apply-evidence.ts: evidencePreferredCanonical, evidenceBrokenCanonical, evidenceCrawlDelayRaw, evidenceSrcAttr, pathFromPageUrl, isStaticHtmlPath
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/circuit-breaker.ts: BREAKER_WINDOW_DAYS, BREAKER_DISTINCT_SITES, BREAKER_CONSECUTIVE, listAllFixTypeStatuses
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/fixture-draft.ts: buildFixtureCaseFiles
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/index.ts: buildFailureSignature, normaliseFailureReason, signatureHash, buildFailureEvidence, evidenceContainsBodyText, sanitiseHtmlSnippet, recordFixFailure, BREAKER_CONSECUTIVE, BREAKER_DISTINCT_SITES, BREAKER_WINDOW_DAYS, evaluateAndMaybePause, listAllFixTypeStatuses, shouldPauseFixType, buildFixtureCaseFiles, openFixtureCasePr
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/record.ts: recordFixFailure
+src/lib/fix-strategies/findings-ui/fix-run/index.ts: assertSinglePrInvariant, canMergeRun, computeSummary, allRemainingPreviewVerified, itemsNeedingApply, markItemFailed, markItemCommitted, itemUiStep, progressLabel, isCommitableFinding, isTransformRegistered, listRegisteredTransforms, orderFindingsForApply, applyRegisteredTransform, resolveTransformPath, resolveVerifyUrl, verifyRegisteredTransform, useMemoryFixRunStore, resetMemoryFixRunStore, selectAutoFixableFindings, makeRunBranchName, canRunFixAgent, shouldShowFixMySiteButton, createFixtureGithubRepo, FIXTURE_CREDS, isPlaceholderPreviewUrl
+src/lib/fix-strategies/findings-ui/fix-run/live-route-create-guard.ts: frameworkRoutePathsForUrl
+src/lib/fix-strategies/findings-ui/fix-run/phases.ts: itemsNeedingApply, remainingApplyable, nextPhaseAfterProductionVerify
+src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.ts: candidateNavFooterPaths
+src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.ts: stripNonMarkupNoise, extractRelevantAttributeValues
+src/lib/fix-strategies/findings-ui/fix-run/start.ts: makeRunBranchName
+src/lib/fix-strategies/findings-ui/fix-run/store.ts: createMemoryFixRunStore, createSupabaseFixRunStore
+src/lib/fix-strategies/findings-ui/owner-copy.ts: SOURCE_TIER_BY_TOPIC, PRIMARY_SOURCE_ID_BY_TOPIC, sourceTierLabel
+src/lib/fix-strategies/findings-ui/sources.ts: loadSourceRows
+src/lib/fix-strategies/findings-ui/topic-registry.ts: TOPIC_DOSSIER_SLUG
+src/lib/fix-strategies/redirect-chain/fix-redirects.ts: proposePermanentStatusInConfig, removeRedirectFromConfig
+src/lib/fix-strategies/redirect-chain/index.ts: walkRedirectChain, classifyRedirectChain, classifyRedirectLoop, isTrailingSlashBounceOnly, classifyTemporaryWherePermanent, classifyRedirectTargetNot200, proposePermanentStatusInConfig, removeRedirectFromConfig, verifyLiveOriginResolvesCleanly, verifyLivePermanentRedirect
+src/lib/fix-strategies/redirect-chain/verify-live.ts: verifyLiveOriginResolvesCleanly, verifyLivePermanentRedirect
+src/lib/fix-strategies/related-articles/anchors.ts: RELATED_ANCHOR_MAX, collapseWs, dropUnbalancedPunctuation, titleFromHref
+src/lib/fix-strategies/related-articles/fix-add-related.ts: RELATED_MARKER
+src/lib/fix-strategies/shared/canonical-declaration-sites.ts: findAllCanonicalDeclarationFiles
+src/lib/fix-strategies/shared/content-sameness.ts: normalizeMainContent, sha256Hex
+src/lib/fix-strategies/shared/finding-rollup.ts: compareUrlsForRepresentative, urlPathnameLength
+src/lib/fix-strategies/shared/head-inspect.ts: HEAD_METADATA_TAGS, normalizeMetaText
+src/lib/fix-strategies/shared/hreflang-inspect.ts: extractLinkHeaderHreflang, collectSitemapHreflangAnnotations
+src/lib/fix-strategies/shared/hreflang-iso-tables.ts: ISO_639_1_CODES, ISO_3166_1_ALPHA2_CODES, ISO_15924_SCRIPT_CODES, GOOGLE_HREFLANG_EXCLUSIONS
+src/lib/fix-strategies/shared/index.ts: compareUrlsForRepresentative, urlPathnameLength, normalizeHopUrl, normalizeCanonicalForGscMatch, isPathAllowed, parseRobotsTxt, robotsPathMatches, extractPageRobotsDirectives, effectiveRobotsTokens, setHasNoindex, tokenSetsEqual, fetchAndInspectRobotsTxt, inspectRobotsTxtBody, isPathAllowedFromInspection, extractSitemapLocs, removeSitemapLoc, replaceSitemapLoc, extractSitemapHreflangLinks, ensureSitemapNamespace, stripChangefreqAndPriority, escapeXmlText, isAbsoluteHttpLoc, absolutizeLoc, SITEMAP_MAX_URLS, declarationsFromRobots, declaresNoindex, inspectNoindexSource, normalizeMetaText, isIso6391, bcp47TagsCompatible, buildIndexDiagnosis, countInboundInternalLinksRaw, collectUrlProperties, getProp, hasNonEmptyProp, STRUCTURED_DATA_REQUIREMENT_TABLE, STRUCTURED_DATA_DEPRECATION_TABLE, SCHEMA_ORG_VOCAB_SNAPSHOT, isKnownSchemaOrgType, isPropertyValidForType, propertiesForType, suggestTypeSpelling, extractLinkHeaderCanonicals, splitLinkHeader, collectSitemapHreflangAnnotations, extractLinkHeaderHreflang, hreflangKey, localeTargetMap, declaresReturnTo, ISO_639_1_CODES, ISO_3166_1_ALPHA2_CODES, ISO_15924_SCRIPT_CODES, GOOGLE_HREFLANG_EXCLUSIONS, isoTablesAreDated, findAllCanonicalDeclarationFiles, isSiteRootUrl, isPlatformPublicSuffixHost, shouldSkipWwwVariantProbe, PLATFORM_PUBLIC_SUFFIXES, neverThrowFetch, classifyTransportError, TRANSPORT_FAILURE_STATUS, proveContentSameness, normalizeMainContent, sha256Hex, derivePreferredForm, httpsPreferred, fetchImageHeaderBytes, readImageIntrinsicSize, IMAGE_HEADER_PROBE_BYTES, allParamsArePagination, crawlablePaginationHrefs, extractRelPaginationLinks, hasFragmentOnlyPaginationLinks, hasNoncrawlableNextWithoutHref, isCanonicalToSeriesPageOne, isPaginatedUrl, isPaginationQueryParamName, paginationPatternUrlsFromCrawl, parsePaginationFromUrl, PAGINATION_QUERY_PARAM_NAMES, extractPageLinkSignals, recordNonCrawlableInbound
+src/lib/fix-strategies/shared/pagination.ts: PAGINATION_QUERY_PARAM_NAMES, isPaginationQueryParamName
+src/lib/fix-strategies/shared/platform-public-suffix.ts: PLATFORM_PUBLIC_SUFFIXES
+src/lib/fix-strategies/shared/preferred-form.ts: httpsPreferred
+src/lib/fix-strategies/shared/repo-declared-noindex.ts: declaresNoindex
+src/lib/fix-strategies/shared/representative-url.ts: urlPathnameLength
+src/lib/fix-strategies/shared/robots-directives.ts: setHasNofollow
+src/lib/fix-strategies/shared/robots-txt-matcher.ts: robotsPathMatches
+src/lib/fix-strategies/shared/safe-secondary-fetch.ts: TRANSPORT_FAILURE_STATUS
+src/lib/fix-strategies/shared/schema-org-vocabulary.ts: SCHEMA_ORG_TYPE_PARENTS, SCHEMA_ORG_TYPE_PROPERTIES, isKnownSchemaOrgType, stripSchemaPrefix, propertiesForType, suggestTypeSpelling
+src/lib/fix-strategies/shared/sitemap-inspect.ts: declarationsFromRobots, SITEMAP_MAX_BYTES
+src/lib/fix-strategies/shared/structured-data-requirement-table.ts: STRUCTURED_DATA_REQUIREMENT_TABLE
+src/lib/fix-strategies/site-model/index.ts: middlewareMayRewrite
+src/lib/fix-strategies/topic-1/detect.ts: DELIBERATE_NOINDEX_UTILITY_PATH
+src/lib/fix-strategies/topic-1/git-route-history.ts: isShallowClone, isPathHistoryReachable
+src/lib/fix-strategies/topic-1/index.ts: extractAnchors, extractInternalFetchableAnchors, isInternalHref, isSkippableHref, isDeliberateNoindexUtilityPath, DELIBERATE_NOINDEX_UTILITY_PATH, detectGoneAnchorsFromFetch, decide404Branch, findDeletedRouteEvidence, candidatePageRelPaths, gitEvidenceUnavailable, isShallowClone, isPathHistoryReachable, scoreSuccessors, pathSimilarity, contentSimilarity, normalizeMainContent, SUCCESSOR_SIMILARITY_CONFIG
+src/lib/fix-strategies/topic-1/successor-similarity.ts: normalizeMainContent
+src/lib/fix-strategies/topic-10/index.ts: verifyLiveDuplicateNormalized
+src/lib/fix-strategies/topic-11/index.ts: verifyLiveDuplicateNormalized
+src/lib/fix-strategies/topic-13/index.ts: classifyCanonicalAbsent
+src/lib/fix-strategies/topic-14/detect.ts: selfCanonicalUrl
+src/lib/fix-strategies/topic-14/index.ts: selfCanonicalUrl, classifyCanonicalTarget, ensurePageSelfCanonical, ensureNextPageMetadataCanonical, stripSpaShellCanonicalAndOgUrl, verifySpaRoutesSetClientCanonical, planSpaShellCanonicalStrip, listSpaRouteFilesFromApp, verifySpaShellStripLive, fileSetsClientCanonical
+src/lib/fix-strategies/topic-14/spa-shell-canonical.ts: fileSetsClientCanonical
+src/lib/fix-strategies/topic-16/index.ts: classifyHtmlHeaderCanonicalDisagree
+src/lib/fix-strategies/topic-17/index.ts: classifyMultipleCanonicals
+src/lib/fix-strategies/topic-20/detect.ts: classifyMetaHeaderDisagree
+src/lib/fix-strategies/topic-20/index.ts: classifyMetaHeaderDisagree
+src/lib/fix-strategies/topic-22/detect.ts: classifyRobotsTxtInspection, inspectRobotsTxtBody, fetchAndInspectRobotsTxt
+src/lib/fix-strategies/topic-22/index.ts: classifyRobotsTxtInspection, verifyLiveRobotsTxt, fetchAndInspectRobotsTxt, isPathAllowedFromInspection
+src/lib/fix-strategies/topic-26/classify-signals.ts: normalizeFixStrategyUrl
+src/lib/fix-strategies/topic-26/index.ts: extractSitemapLocs, removeSitemapLoc, replaceSitemapLoc
+src/lib/fix-strategies/topic-26/parse-sitemap.ts: parseSitemapXml, SITEMAP_NAMESPACE, SITEMAP_MAX_URLS, SITEMAP_MAX_BYTES, SITEMAP_MAX_LOC_CHARS
+src/lib/fix-strategies/topic-27/detect.ts: isSlashOrCaseMismatch
+src/lib/fix-strategies/topic-27/index.ts: isSlashOrCaseMismatch
+src/lib/fix-strategies/topic-2b/detect.ts: structuralBodyTextLength
+src/lib/fix-strategies/topic-2b/index.ts: structuralBodyTextLength
+src/lib/fix-strategies/topic-32/index.ts: detectClientRenderedThinOrMissingHeadings
+src/lib/fix-strategies/topic-33/detect.ts: groupIsUrlVariantCluster, groupIsCanonicalCluster
+src/lib/fix-strategies/topic-33/index.ts: groupIsUrlVariantCluster, groupIsCanonicalCluster
+src/lib/fix-strategies/topic-35/detect.ts: authorNameNeedsCleanup, looksMergedAuthors, ARTICLE_IMAGE_MIN_PIXELS
+src/lib/fix-strategies/topic-35/index.ts: authorNameNeedsCleanup, looksMergedAuthors, ARTICLE_IMAGE_MIN_PIXELS
+src/lib/fix-strategies/topic-37/detect.ts: ensureSchemaOrgContext
+src/lib/fix-strategies/topic-37/index.ts: ensureSchemaOrgContext
+src/lib/fix-strategies/topic-38/detect.ts: isPrimaryPageEntityForUrlCheck
+src/lib/fix-strategies/topic-38/index.ts: isPrimaryPageEntityForUrlCheck, normalizeDateForCompare
+src/lib/fix-strategies/topic-39/detect.ts: pageHasVisibleFaq, faqSchemaTextPresentInBody, removeDeprecatedTypeFromJsonLd, STRUCTURED_DATA_DEPRECATION_TABLE
+src/lib/fix-strategies/topic-39/index.ts: pageHasVisibleFaq, faqSchemaTextPresentInBody, removeDeprecatedTypeFromJsonLd, STRUCTURED_DATA_DEPRECATION_TABLE
+src/lib/fix-strategies/topic-4/index.ts: classifyRedirectChain, severityForChainHops, collapseRedirectInConfig, verifyLiveChainCollapsed, walkRedirectChain
+src/lib/fix-strategies/topic-40/index.ts: detectArticleSchemaMissing
+src/lib/fix-strategies/topic-41/index.ts: detectFaqSchemaMissing
+src/lib/fix-strategies/topic-42/classify-redirect.ts: redirectHopCount, severityForHopCount, looksLikeLocaleRedirect
+src/lib/fix-strategies/topic-42/index.ts: classifyRedirectLink, looksLikeLocaleRedirect, redirectHopCount, severityForHopCount, resolveHrefDeclaration
+src/lib/fix-strategies/topic-43/detect.ts: isHomepageUrl
+src/lib/fix-strategies/topic-43/fix-add-nav-link.ts: detectNavLinkSeparator
+src/lib/fix-strategies/topic-43/index.ts: isHomepageUrl
+src/lib/fix-strategies/topic-48/detect.ts: assertAtomicLocaleRemoval
+src/lib/fix-strategies/topic-48/index.ts: assertAtomicLocaleRemoval
+src/lib/fix-strategies/topic-49/classify.ts: ratioTolerance
+src/lib/fix-strategies/topic-49/index.ts: classifyImgDimensions, parseDeclaredDims, parseSrcsetUrls, ratiosMatch, ratioTolerance, inspectImgCss
+src/lib/fix-strategies/topic-5/index.ts: detectRedirectTopics, classifyRedirectLoop, isTrailingSlashBounceOnly, verifyLiveOriginResolvesCleanly, walkRedirectChain
+src/lib/fix-strategies/topic-6/index.ts: detectRedirectTopics, classifyTemporaryWherePermanent, proposePermanentStatusInConfig, verifyLivePermanentRedirect, walkRedirectChain
+src/lib/fix-strategies/topic-7/index.ts: detectRedirectTopics, classifyRedirectTargetNot200, rejectedHomepageRepoint, removeRedirectFromConfig, verifyLiveOriginResolvesCleanly, walkRedirectChain
+src/lib/fix-strategies/topic-72/detect.ts: privacyConsentPostconditionMet
+src/lib/fix-strategies/topic-72/index.ts: privacyConsentPostconditionMet
+src/lib/fix-strategies/topic-73/index.ts: countCrawlableAnchors, isHomepageUrl
+src/lib/fix-strategies/topic-74/detect.ts: extractEmbeddedExternalFromPath
+src/lib/fix-strategies/topic-74/index.ts: classifyOriginPrefixedHref, extractEmbeddedExternalFromPath, unwrapOriginPrefixedHref
+src/lib/fix-strategies/topic-8/index.ts: setTrailingSlashConfig, verifyLiveDuplicateNormalized
+src/lib/fix-strategies/topic-9/index.ts: verifyLiveDuplicateNormalized
+src/lib/fixtures/articles.ts: FIXTURE_SCHEMA_IMAGE_LOGO_PRESENT, FIXTURE_MISSING_IMAGE, FIXTURE_MISSING_LOGO, FIXTURE_DUPLICATE_JSONLD, FIXTURE_GRANT_350, FIXTURE_DATED_NO_SOURCE, FIXTURE_DATED_WITH_SOURCE, FIXTURE_REPEATED_TYPICALLY, FIXTURE_APPROPRIATE_UNCERTAINTY, FIXTURE_BELOW_WORD_TARGET_COMPLETE, FIXTURE_SHORT_MISSING_COVERAGE, FIXTURE_DOMAIN_GOV_UK, FIXTURE_DENSE_PARAGRAPH
+src/lib/freshness-automation.ts: runFreshnessRefreshPass
+src/lib/freshness-evaluator.ts: isOfficialFreshnessUrl, bindCitationForSentence, applyAuthoritativeEvidence
+src/lib/freshness-policy.ts: INSTRUCTIONAL_RELATIVE_RE, HISTORICAL_CLAIM_RE, FUTURE_CLAIM_RE
+src/lib/freshness-research.ts: compareClaimToEvidence
+src/lib/github-app/auth.ts: diagnoseGithubAppJwt
+src/lib/github-app/manifest.ts: SEORANKO_GITHUB_APP_PERMISSIONS, SEORANKO_GITHUB_APP_EVENTS
+src/lib/github-app/state.ts: GITHUB_APP_MANIFEST_STATE_COOKIE, mintManifestStateCookie
+src/lib/github-app/store.ts: buildGithubInstallationUpsertRow
+src/lib/github-app/urls.ts: SEORANKO_PUBLIC_ORIGIN
+src/lib/google-seo-policy.ts: GOOGLE_SEO_POLICY_VERSION
+src/lib/gsc/googles-view/index.ts: classifyPageWithRedirect, isHostCanonicalisationHop, classifyAlternateCanonical, classifyGoogleChoice, classifyNotFound404, coverageStateToReasonKind, isNotIndexedCoverageState, fetchLiveStatus, recordRedirectChainEvidence, GOOGLES_VIEW_FRAMING, reasonRowWhatToDo
+src/lib/gsc/googles-view/reason-kind.ts: isNotIndexedCoverageState
+src/lib/gsc/oauth.ts: GSC_OAUTH_SCOPE
+src/lib/gsc/weekly-report.ts: suggestFixTypeForOpportunity, aggregateWeekTotals
+src/lib/humanizer.ts: BANNED_WORDS, calculateHumanScore
+src/lib/image-generator.ts: BLOG_SIZES, detectNicheAndStyle, generateImageGemini, generateImagePexels, generateImageUnsplash, generateImagePollinations, generateImageReplicate, resizeAndOptimize, generateArticleImages, buildImageMeta, generateArticleImagesFromRequests, buildArticleImageRequests
+src/lib/index-diagnosis/canonical-postprocess.ts: filterCanonicalTasksAfterLiveVerify
+src/lib/index-diagnosis/cohort-topic.ts: cohortPathPattern, buildCohortPageSummaries
+src/lib/index-diagnosis/indexability.ts: depthBand
+src/lib/index-diagnosis/manual-fixes.ts: developerRedirectSnippets
+src/lib/index-diagnosis/sitemap-gap-filter.ts: isKnownBadForSitemap, EXCLUDE_REASON_LABELS
+src/lib/internal-link-engine.ts: getEligibleLinks, buildInjectionPrompt, injectInternalLinks, runInternalLinkPipeline
+src/lib/internal-link-map/approvals.ts: isActionableLinkMapApproval
+src/lib/internal-link-map/autodun-like-html.ts: AUTODUN_LIKE_BLOG_INDEX_HTML
+src/lib/internal-link-map/extract-edges.ts: sameSiteHost
+src/lib/internal-link-map/index.ts: extractCrawlLinkEdges, buildInternalLinkMap, suggestLinkSources, appendCrawlLinkEdges, listCrawlJobsWithHtml, resetMemoryCrawlLinkEdges, useMemoryCrawlLinkEdges, edgesFromStoredHtmlJobs, isContentPage, isUtilityPage, isObsoleteEvidence, markObsoleteFinding, markObsoleteUtilityFinding, relatedFindingIsObsolete, defaultSelectedPlanLinkIds, LINK_PLAN_MAX_NEW_PER_SOURCE, LINK_PLAN_MAX_NEW_INBOUND_PER_TARGET, treePositions, nodeRadius, boxesOverlap, webForceSettings, fitViewTransform, shortNodeLabel, estimateLabelWidth, LABEL_MAX_CHARS, isRelatedReadingFinding, isLinkHealthFinding, approvalStatusFrom, toLinkMapApproval, canRegenerateRelated, sortLinkMapApprovals, partitionLinkMapApprovals, evaluateLinkMapApprovals, detectLinkHealthIssues, collectInContentInlinkKeys, scoreLinkRelevance, RELEVANCE_DROP_THRESHOLD, overlayEdgeStatuses, pagesFromSlimJobs
+src/lib/internal-link-map/labels.ts: LABEL_CHAR_W, LABEL_PILL_PAD_X, truncateLabel
+src/lib/internal-link-map/link-health.ts: TOO_MANY_OUTLINKS
+src/lib/internal-link-map/link-placement.ts: extractPlacedAnchors
+src/lib/internal-link-map/load-map.ts: pagesFromSlimJobs
+src/lib/internal-link-map/plan-links.ts: LINK_PLAN_MAX_NEW_PER_SOURCE, LINK_PLAN_ORPHAN_INBOUND, anchorCandidates
+src/lib/internal-link-map/relevance.ts: pageDocument, relevanceBand
+src/lib/internal-link-map/verify-related-live.ts: probeTargetStatus, applyTargetHttpStatus
+src/lib/intervention/observation-windows.ts: metricValueFromRow
+src/lib/intervention/page-state.ts: canonicalizePageState, verificationFieldsForSubtype, projectPageState, hashPageStateFields
+src/lib/intervention/record.ts: recordInterventionFromVerify
+src/lib/intervention/taxonomy.ts: interferenceScopeFor
+src/lib/link-graph/extract-anchors.ts: inferDomRegion, extractAnchorsFromHtml
+src/lib/link-graph/fix-agent-issues.ts: LINK_HREF_REWRITE_RULES
+src/lib/link-graph/generic-anchors.ts: GENERIC_ANCHORS_EN, GENERIC_ANCHORS_BY_LANG, genericAnchorSet
+src/lib/link-graph/resolve-targets.ts: createDefaultFetcher, resolveOneTarget
+src/lib/link-graph/rules/index.ts: ruleL00, rulesBrokenRedirect, rulesCanonicalIndexability, rulesAnchorText, rulesUrlHygiene, rulesStructure, rulesSitemap, rulesExternal
+src/lib/link-graph/score.ts: impactScore
+src/lib/manual-paste-fix.ts: pasteFixKindFromAuditIssue
+src/lib/markets.ts: getMarket, languageCodeFor
+src/lib/merge-artifact-repair.ts: repairMergeArtifact
+src/lib/onpage-fix-values.ts: TITLE_MAX, META_DESC_MAX, META_DESC_MIN, detectContentFixKind
+src/lib/panel-scores.ts: densityTargetForKeyword
+src/lib/publish-verification.ts: verifyOnePublication
+src/lib/publisher-verification-runner.ts: verifyOnePage
+src/lib/quality-pipeline-stages.ts: criticalStopReason
+src/lib/rank-monitor-pass.ts: runCitationCheckForTracked, runMonitorPassForArticle, findLinkedArticleId
+src/lib/rank-tracker.ts: RANK_CHECK_PARAMS, checkKeywordRank, positionLabel, movementLabel
+src/lib/rank-trigger.ts: NOISE_THRESHOLD_PRIOR, MIN_DROP_TO_ACT, CONSECUTIVE_CHECKS_REQUIRED, fittedSlope
+src/lib/rank-warming-up.ts: WARMING_UP_WINDOW_DAYS
+src/lib/ranko-diagnosis.ts: runRANKODiagnosis
+src/lib/registry-url-health.ts: normalizeRegistryPageUrl
+src/lib/robots-checker.ts: AI_BOTS
+src/lib/run-heartbeat/claim-tick-lease.ts: CRAWL_TICK_LEASE_MS
+src/lib/run-heartbeat/index.ts: HEARTBEAT_STALE_MS, WATCHDOG_NO_PROGRESS_MS, TICK_LEASE_MS, CRAWL_TICK_LEASE_MS, tickLeaseMsForKind, touchLastProgress
+src/lib/run-heartbeat/supabase-deps.ts: PRODUCTION_TICK_LEASE_MS
+src/lib/sanitise-text.ts: sanitiseForDisplay
+src/lib/schema-generator.ts: detectHowTo, generateBreadcrumbSchema, generateOrganisationSchema
+src/lib/schema-validator.ts: TIER_1_LABEL, TIER_1_DISCLAIMER
+src/lib/sentence-boundaries.ts: maskAbbreviations
+src/lib/sentence-integrity.ts: INSERTION_CORRUPTION_PATTERNS
+src/lib/seo-workshop/issue-ingest.ts: ingestPageIssues
+src/lib/seo-workshop/repair-priority.ts: SEVERITY_WEIGHT, CONFIDENCE_WEIGHT, EFFORT_WEIGHT, AUTO_FIXABLE_BONUS
+src/lib/serp-gap-analyzer.ts: mergeClusterKeywords
+src/lib/site-adapters/detect-cms.ts: detectCMS
+src/lib/site-adapters/github-adapter.ts: SEORANKO_FIX_BRANCH_PREFIX
+src/lib/site-adapters/index.ts: detectCMS, SUPPORTED_PLATFORMS
+src/lib/site-autofix.ts: applySiteAutoFix
+src/lib/site-connection-crypto.ts: isEncryptedCredentialsBlob
+src/lib/sitemap-generator/canonical-inclusion.ts: canonicalHrefForPage
+src/lib/sitemap-generator/generate.ts: buildPlacementGuidance
+src/lib/sitemap-generator/xml.ts: buildSitemapIndexXml
+src/lib/stripe/entitlements.ts: loadSubscriptionEntitlement, loadSubscriptionStatus
+src/lib/stripe/plans.ts: isSeorankoStripeApp
+src/lib/stripe/webhook-handlers.ts: DEFAULT_SEORANKO_PLAN_ID
+src/lib/supabase/fixes-db.ts: getFixesForPage, getFixesForSite, toggleFix, deleteFix, issueToFix
+src/lib/temporal-claims-freshness.ts: runTemporalClaimsFreshnessJob
+src/lib/time-sensitivity-policy.ts: classifyTimeExpression, mapDomain, isFactualTimeSensitiveClaim
+src/lib/topic-alignment.ts: keepIfOnTopic
+src/lib/topical-map.ts: generateInternalLinkRecommendations
+src/lib/treatment-log.ts: WASHOUT_DAYS
+src/lib/typography-normalizer.ts: normalizeTextTypography
+src/lib/unsourced-numeric-stripper.ts: UNSOURCED_NUMERIC_PATTERNS
+src/lib/word-count-enforcer.ts: WORD_COUNT_OPTIONS, enforceWordCountLimit
+src/lib/word-count.ts: WORD_COUNT_OPTIONS
+src/lib/wordpress-connector.ts: detectSeoPlugin, listPosts (wp)
+src/types/index.ts: confidenceDots, CONFIDENCE_META
+Unused exported types (408)
+src/app/admin/github-app-setup/create-view.tsx: GithubAppSetupCreateViewProps
+src/components/BetaOnboardingChecklist.tsx: OnboardingStepId
+src/components/ConnectSiteModal.tsx: ConnectPlatform
+src/components/InternalLinksPanel.tsx: InternalLink
+src/lib/__fixtures__/audit-sites/types.ts: ExpectedCanonicalVerdict, ExpectedFollowUp, ExpectedSitemap, ExpectedFixAgent, ExpectedLinkFinding
+src/lib/aeo-signals.ts: ContentFreshnessResult, HeadingAuditResult, AuthorityLinkResult, LLMsTextResult, EntityCoverageResult
+src/lib/ai-visibility/run-citation-check.ts: VisibilityPromptRow, RunCitationCheckResult
+src/lib/article-content-repair.ts: ArticleRepairResult
+src/lib/article-fix-all.ts: FixAllOptions, FixAllResult
+src/lib/article-image-guard.ts: HeroImageLike
+src/lib/article-improver.ts: ImproveTarget, ImproveRequest, ImproveResult
+src/lib/article-master.ts: ArticleMode, ArticleMasterParams
+src/lib/article-quality-gate.ts: TimeAnchoredClaimRecord
+src/lib/article-resolver.ts: ResolvedArticle
+src/lib/audit-saved-payload.ts: SavedLinkGraphPayload, SavedPageAuditPayload
+src/lib/auth/auth-hash.ts: AuthHashParams
+src/lib/brand-settings.ts: BrandSettingsLookup
+src/lib/canonical-builder.ts: CanonicalInput
+src/lib/case-study-autodun.ts: GscWeeklyImpressions
+src/lib/citation-auto-verify.ts: CitationVerifyResult
+src/lib/citation-tracker.ts: CitationCheckResult, EngineCitationResult, CitationCheckOptions
+src/lib/claim-evidence.ts: ClaimSourceAuthority, ArticleCitation, ExtractedFactualClaim, BindClaimSourceResult
+src/lib/competitor.ts: UniqueAngle
+src/lib/compliance/assembler.ts: AssembleResult
+src/lib/compliance/clauses/index.ts: SectionClause, SectionClauseId, VendorClause
+src/lib/compliance/clauses/sections.ts: SectionClauseId, SectionClause
+src/lib/compliance/clauses/vendors.ts: VendorClause
+src/lib/compliance/jurisdiction.ts: SiteJurisdiction
+src/lib/compliance/load-privacy-settings.ts: PrivacySiteSettings
+src/lib/compliance/policy-diff.ts: PrivacyPageHit, PageForPrivacySearch
+src/lib/compliance/reevaluate-jurisdiction.ts: JurisdictionFindingRow
+src/lib/content-scorer.ts: KeywordDensityDetail
+src/lib/copy-export.ts: BriefMarkdownInput
+src/lib/core-web-vitals.ts: CwVMetricId, CwVRating, CwVDataSource, CwVMetricReading, CwVAuditIssue, CoreWebVitalsResult, PsiFailureKind
+src/lib/crawl-render/detect.ts: RenderNeededReason, RenderNeededResult
+src/lib/crawl-render/index.ts: DetectorRepresentation
+src/lib/crawl-render/raw-render-mismatch.ts: RawRenderMismatchFinding
+src/lib/crawl-render/render.ts: RenderPageResult
+src/lib/csp/build-policy.ts: CspDirective, HarvestedOrigin
+src/lib/customer-write-gate.ts: CustomerWritePurpose, CustomerWritePermit
+src/lib/dashboard-nav-items.ts: DashboardNavItem
+src/lib/date-anchor-stripper.ts: DateAnchorStripResult
+src/lib/dated-claim-detector.ts: StaleYearReference
+src/lib/dated-policy-enforcer.ts: DatedPolicyEnforcementResult
+src/lib/editorial-word-count.ts: WordCountTargetKind, WordCountClassification, EditorialWordCountTarget, WordCountAssessment
+src/lib/entity-checker.ts: EntityPresence
+src/lib/fact-checker.ts: FlaggedClaim, FactSourcingResult, FactSourcingOutput
+src/lib/faq-generator.ts: FAQ, FAQParseResult
+src/lib/final-article-artifact.ts: FinalArtifactPipelineStep, BuildFinalArticleArtifactInput, BuildFinalArticleArtifactResult
+src/lib/finding-status.ts: FindingStatus, FixAttemptStatusInput
+src/lib/fix-agent-classification.ts: SiteConnectionType, ClassifyOptions
+src/lib/fix-agent-e2e/compare.ts: ExpectedFinding, ObservedFinding
+src/lib/fix-agent-e2e/fix-run-verify.ts: FixRunItemVerifyInput, FixRunVerifyResult
+src/lib/fix-agent-e2e/index.ts: E2eTickResult, E2eRunRow
+src/lib/fix-agent-e2e/reset-seed.ts: ResetSeedResult
+src/lib/fix-agent-e2e/runner.ts: E2eTickResult
+src/lib/fix-agent-e2e/store.ts: E2eRunUpdatePatch
+src/lib/fix-agent-headers.ts: SecurityHeaderSpec
+src/lib/fix-agent-href-rewrite.ts: HrefRewrite, HrefRewriteResult
+src/lib/fix-agent-idempotency.ts: IdempotentAttemptRow
+src/lib/fix-agent-strategy-contract.ts: StrategyVerificationContract
+src/lib/fix-agent.ts: FixAgentHumanTask, FixAgentAttemptView, FixAgentCspProposal, FixAgentRunResult, FixWritePath
+src/lib/fix-strategies/detector-scope.ts: DetectorScope
+src/lib/fix-strategies/duplicate-url/classify.ts: ClassifyDuplicateInput, ClassifyDuplicateResult
+src/lib/fix-strategies/duplicate-url/detect.ts: VariantDiscoverability
+src/lib/fix-strategies/duplicate-url/index.ts: DuplicateUrlFinding, VariantDiscoverability, ClassifyDuplicateInput, ClassifyDuplicateResult, DuplicateUrlVerdict, LiveDuplicateUrlVerification
+src/lib/fix-strategies/duplicate-url/verify-live.ts: LiveDuplicateUrlVerification
+src/lib/fix-strategies/fetch/detector-guard.ts: DetectorFetchGate, ContentSignalKind, ContentSignalFinding
+src/lib/fix-strategies/fetch/index.ts: FetchEvidenceConfig, ContentPresenceState, ContentSignalFinding, ContentSignalKind, DetectorFetchGate, EvidenceResult, FetchOutcomeKind, HttpStatusClass
+src/lib/fix-strategies/fetch/read-body.ts: BodyReadResult
+src/lib/fix-strategies/fetch/types.ts: FetchOutcomeKind
+src/lib/fix-strategies/findings-ui/client.ts: FindingBucket, FindingSurfaceClass, ProposedDiff, SourceCitation, InternalEvidenceItem, LeftAloneItem, FixFlowStep
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts: CrawlProgressKind, CrawlProgressInput
+src/lib/fix-strategies/findings-ui/crawl/dedupe-present-findings.ts: DedupePresentFindingRow
+src/lib/fix-strategies/findings-ui/crawl/discover.ts: DiscoverySeedCounts
+src/lib/fix-strategies/findings-ui/crawl/index.ts: CrawlRunStatus, CrawlUrlJobStatus, CrawlRunTrigger, CoverageNote, FindingStatus, PostFixStatus, PersistedEvidenceRow, CrawlUrlJob, PostCrawlPhase, PostCrawlPhaseId, PostCrawlCursor, DiscoverySeedCounts, CrawledPage, RolledPersistCandidate, LinkableFinding, RelatedFindingEvidence, StartCrawlInput, TickResult, DedupePresentFindingRow, UrlObservationPattern, UrlObservationRecord, FixPrRef, RegressionReport, PartialCoverageBucket, PartialCoverageSummary, WhatChangedDigest, WhatChangedFindingRef, ScheduledSkipReason, ScheduledSiteDecision, ScheduledRecrawlSiteResult, ScheduledSiteInput
+src/lib/fix-strategies/findings-ui/crawl/link-cross-topic-root-causes.ts: RelatedFindingEvidence
+src/lib/fix-strategies/findings-ui/crawl/observation-timeline.ts: UrlObservationPattern
+src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts: StartCrawlInput, TickPhaseTimings, TickResult
+src/lib/fix-strategies/findings-ui/crawl/partial-coverage.ts: PartialCoverageNote, PartialCoverageBucket, PartialCoverageSummary
+src/lib/fix-strategies/findings-ui/crawl/post-crawl-serialize.ts: SerializedSitemapInspection
+src/lib/fix-strategies/findings-ui/crawl/post-crawl.ts: PostCrawlAdvanceResult, ApplyPostCrawlTickInput
+src/lib/fix-strategies/findings-ui/crawl/rate-limit.ts: CrawlStartReservation
+src/lib/fix-strategies/findings-ui/crawl/regression-report.ts: FixPrRef, RegressionReport
+src/lib/fix-strategies/findings-ui/crawl/safe-crawl-fetch.ts: SafeFetchResult
+src/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl.ts: ScheduledSkipReason, ScheduledSiteDecision, ScheduledRecrawlSiteResult, ScheduledSiteInput
+src/lib/fix-strategies/findings-ui/crawl/store.ts: CoverageNote, CrawlRunStatus
+src/lib/fix-strategies/findings-ui/customer-counts.ts: FindingsBucketCounts
+src/lib/fix-strategies/findings-ui/fix-flow-store.ts: CommitContext
+src/lib/fix-strategies/findings-ui/fix-flow/apply-topic-49.ts: ApplyTopic49Result
+src/lib/fix-strategies/findings-ui/fix-flow/auto-merge.ts: AutoMergeGateResult, MaybeAutoMergeInput
+src/lib/fix-strategies/findings-ui/fix-flow/blast-radius.ts: BlastRadiusResult
+src/lib/fix-strategies/findings-ui/fix-flow/commit-related-batch.ts: RelatedBatchItemResult, RelatedBatchResult
+src/lib/fix-strategies/findings-ui/fix-flow/github-pr-commit.ts: CommitViaPrInput, CommitFilesViaPrInput, CommitViaPrResult
+src/lib/fix-strategies/findings-ui/fix-flow/github-pr-merge.ts: MergePrResult, RevertPrResult
+src/lib/fix-strategies/findings-ui/fix-flow/outcome-record.ts: OutcomeRecordEntry
+src/lib/fix-strategies/findings-ui/fix-flow/persist.ts: FixFlowStore
+src/lib/fix-strategies/findings-ui/fix-flow/pr-ci-status.ts: PrCiStatusResult
+src/lib/fix-strategies/findings-ui/fix-flow/verify-live.ts: LiveVerifyResult
+src/lib/fix-strategies/findings-ui/fix-flow/wait-vercel-deploy.ts: DeployWaitResult, PreviewUrlSource, ProductionDeployWaitResult
+src/lib/fix-strategies/findings-ui/fix-receipt-display.ts: ReceiptDisplayInput, DedupedReceipt
+src/lib/fix-strategies/findings-ui/fix-receipt.ts: FixReceipt
+src/lib/fix-strategies/findings-ui/fix-run/apply-progress.ts: StallCheckResult
+src/lib/fix-strategies/findings-ui/fix-run/apply-registry.ts: ApplyTransformResult, ApplyTransformContext, TransformHandler, VerifyContext, VerifyResult, TransformVerifier, RegistryEntry
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/circuit-breaker.ts: FixTypeStatusRow, ResumeResult
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/digest.ts: FailureDigestPayload
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/index.ts: FixFailureEvidence, RecordFixFailureInput, RecordFixFailureResult, FixTypeStatusRow, ResumeResult, FailureDigestPayload
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/list-signatures.ts: FailureSignatureSummary
+src/lib/fix-strategies/findings-ui/fix-run/failure-learning/record.ts: RecordFixFailureInput, RecordFixFailureResult, FixFailureEvidence
+src/lib/fix-strategies/findings-ui/fix-run/fixture-github.ts: FixtureGithubRepo
+src/lib/fix-strategies/findings-ui/fix-run/index.ts: FixRun, FixRunItem, FixRunPhase, FixRunStatus, FixRunItemStatus, FixRunPublicState, FixRunSummary, TickDeps, GithubOps
+src/lib/fix-strategies/findings-ui/fix-run/live-route-create-guard.ts: LiveRouteCreateGuardResult
+src/lib/fix-strategies/findings-ui/fix-run/recover-stale-prs.ts: PrRecoveryState, StalePrRecoveryResult
+src/lib/fix-strategies/findings-ui/fix-run/recoverable.ts: RecoverableFilterInput
+src/lib/fix-strategies/findings-ui/fix-run/resolve-finding-sources.ts: ResolveFindingSourcesDeps, ResolveSourcesTimings, ResolveFindingSourcesResult
+src/lib/fix-strategies/findings-ui/fix-run/resolve-source-file.ts: ResolveSourceFileInput, ResolveSourceFileResult, RelevantAttrKind
+src/lib/fix-strategies/findings-ui/fix-run/resolve-sources-hook.ts: ResolveSourcesAfterCrawlResult
+src/lib/fix-strategies/findings-ui/fix-run/start.ts: StartFixRunResult
+src/lib/fix-strategies/findings-ui/fix-run/store.ts: SaveRunOptions, FixRunStore
+src/lib/fix-strategies/findings-ui/fix-run/tick.ts: TickResult
+src/lib/fix-strategies/findings-ui/share-report.ts: LedgerEntry, ReportFinding, FixAppliedEntry, ShareableReport
+src/lib/fix-strategies/findings-ui/types.ts: WhatChangedGroupUi
+src/lib/fix-strategies/product-decisions.ts: UnsetProductDecision, FixStrategyProductDecisions
+src/lib/fix-strategies/redirect-chain/classify-topic-4.ts: ClassifyTopic4Input
+src/lib/fix-strategies/redirect-chain/classify-topic-5.ts: ClassifyTopic5Input
+src/lib/fix-strategies/redirect-chain/classify-topic-6.ts: ClassifyTopic6Input
+src/lib/fix-strategies/redirect-chain/classify-topic-7.ts: ClassifyTopic7Input
+src/lib/fix-strategies/redirect-chain/detect.ts: RedirectTopicsFinding, DetectRedirectTopicsResult, DetectRedirectTopicsPage, DetectRedirectTopicsOptions
+src/lib/fix-strategies/redirect-chain/index.ts: ChainWalkResult, DetectRedirectTopicsOptions, DetectRedirectTopicsPage, DetectRedirectTopicsResult, RedirectTopicsFinding, ClassifyTopic4Input, ClassifyTopic4Result, Topic4Severity, Topic4Verdict, ClassifyTopic5Input, ClassifyTopic5Result, Topic5Verdict, ClassifyTopic6Input, ClassifyTopic6Result, PermanenceEvidence, Topic6Verdict, ClassifyTopic7Input, ClassifyTopic7Result, TerminalClassification, Topic7Verdict, LiveRedirectVerification
+src/lib/fix-strategies/redirect-chain/verify-live.ts: LiveRedirectVerification
+src/lib/fix-strategies/related-articles/anchors.ts: CleanAnchorInput
+src/lib/fix-strategies/related-articles/detect.ts: RelatedArticlesVerdict, RelatedArticlesFinding, DetectRelatedArticlesResult
+src/lib/fix-strategies/related-articles/pr-copy.ts: RelatedPrTarget, RelatedPrRow
+src/lib/fix-strategies/shared/canonical-declaration-sites.ts: CanonicalRepoSiteKind, CanonicalRepoSite
+src/lib/fix-strategies/shared/content-sameness.ts: ContentSamenessResult
+src/lib/fix-strategies/shared/finding-rollup.ts: RolledUpFinding
+src/lib/fix-strategies/shared/generated-output-guard.ts: ResolveFixTargetOptions
+src/lib/fix-strategies/shared/hop-recording-fetch.ts: HopRecordingOptions
+src/lib/fix-strategies/shared/hreflang-inspect.ts: HreflangMethod
+src/lib/fix-strategies/shared/hreflang-iso-tables.ts: GoogleHreflangExclusion, HreflangCodeOk, HreflangCodeFail, HreflangCodeValidation
+src/lib/fix-strategies/shared/index-diagnosis.ts: IndexDiagnosisPageInput
+src/lib/fix-strategies/shared/index.ts: DeclarationSiteKind, RolledUpFinding, RedirectHop, HopRecordingOptions, HopStoppedReason, PathAllowedResult, PageRobotsDirectives, RobotsDirectiveSet, RobotsTxtInspection, RobotsTxtFetchStatus, RobotsSitemapRecord, ParsedSitemapXml, SitemapUrlEntry, SitemapIndexEntry, SitemapKind, SitemapHreflangLink, SitemapDeclaration, SitemapFetchOutcome, InspectSiteSitemapsOptions, FixTargetAction, ResolveFixTargetOptions, HtmlElement, ParsedHtml, HeadInspection, HeadCasualty, HeadCasualtyKind, PrematureHeadClose, TitleRecord, DescriptionRecord, InLanguageRecord, IndexDiagnosis, IndexDiagnosisClassification, IndexDiagnosisPageInput, StructuredDataNode, StructuredDataFormat, JsonLdParseFailure, FeatureRequirementEntry, RequirementProperty, DeprecationEntry, CanonicalLocation, HreflangInspection, HreflangAnnotation, HreflangMethod, HreflangPageInput, PageHreflangRecord, CollectHreflangOptions, HreflangIsoSnapshotMeta, GoogleHreflangExclusion, HreflangCodeValidation, HreflangCodeOk, HreflangCodeFail, CanonicalRepoSite, CanonicalRepoSiteKind, DuplicateUrlStrategy, VariantPair, TransportErrorClass, TransportFailure, ContentSamenessResult, PreferredFormResult, PreferredFormSignals, IntrinsicSize, PaginationSignal, RelPaginationLinks, LinkGraphNode, LinkGraphEdge, LinkGraphPageInput, RenderedLinkEdge, BuildLinkGraphOptions
+src/lib/fix-strategies/shared/pagination.ts: PaginationSignal, RelPaginationLinks
+src/lib/fix-strategies/shared/robots-directives.ts: RobotsDirectiveToken
+src/lib/fix-strategies/shared/sitemap-inspect.ts: InspectSiteSitemapsOptions
+src/lib/fix-strategies/shared/structured-data-requirement-table.ts: RequirementProperty
+src/lib/fix-strategies/topic-1/detect-410.ts: GoneAnchorFinding
+src/lib/fix-strategies/topic-1/detect-from-fetch.ts: DetectGoneFromFetchResult
+src/lib/fix-strategies/topic-1/detect.ts: Finding410, Finding404, FindingSoft404, FindingIndeterminateNoindex, Topic1Finding, DetectTopic1Result, DetectTopic1Options
+src/lib/fix-strategies/topic-1/extract-anchors.ts: ExtractedAnchor
+src/lib/fix-strategies/topic-1/git-route-history.ts: GitProbeOptions
+src/lib/fix-strategies/topic-1/index.ts: DetectTopic1Result, Finding404, Finding410, FindingIndeterminateNoindex, FindingSoft404, Topic1Finding, Detect410Result, GoneAnchorFinding, DetectGoneFromFetchResult, Decision404, GitDeletionEvidence, GitHistoryStatus, LivePage, SuccessorCandidate
+src/lib/fix-strategies/topic-13/classify.ts: ClassifyTopic13Input, ClassifyTopic13Result
+src/lib/fix-strategies/topic-13/detect.ts: Topic13Finding, DetectTopic13Result, DetectTopic13Page, DetectTopic13Options
+src/lib/fix-strategies/topic-13/index.ts: DetectTopic13Options, DetectTopic13Page, DetectTopic13Result, Topic13Finding, ClassifyTopic13Input, ClassifyTopic13Result, Topic13Severity, Topic13Verdict, LiveCanonicalAbsentVerification
+src/lib/fix-strategies/topic-13/verify-live-canonical.ts: LiveCanonicalAbsentVerification
+src/lib/fix-strategies/topic-14/classify.ts: ClassifyTopic14Input, ClassifyTopic14Result
+src/lib/fix-strategies/topic-14/detect.ts: Topic14Finding, DetectTopic14Result, DetectTopic14Page, DetectTopic14Options
+src/lib/fix-strategies/topic-14/index.ts: DetectTopic14Options, DetectTopic14Page, DetectTopic14Result, Topic14Finding, ClassifyTopic14Input, ClassifyTopic14Result, Topic14Verdict, SpaRouteCanonicalCheck, SpaShellStripPlan, LiveCanonicalTargetVerification
+src/lib/fix-strategies/topic-14/spa-shell-canonical.ts: SpaRouteCanonicalCheck, SpaShellStripPlan
+src/lib/fix-strategies/topic-14/verify-live-target.ts: LiveCanonicalTargetVerification
+src/lib/fix-strategies/topic-15/detect.ts: Topic15Verdict, Topic15Finding, DetectTopic15Result, DetectTopic15Target, DetectTopic15Options
+src/lib/fix-strategies/topic-15/index.ts: DetectTopic15Options, DetectTopic15Result, DetectTopic15Target, Topic15Finding, Topic15Verdict
+src/lib/fix-strategies/topic-16/classify.ts: ClassifyTopic16Input, ClassifyTopic16Result
+src/lib/fix-strategies/topic-16/detect.ts: Topic16Finding, DetectTopic16Result, DetectTopic16Page, DetectTopic16Options
+src/lib/fix-strategies/topic-16/index.ts: DetectTopic16Options, DetectTopic16Page, DetectTopic16Result, Topic16Finding, ClassifyTopic16Input, ClassifyTopic16Result, Topic16Verdict, LiveHtmlHeaderAgreeVerification
+src/lib/fix-strategies/topic-16/verify-live-agree.ts: LiveHtmlHeaderAgreeVerification
+src/lib/fix-strategies/topic-17/classify.ts: ClassifyTopic17Input, ClassifyTopic17Result
+src/lib/fix-strategies/topic-17/detect.ts: Topic17Finding, DetectTopic17Result, DetectTopic17Page
+src/lib/fix-strategies/topic-17/index.ts: DetectTopic17Page, DetectTopic17Result, Topic17Finding, ClassifyTopic17Input, ClassifyTopic17Result, Topic17Verdict, LiveMultipleCanonicalVerification
+src/lib/fix-strategies/topic-17/verify-live-single.ts: LiveMultipleCanonicalVerification
+src/lib/fix-strategies/topic-19/detect.ts: Topic19Verdict, Topic19Finding, DetectTopic19Result, DetectTopic19Page
+src/lib/fix-strategies/topic-19/index.ts: DetectTopic19Page, DetectTopic19Result, Topic19Finding, Topic19Verdict
+src/lib/fix-strategies/topic-20/detect.ts: Topic20Severity, Topic20Verdict, Topic20Finding, DetectTopic20Result, DetectTopic20Page, DetectTopic20Options
+src/lib/fix-strategies/topic-20/index.ts: DetectTopic20Options, DetectTopic20Page, DetectTopic20Result, Topic20Finding, Topic20Severity, Topic20Verdict
+src/lib/fix-strategies/topic-21/detect.ts: Topic21Verdict, Topic21Finding, DetectTopic21Page, DetectTopic21Result
+src/lib/fix-strategies/topic-21/index.ts: DetectTopic21Page, DetectTopic21Result, Topic21Finding, Topic21Verdict
+src/lib/fix-strategies/topic-22/detect.ts: Topic22Verdict, Topic22Finding, DetectTopic22Result, DetectTopic22Options
+src/lib/fix-strategies/topic-22/index.ts: DetectTopic22Options, DetectTopic22Result, Topic22Finding, Topic22Verdict, LiveRobotsTxtVerification, RobotsTxtInspection
+src/lib/fix-strategies/topic-22/verify-live.ts: LiveRobotsTxtVerification
+src/lib/fix-strategies/topic-24/detect.ts: Topic24Verdict, Topic24Finding, DetectTopic24Result, DetectTopic24Options
+src/lib/fix-strategies/topic-24/index.ts: DetectTopic24Options, DetectTopic24Result, Topic24Finding, Topic24Verdict
+src/lib/fix-strategies/topic-25/detect.ts: Topic25Verdict, Topic25Finding, DetectTopic25Result, DetectTopic25Options
+src/lib/fix-strategies/topic-25/index.ts: DetectTopic25Options, DetectTopic25Result, Topic25Finding, Topic25Verdict
+src/lib/fix-strategies/topic-26/detect.ts: SitemapArtefactContext, DetectTopic26Result
+src/lib/fix-strategies/topic-26/fix-sitemap-entry.ts: Topic26FixPlan
+src/lib/fix-strategies/topic-26/index.ts: DetectTopic26Result, SitemapArtefactContext, Topic26Finding, Topic26Verdict, Topic26FixPlan, LiveSitemapVerification
+src/lib/fix-strategies/topic-26/parse-sitemap.ts: ParsedSitemapXml, SitemapUrlEntry, SitemapIndexEntry, SitemapKind
+src/lib/fix-strategies/topic-26/verify-live-sitemap.ts: LiveSitemapVerification
+src/lib/fix-strategies/topic-27/detect.ts: Topic27Verdict, Topic27Finding, DetectTopic27Page, DetectTopic27Result, DetectTopic27Options, SitemapDuplicateVariantKind
+src/lib/fix-strategies/topic-27/index.ts: DetectTopic27Options, DetectTopic27Page, DetectTopic27Result, Topic27Finding, Topic27Verdict, SitemapDuplicateVariantKind
+src/lib/fix-strategies/topic-28/detect.ts: Topic28Verdict, Topic28Finding, DetectTopic28Result, DetectTopic28Options
+src/lib/fix-strategies/topic-28/index.ts: DetectTopic28Options, DetectTopic28Result, Topic28Finding, Topic28Verdict
+src/lib/fix-strategies/topic-29/detect.ts: Topic29Verdict, Topic29Finding, DetectTopic29Result, DetectTopic29Options
+src/lib/fix-strategies/topic-29/index.ts: DetectTopic29Options, DetectTopic29Result, Topic29Finding, Topic29Verdict
+src/lib/fix-strategies/topic-2b/detect.ts: Topic2bVerdict, Topic2bFinding, DetectTopic2bResult, DetectTopic2bOptions
+src/lib/fix-strategies/topic-2b/index.ts: DetectTopic2bOptions, DetectTopic2bResult, Topic2bFinding, Topic2bVerdict
+src/lib/fix-strategies/topic-3/detect.ts: Topic3Class, Topic3Verdict, Topic3Finding, DetectTopic3Result, DetectTopic3Options
+src/lib/fix-strategies/topic-3/index.ts: DetectTopic3Options, DetectTopic3Result, Topic3Finding, Topic3Verdict, Topic3Class
+src/lib/fix-strategies/topic-30/detect.ts: Topic30Verdict, Topic30Finding, DetectTopic30Result, DetectTopic30Page, DetectTopic30Options
+src/lib/fix-strategies/topic-30/index.ts: DetectTopic30Options, DetectTopic30Page, DetectTopic30Result, Topic30Finding, Topic30Verdict
+src/lib/fix-strategies/topic-31/detect.ts: Topic31Verdict, Topic31Finding, DetectTopic31Result, DetectTopic31Page, DetectTopic31Options
+src/lib/fix-strategies/topic-31/index.ts: DetectTopic31Options, DetectTopic31Page, DetectTopic31Result, Topic31Finding, Topic31Verdict
+src/lib/fix-strategies/topic-32/detect.ts: Topic32Verdict, Topic32Finding, DetectTopic32Result
+src/lib/fix-strategies/topic-32/index.ts: DetectTopic32Result, Topic32Finding, Topic32Verdict
+src/lib/fix-strategies/topic-33/detect.ts: Topic33Verdict, Topic33Finding, DetectTopic33Page, DetectTopic33Result, DetectTopic33Options
+src/lib/fix-strategies/topic-33/index.ts: DetectTopic33Options, DetectTopic33Page, DetectTopic33Result, Topic33Finding, Topic33Verdict
+src/lib/fix-strategies/topic-34/detect.ts: Topic34Verdict, Topic34Finding, DetectTopic34Result, DetectTopic34Options
+src/lib/fix-strategies/topic-34/index.ts: DetectTopic34Options, DetectTopic34Result, Topic34Finding, Topic34Verdict
+src/lib/fix-strategies/topic-35/detect.ts: Topic35Verdict, Topic35Finding, DetectTopic35Result, DetectTopic35Options
+src/lib/fix-strategies/topic-35/index.ts: DetectTopic35Options, DetectTopic35Result, Topic35Finding, Topic35Verdict
+src/lib/fix-strategies/topic-36/detect.ts: Topic36Verdict, Topic36UrlProbe, Topic36Finding, DetectTopic36Result, DetectTopic36Options
+src/lib/fix-strategies/topic-36/index.ts: DetectTopic36Options, DetectTopic36Result, Topic36Finding, Topic36UrlProbe, Topic36Verdict
+src/lib/fix-strategies/topic-37/detect.ts: Topic37Verdict, Topic37Finding, DetectTopic37Result, DetectTopic37Options
+src/lib/fix-strategies/topic-37/index.ts: DetectTopic37Options, DetectTopic37Result, Topic37Finding, Topic37Verdict
+src/lib/fix-strategies/topic-38/detect.ts: Topic38Verdict, Topic38Finding, DetectTopic38Result, DetectTopic38Options
+src/lib/fix-strategies/topic-38/index.ts: DetectTopic38Options, DetectTopic38Result, Topic38Finding, Topic38Verdict
+src/lib/fix-strategies/topic-39/detect.ts: Topic39Verdict, Topic39Finding, DetectTopic39Result, DetectTopic39Options
+src/lib/fix-strategies/topic-39/index.ts: DetectTopic39Options, DetectTopic39Result, Topic39Finding, Topic39Verdict
+src/lib/fix-strategies/topic-40/detect.ts: Topic40Verdict, Topic40Finding, DetectTopic40Result
+src/lib/fix-strategies/topic-40/index.ts: DetectTopic40Result, Topic40Finding, Topic40Verdict
+src/lib/fix-strategies/topic-41/detect.ts: Topic41Verdict, Topic41Finding, DetectTopic41Result
+src/lib/fix-strategies/topic-41/index.ts: DetectTopic41Result, Topic41Finding, Topic41Verdict
+src/lib/fix-strategies/topic-42/classify-redirect.ts: ClassifyRedirectInput
+src/lib/fix-strategies/topic-42/detect.ts: SourcePage, Topic42Finding, DetectTopic42Result, DetectTopic42Options
+src/lib/fix-strategies/topic-42/index.ts: DetectTopic42Options, DetectTopic42Result, SourcePage, Topic42Finding, ClassifyRedirectResult, RedirectSeverity, Topic42Verdict, LiveHrefRewriteVerification, DeclarationKind
+src/lib/fix-strategies/topic-42/verify-live-href.ts: LiveHrefRewriteVerification
+src/lib/fix-strategies/topic-43/detect.ts: Topic43Verdict, Topic43Finding, DetectTopic43Result, DetectTopic43Options
+src/lib/fix-strategies/topic-43/index.ts: DetectTopic43Options, DetectTopic43Result, Topic43Finding, Topic43Verdict
+src/lib/fix-strategies/topic-45/detect.ts: Topic45Verdict, Topic45Finding, DetectTopic45Result, DetectTopic45Options
+src/lib/fix-strategies/topic-45/index.ts: DetectTopic45Options, DetectTopic45Result, Topic45Finding, Topic45Verdict
+src/lib/fix-strategies/topic-46/detect.ts: Topic46Verdict, Topic46Finding, DetectTopic46Result, DetectTopic46Options
+src/lib/fix-strategies/topic-46/fix-add-reciprocal.ts: AddHreflangAnnotationOptions
+src/lib/fix-strategies/topic-46/index.ts: AddHreflangAnnotationOptions, DetectTopic46Options, DetectTopic46Result, Topic46Finding, Topic46Verdict
+src/lib/fix-strategies/topic-47/detect.ts: Topic47Verdict, Topic47Finding, DetectTopic47Result, DetectTopic47Options
+src/lib/fix-strategies/topic-47/index.ts: DetectTopic47Options, DetectTopic47Result, Topic47Finding, Topic47Verdict
+src/lib/fix-strategies/topic-48/detect.ts: Topic48Verdict, Topic48Finding, DetectTopic48Result, DetectTopic48Options
+src/lib/fix-strategies/topic-48/index.ts: DetectTopic48Options, DetectTopic48Result, Topic48Finding, Topic48Verdict
+src/lib/fix-strategies/topic-49/classify.ts: DeclaredDims, ClassifyImgInput, ClassifyImgResult
+src/lib/fix-strategies/topic-49/css-signals.ts: ImgCssSignals
+src/lib/fix-strategies/topic-49/detect.ts: Topic49Finding, DetectTopic49Result, DetectTopic49Options
+src/lib/fix-strategies/topic-49/index.ts: DetectTopic49Options, DetectTopic49Result, Topic49Finding, ClassifyImgResult, ImgDimSeverity, Topic49Verdict, LiveImgDimVerification
+src/lib/fix-strategies/topic-49/verify-live-dimensions.ts: LiveImgDimImageDiagnostic, LiveImgDimDiagnostics, LiveImgDimVerification
+src/lib/fix-strategies/topic-55/detect.ts: Topic55Verdict, Topic55Finding, DetectTopic55Result, DetectTopic55Options
+src/lib/fix-strategies/topic-55/index.ts: DetectTopic55Options, DetectTopic55Result, Topic55Finding, Topic55Verdict
+src/lib/fix-strategies/topic-56/detect.ts: Topic56Verdict, Topic56Finding, DetectTopic56Result, DetectTopic56Options
+src/lib/fix-strategies/topic-56/index.ts: DetectTopic56Options, DetectTopic56Result, Topic56Finding, Topic56Verdict
+src/lib/fix-strategies/topic-57/detect.ts: Topic57Verdict, Topic57Finding, DetectTopic57Result, DetectTopic57Options
+src/lib/fix-strategies/topic-57/index.ts: DetectTopic57Options, DetectTopic57Result, Topic57Finding, Topic57Verdict
+src/lib/fix-strategies/topic-58/detect.ts: Topic58Verdict, Topic58Finding, DetectTopic58Result, DetectTopic58Options
+src/lib/fix-strategies/topic-58/index.ts: DetectTopic58Options, DetectTopic58Result, Topic58Finding, Topic58Verdict
+src/lib/fix-strategies/topic-59/detect.ts: Topic59Verdict, Topic59Finding, DetectTopic59Result, DetectTopic59Options
+src/lib/fix-strategies/topic-59/index.ts: DetectTopic59Options, DetectTopic59Result, Topic59Finding, Topic59Verdict
+src/lib/fix-strategies/topic-71/detect.ts: Topic71Verdict, Topic71Finding, DetectTopic71Result, Topic71PageInput, DetectTopic71Options
+src/lib/fix-strategies/topic-71/index.ts: DetectTopic71Options, DetectTopic71Result, Topic71Finding, Topic71PageInput, Topic71Verdict
+src/lib/fix-strategies/topic-72/detect.ts: Topic72Verdict, Topic72Finding, DetectTopic72Result, DetectTopic72Options
+src/lib/fix-strategies/topic-72/index.ts: DetectTopic72Options, DetectTopic72Result, Topic72Finding, Topic72Verdict
+src/lib/fix-strategies/topic-73/detect.ts: Topic73Verdict, Topic73Finding, DetectTopic73Result, DetectTopic73Page, DetectTopic73Options
+src/lib/fix-strategies/topic-73/index.ts: DetectTopic73Options, DetectTopic73Page, DetectTopic73Result, Topic73Finding, Topic73Verdict
+src/lib/fix-strategies/topic-74/detect.ts: Topic74Verdict, Topic74Finding, DetectTopic74Result
+src/lib/fix-strategies/topic-74/index.ts: DetectTopic74Result, Topic74Finding, Topic74Verdict
+src/lib/freshness-automation.ts: FreshnessRefreshResult
+src/lib/freshness-evaluator.ts: FreshnessEvidenceProvider, EvaluateFreshnessOptions
+src/lib/freshness-research.ts: FreshnessResearchStatus, FreshnessResearchClaim, FreshnessResearchResult
+src/lib/geo-auditor.ts: GEOAuditSignal, GEOAuditResult
+src/lib/github-app/auth.ts: GithubAppJwtClaims, GithubAppJwtBuild, MintInstallationTokenInput, MintedInstallationToken, GithubAppJwtProbe
+src/lib/github-app/commit-status.ts: CommitStatusState
+src/lib/github-app/exchange-manifest.ts: ManifestConversionOwner, ManifestConversionResult
+src/lib/github-app/require-master.ts: MasterAuth
+src/lib/github-app/resolve-repo-creds.ts: GithubAppRepoCreds
+src/lib/github-app/state.ts: ManifestStateFailReason, ManifestStateVerify
+src/lib/github-app/store.ts: UpsertInstallationInput, GithubAppPublicMeta, GithubAppSecrets, GithubAppRecord, SaveGithubAppCredentialsInput, GithubInstallationStatusRow
+src/lib/google-seo-policy.ts: SeoHeuristicKind, SeoHeuristic
+src/lib/gsc/baseline-readiness.ts: BaselineReadinessEvidence, BaselineReadinessResult
+src/lib/gsc/before-after.ts: BeforeAfter
+src/lib/gsc/callback-token.ts: GscStoredAuthStatus, GscRefreshApplyDecision
+src/lib/gsc/client.ts: GscSiteEntry, GscSearchAnalyticsRow, GscSearchAnalyticsQueryPageRow
+src/lib/gsc/content-gaps-suggest.ts: ContentGapItem, ContentGapsBrief
+src/lib/gsc/dedupe-metrics.ts: GscPageDateRow, UrlMetricsUpsertRow, MetricsDedupeCollision, MetricsDedupeResult
+src/lib/gsc/dedupe-query-metrics.ts: GscQueryPageDateRow, QueryPageUpsertRow
+src/lib/gsc/googles-view/build.ts: GooglesViewInspectionInput, BuildGooglesViewInput
+src/lib/gsc/googles-view/classify-other.ts: AlternateCanonicalInput, AlternateCanonicalResult, NotFound404Input, NotFound404Result, GoogleChoiceInput
+src/lib/gsc/googles-view/classify-redirect.ts: ClassifyPageWithRedirectInput
+src/lib/gsc/googles-view/findings.ts: GooglesViewFinding
+src/lib/gsc/googles-view/index.ts: BuildGooglesViewInput, GooglesViewInspectionInput, LiveUrlEvidence, GooglesViewFinding, GooglesViewRow, GooglesViewVerdict, RedirectChainEvidence, UrlVerdictDetail
+src/lib/gsc/inspection-deltas.ts: CrawlSnapshotForDelta, GoogleInspectionForDelta, VerifiedInterventionForDelta, HistoricalInspectionForDelta
+src/lib/gsc/inspection-fix-issues.ts: InspectionRowForIssues
+src/lib/gsc/inspection-scheduler.ts: InspectionSyncResult
+src/lib/gsc/internal-link-suggest.ts: InternalLinkSuggestion
+src/lib/gsc/known-urls.ts: KnownUrlSource, KnownUrlAllowlist
+src/lib/gsc/oauth.ts: GscOAuthMode, GscOAuthState
+src/lib/gsc/precompute-suggestions.ts: CachedTitleMeta, CachedInternalLinks, Page2SuggestionsCache
+src/lib/gsc/register-properties.ts: RegisteredGscProperty, RegisterGscPropertiesResult
+src/lib/gsc/sync.ts: GscSyncResult
+src/lib/gsc/title-meta-suggest.ts: TitleMetaSuggestion
+src/lib/gsc/url-inspection.ts: GscInspectionParsed
+src/lib/gsc/weekly-report.ts: CompleteWeek, WeeklyTotals, Page2NextAction
+src/lib/hedge-repetition-enforcer.ts: HedgeRepetitionEnforcementResult
+src/lib/hedging-policy.ts: HedgingClass
+src/lib/html-document-guard.ts: DocumentGuardResult
+src/lib/humanizer.ts: HumanizerOptions, HumanizerResult
+src/lib/image-generator.ts: BlogSizeKey, ImageTier, ImageFailure, ImageRequest, ImageResult
+src/lib/index-diagnosis/canonical-equivalence.ts: CanonicalMismatchEvidence
+src/lib/index-diagnosis/canonical-live-verify.ts: CanonicalLiveVerifyResult
+src/lib/index-diagnosis/cohort-topic.ts: CohortPageSummary
+src/lib/index-diagnosis/content-fingerprint.ts: DuplicateCluster
+src/lib/index-diagnosis/crawler.ts: IndexCrawlOptions, CrawlResult
+src/lib/index-diagnosis/robots-parser.ts: RobotsRule, RobotsMatch
+src/lib/index-diagnosis/sitemap-discovery.ts: SitemapDiscoveryResult
+src/lib/index-diagnosis/sitemap-gap-filter.ts: SitemapGapFilterContext, SitemapGapExcludeReason
+src/lib/inject-internal-links.ts: InjectedLinkSkip
+src/lib/internal-link-engine.ts: RegisteredLink, LinkPlacementResult, SkippedLink, InternalLinkEngineResult, EligibleLinksResult
+src/lib/internal-link-map/approval-results.ts: ApprovalBatchItem
+src/lib/internal-link-map/build-map.ts: BuildInternalLinkMapInput
+src/lib/internal-link-map/customer-pr.ts: CustomerPrClass
+src/lib/internal-link-map/evaluate-approvals.ts: EvaluatedApprovalRow, EvaluatedApprovals
+src/lib/internal-link-map/index.ts: HtmlCrawlJob, PlannedLink, SiteLinkPlan, PlanPageInput, LaidOutNode, LabelBox, LinkMapApproval, LinkMapApprovalStatus, LinkHealthIssue, CrawlLinkEdge, CrawlLinkPage, InternalLinkMap, LinkMapEdge, LinkMapMetrics, LinkMapNode, LinkSourceSuggestion, Page2LinkCache
+src/lib/internal-link-map/layout.ts: LaidOutNode
+src/lib/internal-link-map/link-health.ts: LinkHealthPage
+src/lib/internal-link-map/link-placement.ts: PlacedAnchor
+src/lib/internal-link-map/obsolete-related.ts: ObsoleteFindingInput, ObsoleteFindingContext
+src/lib/internal-link-map/owned-site.ts: OwnedSite
+src/lib/internal-link-map/page-signals.ts: PageSignals
+src/lib/internal-link-map/persist.ts: PersistCrawlLinkEdgesInput
+src/lib/internal-link-map/plan-links.ts: SiteLinkPlan
+src/lib/internal-link-map/queue-related-findings.ts: RelatedTargetEvidence
+src/lib/internal-link-map/rebuild-edges.ts: StoredHtmlJob
+src/lib/internal-link-map/relevance.ts: RelevanceBand, RelevanceScore
+src/lib/internal-link-map/utility-page.ts: UtilityPageInput
+src/lib/internal-link-map/verify-related-live.ts: RelatedVerifyTarget, RelatedLinkVerify, RelatedVerifyResult
+src/lib/intervention/analyze.ts: InterventionForAnalysis, AnalyzeInput
+src/lib/intervention/page-state.ts: PageStateChangeDiff
+src/lib/intervention/record.ts: InterventionLifecycleState, RecordInterventionBase, RecordImplementedInput, PromoteVerifiedInput, RecordVerifiedInterventionInput, RecordInterventionResult
+src/lib/intervention/taxonomy.ts: SchemaChangeKind
+src/lib/legacy-dashboard-routes.ts: LegacyDashboardRoute
+src/lib/link-graph/extract-anchors.ts: ExtractAnchorsOptions
+src/lib/link-graph/fix-agent-issues.ts: LinkHrefFixEntry
+src/lib/link-graph/resolve-targets.ts: ResolveOptions
+src/lib/link-graph/rules/index.ts: RuleContext
+src/lib/link-graph/run.ts: RunLinkGraphOptions
+src/lib/logo-reachability.ts: LogoReachabilityResult
+src/lib/manual-fix-platform-steps.ts: RedirectTarget
+src/lib/manual-paste-fix.ts: PasteFixRequest, PasteFixResult
+src/lib/markets.ts: Market
+src/lib/merge-artifact-repair.ts: MergeArtifact
+src/lib/page-audit-engine.ts: PageAuditResult
+src/lib/proof-examples.ts: ProofAppliedBy, ProofExample
+src/lib/prose-linter.ts: ProseFindingSeverity, ProseFinding
+src/lib/public-article-loader.ts: PublishedArticle
+src/lib/public-index-diagnosis/explanations.ts: PublicCauseCopy
+src/lib/public-index-diagnosis/run-public.ts: PublicScanErrorCode, PublicScanResult, PublicScanFailure
+src/lib/public-index-diagnosis/validate-domain.ts: DomainValidationOk, DomainValidationErr
+src/lib/publish-verification.ts: RenderedPageCheck, VerificationReport, PublicationsVerificationSweepResult
+src/lib/publisher-adapters/liveness-state-machine.ts: LivenessTransitionResult
+src/lib/publisher-adapters/liveness-verifier.ts: VerificationCheckInput, VerificationVerdict, VerificationResult, BackoffDecision
+src/lib/publisher-adapters/types.ts: Platform, PublisherCredentials, PublishArticleInput, PublishResult, LivenessCheckRef, LivenessCheckResult, PublisherAdapter
+src/lib/publisher-verification-runner.ts: VerificationSweepResult
+src/lib/quality-decision-policy.ts: DecisionDimensionId, FixStatus, ClaimDecisionInput, ClaimDecision
+src/lib/quality-gate-policy.ts: LogoPolicyMode, LogoPolicy, ResolveLogoPolicyInput
+src/lib/quality-gate-run-options.ts: QualityGateCaller, BuildQualityGateRunOptionsInput
+src/lib/quality-issue-action-hints.ts: ActionHintIssue
+src/lib/quality-pipeline-stages.ts: PipelineStageId, PipelineStageStatus, PipelineStageDef, PipelineStageEvent, PipelineStoppedEvent
+src/lib/quality-score-dimensions.ts: DimensionStatus
+src/lib/rank-guard.ts: RankDropEvent, ReoptimiseResult
+src/lib/rank-monitor-pass.ts: MonitorPassResult
+src/lib/rank-tracker.ts: RankCheckResult, MatchMethod, RankCheckDiagnostics, SERPItem
+src/lib/recurring-issue-detector.ts: RecurringIssueAlert
+src/lib/registry-url-health.ts: UrlReachability, RegistryUrlCorrection, RegistryLinkHealthRow, RegistryLinkHealthAction
+src/lib/require-signed-in-user.ts: SignedInAuth
+src/lib/robots-checker.ts: AIBot
+src/lib/run-heartbeat/heartbeat.ts: HeartbeatResult
+src/lib/run-heartbeat/index.ts: HeartbeatDeps, HeartbeatResult, RunKind, ScheduledRun
+src/lib/scannability-enforcer.ts: ScannabilityEnforcementResult
+src/lib/scannability-policy.ts: ScannabilityPolicy
+src/lib/schema-generator.ts: OrganisationInput
+src/lib/schema-validate.ts: SchemaValidationInput, SchemaValidationResult
+src/lib/schema-validator.ts: SchemaIssue, SchemaValidationResult, SchemaValidationOptions
+src/lib/seo-workshop/issue-ingest.ts: IngestPage, IngestResult
+src/lib/seo-workshop/repair-priority.ts: RepairPriorityInput, ActionabilityInput
+src/lib/seo-workshop/types.ts: SeoIssueDependencyType, SeoIssueRelationshipConfidence, SeoServiceEventRow
+src/lib/serp-gap-analyzer.ts: SerpGapResult
+src/lib/shipped-image-url.ts: ShippedImageSource
+src/lib/site-adapters/detect-cms.ts: DetectedCMS
+src/lib/site-adapters/index.ts: DetectedCMS, CMSAdapter, SiteCredentials, PageContent, FixApplyResult
+src/lib/site-autofix.ts: AutoFixResult
+src/lib/sitemap-generator/canonical-inclusion.ts: SitemapCanonicalExclusion
+src/lib/sitemap-generator/load-crawl.ts: LoadCrawlOptions, LoadCrawlResult
+src/lib/sitemap-generator/url-style.ts: UrlStyle, UrlStyleReport
+src/lib/stripe/entitlements.ts: EntitlementDenial, EntitlementOk, CrawlPageQuota
+src/lib/stripe/plans.ts: SeorankoPlan
+src/lib/stripe/subscriptions-db.ts: SubscriptionRow
+src/lib/stripe/webhook-handlers.ts: WebhookHandleResult
+src/lib/structure-validator.ts: StructureIssue
+src/lib/supabase/audit-db.ts: AuditRow
+src/lib/supabase/fixes-db.ts: SeoFix
+src/lib/temporal-claims-freshness.ts: TemporalClaimDueRow, TemporalClaimDrift, TemporalClaimsFreshnessResult
+src/lib/temporal-claims-repair.ts: TemporalClaimRepairResult
+src/lib/temporal-claims.ts: TemporalClaimRow
+src/lib/time-anchored-claim-repair.ts: TimeAnchoredClaimRepairResult
+src/lib/time-sensitivity-policy.ts: TimeExpressionKind, TimeSensitiveDomain, TimeSensitivityVerdict, TimeSensitivityAssessment
+src/lib/topic-alignment.ts: TopicAlignmentResult
+src/lib/topical-map.ts: TopicalCluster, ClusterPage, TopicalMapResult
+src/lib/treatment-log.ts: WashoutCheck
+src/lib/unsourced-numeric-enforcer.ts: UnsourcedNumericEnforcementResult
+src/lib/velocity-predictor.ts: VelocityPrediction, WhatIfScenario
+src/lib/word-count-enforcer.ts: WordCountOption
+src/lib/word-count.ts: WordCountOption
+src/types/index.ts: ConfidenceLevel, CitationResult, CitationOpportunity, EntityPresence, ScoreDrift, Country, SearchIntent, Tone, KeywordResult, KeywordsRequest, KeywordsResponse, Cluster, ClusterRequest, ClusterResponse, DiscoveryOpportunity, PipelineData, NlpBrief, ArticleRequest, ResearchBrief, ArticleOutput, ArticleResponse, ImagePrompt, ImageTier, ImagesRequest, ImagesResponse
+Duplicate exports (1)
+src/lib/fix-strategies/findings-ui/crawl/constants.ts: CRAWL_TICK_DEADLINE_MS, CRAWL_POST_CRAWL_DEADLINE_MS
+# exit 0 after 9s

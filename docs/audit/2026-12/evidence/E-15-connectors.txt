@@ -1,0 +1,30 @@
+# E-15 connector write ops & test coverage (code, SHA 794751d)
+## github adapter: src/lib/site-adapters/github-adapter.ts
+write methods: async appendContent( async injectSchema( async rewritePageHtml( 
+HTTP write verbs:       1 method: 'DELETE'       1 method: 'PUT' 
+tests importing it: src/lib/customer-write-gate.test.ts src/lib/site-adapters/github-adapter.test.ts 
+## wordpress adapter: src/lib/site-adapters/wordpress-adapter.ts
+write methods: async appendContent( async injectSchema( async rewritePageHtml( 
+HTTP write verbs: 
+tests importing it: 
+## shopify adapter: src/lib/site-adapters/shopify-adapter.ts
+write methods: async appendContent( async injectSchema( async rewritePageHtml( 
+HTTP write verbs:       1 method: 'PUT' 
+tests importing it: src/lib/customer-write-gate.test.ts 
+## webflow adapter: src/lib/site-adapters/webflow-adapter.ts
+write methods: async appendContent( async injectSchema( 
+HTTP write verbs:       1 method: 'PATCH'       1 method: 'POST' 
+tests importing it: src/lib/customer-write-gate.test.ts 
+## universal-tag adapter: src/lib/site-adapters/universal-tag-adapter.ts
+write methods: async appendContent( async injectSchema( 
+HTTP write verbs: 
+tests importing it: src/lib/customer-write-gate.test.ts 
+## publisher-adapters/* : knip 'Unused files' (I-04) — not imported anywhere
+## Fix Agent apply registry: 19 entries, all transform repo source files via GitHub PR (apply-registry.ts imports topic-* fix-* source transforms); no CMS platform branch
+8:  repo: string
+134:const GH = 'https://api.github.com'
+139:    Accept: 'application/vnd.github+json',
+176:        `${GH}/repos/${creds.owner}/${creds.repo}/git/ref/heads/${encodeURIComponent(base)}`,
+187:        `${GH}/repos/${creds.owner}/${creds.repo}/git/refs`,
+## gate: src/lib/customer-write-gate.ts — CMS adapters = legacy purposes, require LEGACY_CUSTOMER_WRITES_ENABLED=1 (default OFF); live probe E-14 consistent with OFF (inferred)
+## connect UI: ConnectSiteModal -> /api/ranko/connect-site and /api/ranko/detect-cms are 410 (E-08, E-09)

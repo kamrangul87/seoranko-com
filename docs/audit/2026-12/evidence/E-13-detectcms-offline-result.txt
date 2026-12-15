@@ -1,0 +1,2 @@
+mock fetch https://minsofurniture.co.uk UA= SEORANKO-Detector/1.0
+detectCMS() result: wordpress

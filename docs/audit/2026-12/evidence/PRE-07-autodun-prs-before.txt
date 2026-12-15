@@ -1,0 +1,8 @@
+# autodun-ai PR refs BEFORE audit live tests — 2026-12-15T07:35:40Z
+# method: git ls-remote (gh pr list is refused in this sandbox: GraphQL disabled; API not attached for autodun-ai)
+PR #88
+PR #89
+PR #90
+PR #91
+PR #92
+total_pr_refs: 92

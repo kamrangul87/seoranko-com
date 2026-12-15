@@ -1,0 +1,45 @@
+# H — live public page copy term hits (www.seoranko.com, SHA 794751d, 2026-12-15T07:48:01Z). Visible text + <title>/<meta>; context ±70 chars; word-boundary match (brand 'SEORANKO' excluded)
+## H-pub_ :: 'Autodun' x11
+    Applied by approved pull request Set canonical and og:url to https://autodun.com/blog and rewrote internal /blog/ and /blog/index.html links to /b
+   . Applied by approved pull request Rewrote the CTA href to https://ev.autodun.com/. Verified live 24 Sep 2026 PR # 46 View live page The indexable 
+   f Real fixes, verified on a live site 14 production-verified fixes on autodun.com . Read the case study Problems SEORANKO found on autodun.com, eac
+   from the site sitemap. Applied by approved pull request Added https://autodun.com/about to the hand-maintained sitemap.xml. Verified live 24 Sep 20
+## H-pub_ :: '£[0-9]+' x4
+   ith an in-product report of what changed Get started MOST POPULAR PRO £79 /mo 500 pages per crawl For a growing site or a small team Everything
+   mple, honest pricing Site audit and agentic fix. Cancel anytime. FREE £0 Try it on your own site ✓ Full site crawl and audit ✓ Findings wi
+   re-crawl with an in-product report of what changed Get started AGENCY £149 /mo 2000 pages per crawl For agencies managing client sites Everythin
+   � Up to 25 pages per crawl, 5 crawl starts per day Start free STARTER £29 /mo 100 pages per crawl One site, done properly Everything in Free, p
+## H-pub_case-studies_autodun :: 'Autodun' x25
+    declared dimensions from JPEG headers to 1024×1024 on three images. autodun.com · View live page SEORANKO Pricing About Case study Privacy Terms
+    have taken off. Production-verified fixes Problems SEORANKO found on autodun.com, each fixed by pull request and re-checked on the live site. Conf
+   " content="summary_large_image"/> <meta name="twitter:title" content="autodun.com case study — SEORANKO"/> <meta name="twitter:description" conte
+   ="1200" height="675" on three content images from their JPEG headers. autodun.com · View live page Declared image dimensions on a blog page did no
+## H-pub_case-studies_autodun :: '\bUK\b' x5
+   "description" content="14 production-verified fixes on autodun.com, a UK motoring site. Search Console weekly impressions grew from 322 to 1,4
+   :description" content="14 production-verified fixes on autodun.com, a UK motoring site. Search Console weekly impressions grew from 322 to 1,4
+   free → Case study autodun.com — early case study autodun.com is a UK motoring site. SEORANKO shipped 14 production-verified fixes on autod
+   un.com . An early look at autodun.com, a UK motoring site: production-verified technical fixes, and Search Consol
+## H-pub_pricing :: '£[0-9]+' x16
+    paid features. They differ by how many pages each crawl covers. FREE £0 Try it on your own site ✓ Full site crawl and audit ✓ Findings wi
+   Pricing — SEORANKO"/> <meta property="og:description" content="Free £0 detect-only audits (25 pages). Starter £29/mo, Pro £79/mo, Agency �
+   ith an in-product report of what changed Get started MOST POPULAR PRO £79 /mo 500 pages per crawl For a growing site or a small team Everything
+   re-crawl with an in-product report of what changed Get started AGENCY £149 /mo 2000 pages per crawl For agencies managing client sites Everythin
+## H-pub_privacy :: 'MINSO' x3
+   Policy Last updated: 22 September 2026 · Operator / data controller: MINSO LTD (Companies House 17098778), registered in England and Wales. 1. W
+   ales. MINSO LTD is the data controller for personal data processed through seoran
+   ho we are SEORANKO is operated by MINSO LTD (company number 17098778 ), a company registered in England and W
+## H-pub_privacy :: '\bUK\b' x3
+   aw consent where processing is consent-based. You can complain to the UK Information Commissioner's Office (ICO). Contact us via the details i
+   est, subject to legal retention needs (e.g. billing records). 6. Your UK GDPR rights You may request access, rectification, erasure, restricti
+   t, improve reliability, and meet legal obligations. Legal bases under UK GDPR include performance of a contract, legitimate interests (securin
+## H-pub_signup :: '£[0-9]+' x4
+   t your site and start fixing today Full Name Email Password Plan Free £0 Try it on your own site Starter £29/mo One site, done properly Pro �
+   �79/mo For a growing site or a small team Agency £149/mo For agencies managing client sites Create Account or Already have 
+## H-pub_sitemap_xml :: 'Autodun' x1
+   .seoranko.com/about monthly 0.8 https://www.seoranko.com/case-studies/autodun monthly 0.6 https://www.seoranko.com/privacy monthly 0.6 https://www.
+## H-pub_terms :: '\bguarantee' x1
+   nt. 5. Disclaimer The service is provided as-is. SEO outcomes are not guaranteed. Findings and suggested fixes are advisory; you remain responsible f
+## H-pub_terms :: 'MINSO' x3
+    REVIEW Terms of Service Last updated: 22 September 2026 · Operator: MINSO LTD (Companies House 17098778), England and Wales. 1. Agreement By us
+   cisions. 6. Liability To the fullest extent permitted by English law, MINSO LTD is not liable for indirect or consequential loss. Nothing in thes
+   ing SEORANKO you agree to these terms with MINSO LTD (company number 17098778). Registered office: [PLACEHOLDER — ow

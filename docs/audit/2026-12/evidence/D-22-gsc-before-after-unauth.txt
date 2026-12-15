@@ -1,0 +1,22 @@
+# GET https://www.seoranko.com/api/gsc/before-after?siteId=00000000-0000-0000-0000-000000000000&url=https://example.invalid/&appliedAt=2026-11-01
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# curl: 0|
+# time: 2026-12-15T07:40:32Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+age: 0
+cache-control: public, max-age=0, must-revalidate
+content-type: application/json
+date: Tue, 15 Dec 2026 07:40:32 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-matched-path: /api/gsc/before-after
+x-vercel-cache: MISS
+x-vercel-id: cle1::iad1::smfs9-1797320431741-cfe798e41718
+
+## body (first 2048 bytes)
+{"siteId":"00000000-0000-0000-0000-000000000000","url":"https://example.invalid/","baseline":{"impressions":0,"clicks":0,"avg_position":null},"observation":{"impressions":0,"clicks":0,"avg_position":null},"missingObservationDays":28,"totalObservationDays":28,"requiredObservationDays":28,"label":"Observed Search Console change (not guaranteed)","message":"Check back after 28 day(s) for a full 28-day observation window."}

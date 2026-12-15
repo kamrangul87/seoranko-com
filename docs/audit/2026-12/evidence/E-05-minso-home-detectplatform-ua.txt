@@ -1,0 +1,9 @@
+# GET https://minsofurniture.co.uk/
+# UA: Mozilla/5.0 (compatible; SEORANKO-Detect/1.0)
+# status: 000000
+# time: 2026-12-15T07:39:33Z
+## headers
+HTTP/1.1 200 Connection Established
+
+## body (first 2048 bytes)
+
