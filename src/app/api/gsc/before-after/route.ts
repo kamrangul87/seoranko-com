@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { requireSiteOwner } from '@/lib/require-site-owner'
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { normalizeUrl } from '@/lib/supabase/audit-db'
 import { computeBeforeAfterForUrl } from '@/lib/gsc/before-after'
@@ -7,6 +8,8 @@ import type { DailyUrlMetric } from '@/lib/gsc/baseline-readiness'
 export async function GET(req: Request): Promise<Response> {
   const { searchParams } = new URL(req.url)
   const siteId = searchParams.get('siteId') || ''
+  const owner = await requireSiteOwner(req, siteId)
+  if (!owner.ok) return owner.response
   const url = searchParams.get('url') || ''
   const appliedAt = searchParams.get('appliedAt') || ''
   if (!siteId || !url || !appliedAt) {

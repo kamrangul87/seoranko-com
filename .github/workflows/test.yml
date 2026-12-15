@@ -83,3 +83,15 @@ jobs:
           src/lib/internal-link-map/
           src/app/api/internal-link-map/
           src/components/DashboardNav.test.ts
+          src/lib/stripe/
+          src/lib/require-site-owner.test.ts
+      - name: Tests must not modify tracked files
+        run: |
+          changes="$(git status --porcelain)"
+          if [ -n "$changes" ]; then
+            echo "::error::The steps above modified or created files in the working tree:"
+            echo "$changes"
+            git --no-pager diff --stat
+            exit 1
+          fi
+          echo "Working tree clean after tests."

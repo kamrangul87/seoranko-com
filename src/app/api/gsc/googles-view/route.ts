@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { createSupabaseJsClient } from '@/lib/supabase/js-client'
+import { requireSiteOwner } from '@/lib/require-site-owner'
 import {
   buildGooglesView,
   collectLiveEvidenceForInspections,
@@ -20,18 +19,6 @@ function serviceClient() {
   )
 }
 
-async function requireUser() {
-  const cookieStore = cookies()
-  const authClient = createSupabaseSsrClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { get: (name: string) => cookieStore.get(name)?.value } },
-  )
-  const {
-    data: { user },
-  } = await authClient.auth.getUser()
-  return user
-}
 
 /**
  * GET ?siteId= — Google's view table for Index Diagnosis.
@@ -40,22 +27,12 @@ async function requireUser() {
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await requireUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
     const siteId = req.nextUrl.searchParams.get('siteId') || ''
-    if (!siteId) {
-      return NextResponse.json({ error: 'siteId is required' }, { status: 400 })
-    }
+    const owner = await requireSiteOwner(req, siteId)
+    if (!owner.ok) return owner.response
+    const site = owner.site
 
     const supabase = serviceClient()
-    const { data: site } = await supabase
-      .from('connected_sites')
-      .select('id, domain')
-      .eq('id', siteId)
-      .eq('user_id', user.id)
-      .maybeSingle()
-    if (!site) return NextResponse.json({ error: 'Site not found' }, { status: 404 })
 
     const { data: conn } = await supabase
       .from('gsc_connections')

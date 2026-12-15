@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { createSupabaseJsClient } from '@/lib/supabase/js-client'
-import { cookies } from 'next/headers'
+import { requireSiteOwner } from '@/lib/require-site-owner'
 import { normalizeUrl } from '@/lib/supabase/audit-db'
 import { syncUrlInspectionsForConnection } from '@/lib/gsc/inspection-scheduler'
 import { buildGscInspectionFixAgentIssues } from '@/lib/gsc/inspection-fix-issues'
@@ -15,38 +14,18 @@ function serviceClient() {
   )
 }
 
-async function requireUser() {
-  const cookieStore = cookies()
-  const authClient = createSupabaseSsrClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { cookies: { get: (name: string) => cookieStore.get(name)?.value } },
-  )
-  const {
-    data: { user },
-  } = await authClient.auth.getUser()
-  return user
-}
 
 /**
  * GET ?siteId= — latest inspection per URL for a site (for Index Diagnosis UI).
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await requireUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
     const siteId = req.nextUrl.searchParams.get('siteId') || ''
-    if (!siteId) return NextResponse.json({ error: 'siteId is required' }, { status: 400 })
+    const owner = await requireSiteOwner(req, siteId)
+    if (!owner.ok) return owner.response
+    const user = owner.user
 
     const supabase = serviceClient()
-    const { data: site } = await supabase
-      .from('connected_sites')
-      .select('id')
-      .eq('id', siteId)
-      .eq('user_id', user.id)
-      .maybeSingle()
-    if (!site) return NextResponse.json({ error: 'Site not found' }, { status: 404 })
 
     // Latest row per URL via distinct-on style: fetch recent then fold.
     const { data: rows, error } = await supabase
@@ -117,12 +96,11 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await requireUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
     const body = await req.json().catch(() => ({}))
     const siteId = typeof body.siteId === 'string' ? body.siteId : ''
-    if (!siteId) return NextResponse.json({ error: 'siteId is required' }, { status: 400 })
+    const owner = await requireSiteOwner(req, siteId)
+    if (!owner.ok) return owner.response
+    const user = owner.user
 
     const supabase = serviceClient()
     const { data: conn } = await supabase

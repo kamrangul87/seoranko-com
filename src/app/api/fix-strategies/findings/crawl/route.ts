@@ -13,7 +13,8 @@ import {
   reserveCrawlStart,
   releaseCrawlStart,
 } from '@/lib/fix-strategies/findings-ui/crawl/rate-limit'
-import { crawlDailyLimitForUser, crawlPageQuotaForUser } from '@/lib/stripe/entitlements'
+import { planLimitsForUser } from '@/lib/stripe/entitlements'
+import type { PlanLimits } from '@/lib/stripe/plan-limits'
 import { claimTickLease, releaseTickLease } from '@/lib/run-heartbeat'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,26 @@ function authClient() {
       },
     },
   )
+}
+
+/**
+ * One plan-limit lookup per crawl start (daily starts + page cap). If the
+ * plan cannot be resolved (unknown Stripe price, Stripe unreachable) the crawl
+ * is not started: guessing a tier would over- or under-serve a paying user.
+ * The cause is already logged by planLimitsForUser / getPlanLimits.
+ */
+async function resolvePlanLimits(user: { id: string; email?: string | null }): Promise<PlanLimits | NextResponse> {
+  try {
+    return await planLimitsForUser({ userId: user.id, email: user.email })
+  } catch {
+    return NextResponse.json(
+      {
+        error: 'We could not confirm your plan, so this crawl was not started. Please try again shortly.',
+        code: 'PLAN_UNRESOLVED',
+      },
+      { status: 503 },
+    )
+  }
 }
 
 /**
@@ -72,10 +93,9 @@ export async function POST(request: Request) {
           { status: 400 },
         )
       }
-      const dailyLimit = await crawlDailyLimitForUser({
-        userId: user.id,
-        email: user.email,
-      })
+      const limits = await resolvePlanLimits(user)
+      if (limits instanceof NextResponse) return limits
+      const dailyLimit = limits.crawlRunsPerDay
       const reservation = await reserveCrawlStart(user.id, dailyLimit)
       if (!reservation.allowed) {
         return NextResponse.json(
@@ -83,15 +103,11 @@ export async function POST(request: Request) {
           { status: 429 },
         )
       }
-      const pageQuota = await crawlPageQuotaForUser({
-        userId: user.id,
-        email: user.email,
-      })
       // Plan page cap is authoritative; optional body.maxUrls may only lower it (tests).
       const maxUrls =
         typeof body.maxUrls === 'number' && body.maxUrls > 0
-          ? Math.min(body.maxUrls, pageQuota.maxPages)
-          : pageQuota.maxPages
+          ? Math.min(body.maxUrls, limits.crawlPagesPerRun)
+          : limits.crawlPagesPerRun
       let runId: string, urlsDiscovered: number, urlsFound: number
       try {
         await failAbandonedCrawlRuns(
@@ -105,7 +121,7 @@ export async function POST(request: Request) {
           detectOnly: true,
           store,
           maxUrls,
-          planPageLimit: { planLabel: pageQuota.planLabel },
+          planPageLimit: { planLabel: limits.planLabel },
         }))
       } catch (err) {
         await releaseCrawlStart(user.id)
@@ -115,8 +131,8 @@ export async function POST(request: Request) {
         runId,
         urlsDiscovered,
         urlsFound,
-        pageLimit: pageQuota.maxPages,
-        planLabel: pageQuota.planLabel,
+        pageLimit: limits.crawlPagesPerRun,
+        planLabel: limits.planLabel,
         chunkSize: CRAWL_URL_CHUNK_SIZE,
         status: 'queued',
         origin,
@@ -186,10 +202,9 @@ export async function POST(request: Request) {
   const origin = `https://${String(site.domain).replace(/^www\./, '')}`
 
   if (body.action === 'start') {
-    const dailyLimit = await crawlDailyLimitForUser({
-      userId: user.id,
-      email: user.email,
-    })
+    const limits = await resolvePlanLimits(user)
+    if (limits instanceof NextResponse) return limits
+    const dailyLimit = limits.crawlRunsPerDay
     const reservation = await reserveCrawlStart(user.id, dailyLimit)
     if (!reservation.allowed) {
       return NextResponse.json(
@@ -197,14 +212,10 @@ export async function POST(request: Request) {
         { status: 429 },
       )
     }
-    const pageQuota = await crawlPageQuotaForUser({
-      userId: user.id,
-      email: user.email,
-    })
     const maxUrls =
       typeof body.maxUrls === 'number' && body.maxUrls > 0
-        ? Math.min(body.maxUrls, pageQuota.maxPages)
-        : pageQuota.maxPages
+        ? Math.min(body.maxUrls, limits.crawlPagesPerRun)
+        : limits.crawlPagesPerRun
     let runId: string, urlsDiscovered: number, urlsFound: number
     try {
       await failAbandonedCrawlRuns(
@@ -217,7 +228,7 @@ export async function POST(request: Request) {
         origin,
         store,
         maxUrls,
-        planPageLimit: { planLabel: pageQuota.planLabel },
+        planPageLimit: { planLabel: limits.planLabel },
       }))
     } catch (err) {
       await releaseCrawlStart(user.id)
@@ -227,8 +238,8 @@ export async function POST(request: Request) {
       runId,
       urlsDiscovered,
       urlsFound,
-      pageLimit: pageQuota.maxPages,
-      planLabel: pageQuota.planLabel,
+      pageLimit: limits.crawlPagesPerRun,
+      planLabel: limits.planLabel,
       chunkSize: CRAWL_URL_CHUNK_SIZE,
       status: 'queued',
       origin,

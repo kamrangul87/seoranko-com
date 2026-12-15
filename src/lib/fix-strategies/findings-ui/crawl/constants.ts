@@ -62,11 +62,9 @@ export const CRAWL_INTER_REQUEST_GAP_MS = 250
 
 /**
  * Max same-host sitemap locs enqueued for one run (product safety cap).
- * Must be ≥ the highest plan entitlement (Agency via Stripe
- * `seoranko_crawl_pages` metadata up to 2000). Paid default remains 500
- * (FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunPaidDefault) until
- * Stripe metadata differentiates Starter/Pro/Agency. Hitting this cap →
- * status partial (frontier not exhausted).
+ * Must be ≥ the highest plan entitlement (Agency 2000, see
+ * src/lib/stripe/plan-limits.ts). Hitting this cap → status partial
+ * (frontier not exhausted).
  */
 export const CRAWL_MAX_DISCOVERED = 2000
 

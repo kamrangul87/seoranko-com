@@ -3,8 +3,39 @@
  * Distinguishes auto_merged vs human merges.
  */
 
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+
+let testLedgerRoot: string | null = null
+
+/** True under vitest or NODE_ENV=test. */
+export function isTestRuntime(): boolean {
+  return process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST)
+}
+
+/**
+ * Where the ledger is written when the caller gives no repoRoot.
+ * Tests must never touch the tracked docs/fix-strategies file, so under
+ * vitest / NODE_ENV=test the default is a per-process temp directory.
+ */
+export function defaultOutcomeRecordRoot(): string {
+  // Explicit override (tests point a single case at their own temp dir).
+  const override = process.env.SEORANKO_OUTCOME_RECORD_ROOT?.trim()
+  if (override) return override
+  if (!isTestRuntime()) return process.cwd()
+  if (!testLedgerRoot) {
+    testLedgerRoot = mkdtempSync(join(tmpdir(), 'seoranko-outcome-record-'))
+  }
+  return testLedgerRoot
+}
 
 export type OutcomeRecordEntry = {
   origin: string
@@ -72,13 +103,14 @@ export function nextOutcomeIndex(existingMarkdown: string): number {
  */
 export function appendOutcomeRecordLocal(
   entry: OutcomeRecordEntry,
-  repoRoot = process.cwd(),
+  repoRoot: string = defaultOutcomeRecordRoot(),
 ): { ok: true; path: string; index: number } | { ok: false; error: string } {
   const path = resolve(
     repoRoot,
     'docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md',
   )
   try {
+    mkdirSync(dirname(path), { recursive: true })
     let existing = ''
     if (existsSync(path)) {
       existing = readFileSync(path, 'utf8')

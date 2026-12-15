@@ -245,8 +245,7 @@ describe('maybeAutoMergeAfterPreviewVerify', () => {
       '# Fix → verify → outcome record\n\n',
       'utf8',
     )
-    const cwd = process.cwd()
-    process.chdir(dir)
+    process.env.SEORANKO_OUTCOME_RECORD_ROOT = dir
 
     const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const u = String(url)
@@ -352,7 +351,7 @@ describe('maybeAutoMergeAfterPreviewVerify', () => {
       fetchImpl,
     })
 
-    process.chdir(cwd)
+    delete process.env.SEORANKO_OUTCOME_RECORD_ROOT
     expect(out.autoMerged).toBe(true)
     expect(out.productionVerifyOk).toBe(true)
     expect(out.mergeSha).toBe('merge999')

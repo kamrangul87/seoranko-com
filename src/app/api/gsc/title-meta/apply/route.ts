@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
+import { requireSiteOwner } from '@/lib/require-site-owner'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import type { RolledPersistCandidate } from '@/lib/fix-strategies/findings-ui/crawl/run-detectors'
 import { normalizeFixStrategyUrl } from '@/lib/fix-strategies/shared'
@@ -10,8 +9,11 @@ export const maxDuration = 120
 
 export async function POST(req: Request): Promise<Response> {
   try {
-    const body = await req.json()
+    const body = await req.json().catch(() => ({}))
     const siteId = typeof body.siteId === 'string' ? body.siteId : ''
+    const owner = await requireSiteOwner(req, siteId)
+    if (!owner.ok) return owner.response
+    const user = owner.user
     const url = typeof body.url === 'string' ? body.url : ''
     const title = typeof body.title === 'string' ? body.title : ''
     const description = typeof body.description === 'string' ? body.description : ''
@@ -19,15 +21,6 @@ export async function POST(req: Request): Promise<Response> {
     if (!siteId || !url || (!title && !description)) {
       return NextResponse.json({ error: 'siteId, url and at least one of title/description are required' }, { status: 400 })
     }
-
-    const cookieStore = cookies()
-    const authClient = createSupabaseSsrClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { cookies: { get: (name: string) => cookieStore.get(name)?.value } },
-    )
-    const { data: { user } } = await authClient.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const store = getFindingsStore()
     // Synthetic manual run — scopes the upsert/findings
