@@ -1,0 +1,37 @@
+# F — crawl performance, code evidence (SHA 794751d)
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:13: export const CRAWL_URL_CHUNK_SIZE = 5
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:21: export const CRAWL_TICK_DEADLINE_MS = 240_000
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:41: export const CRAWL_ABANDONED_MS = 30 * 60 * 1000
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:55: export const CRAWL_STEP_TIMEOUT_MS = 30_000
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:58: export const CRAWL_PROBE_FETCH_TIMEOUT_MS = 8_000
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:61: export const CRAWL_INTER_REQUEST_GAP_MS = 250
+src/lib/fix-strategies/findings-ui/crawl/constants.ts:71: export const CRAWL_MAX_DISCOVERED = 2000
+src/lib/fix-strategies/product-decisions.ts:161: crawlPagesPerRunFree: 25 as number,
+src/lib/fix-strategies/product-decisions.ts:172: crawlPagesPerRunPaidDefault: 100 as number,
+src/lib/fix-strategies/product-decisions.ts:198: crawlRenderTimeoutMs: 5_000 as number,
+src/lib/fix-strategies/product-decisions.ts:204: crawlRenderRetryTimeoutMs: 15_000 as number,
+src/lib/fix-strategies/product-decisions.ts:211: crawlRenderBudgetMs: 12_000 as number,
+src/lib/fix-strategies/product-decisions.ts:219: crawlRenderChunkSize: 2 as number,
+src/lib/fix-strategies/product-decisions.ts:226: crawlRenderMaxPerTick: 2 as number,
+src/app/api/fix-strategies/findings/crawl/route.ts:21: export const maxDuration = 300
+src/app/dashboard/findings/page.tsx:460: async function drainCrawlTicks(runId: string, opts?: { detectOnly?: boolean }) {
+src/app/dashboard/findings/page.tsx:466: let guard = 0
+src/app/dashboard/findings/page.tsx:467: while (guard++ < 500 && !tickAbort.current) {
+src/app/dashboard/findings/page.tsx:500: }
+src/app/dashboard/findings/page.tsx:716: Status: {crawlProgressLabel(crawl)}
+src/app/dashboard/findings/page.tsx:746: {crawl.urlsCrawled} crawled · {crawl.urlsFound} found
+src/lib/run-heartbeat/heartbeat.ts:88: for (const run of unfinished) {
+supabase/migrations/20261012140000_run_heartbeat_pg_cron.sql:140: SELECT cron.schedule(
+supabase/migrations/20261012140000_run_heartbeat_pg_cron.sql:141: 'seoranko-run-heartbeat',
+supabase/migrations/20261012140000_run_heartbeat_pg_cron.sql:142: '* * * * *',
+supabase/migrations/20261012140000_run_heartbeat_pg_cron.sql:143: $$SELECT public.invoke_run_heartbeat();$$
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts:7: 
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts:32: return 'still_working'
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts:33: }
+src/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui.ts:34: return 'normal'
+src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:372: const renderChunk = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderChunkSize
+src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:373: const renderMaxPerTick = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderMaxPerTick
+src/lib/fix-strategies/findings-ui/crawl/orchestrator.ts:473: for (const job of jobs) {
+
+## vercel.json crons (none drive crawl resumption)
+[{"path":"/api/cron/fix-agent-e2e","schedule":"0 6 * * *"},{"path":"/api/cron/fix-failure-digest","schedule":"0 9 * * *"},{"path":"/api/cron/scheduled-recrawl","schedule":"0 7 * * 1"},{"path":"/api/cron/weekly-jobs","schedule":"0 8 * * 1"},{"path":"/api/cron/verify-liveness","schedule":"0 8 * * *"},{"path":"/api/cron/verify-publications","schedule":"0 10 * * *"},{"path":"/api/cron/gsc-sync","schedule":"0 11 * * *"}]

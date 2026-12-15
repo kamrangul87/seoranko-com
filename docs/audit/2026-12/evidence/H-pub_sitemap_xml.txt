@@ -1,0 +1,70 @@
+# GET https://www.seoranko.com/sitemap.xml
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# curl: 0|
+# time: 2026-12-15T07:47:48Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 1688771
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-type: application/xml
+date: Tue, 15 Dec 2026 07:47:48 GMT
+etag: "845fdb542e5f5a6e2772e5bc68e9972f"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-matched-path: /sitemap.xml
+x-vercel-cache: HIT
+x-vercel-id: cle1::zq25v-1797320868360-ea1519e4bc24
+content-length: 1038
+
+## body (first 2048 bytes)
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+<loc>https://www.seoranko.com</loc>
+<changefreq>weekly</changefreq>
+<priority>1</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/pricing</loc>
+<changefreq>monthly</changefreq>
+<priority>0.8</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/about</loc>
+<changefreq>monthly</changefreq>
+<priority>0.8</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/case-studies/autodun</loc>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/privacy</loc>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/terms</loc>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/bot</loc>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+<url>
+<loc>https://www.seoranko.com/tools/index-diagnosis</loc>
+<changefreq>monthly</changefreq>
+<priority>0.6</priority>
+</url>
+</urlset>
+

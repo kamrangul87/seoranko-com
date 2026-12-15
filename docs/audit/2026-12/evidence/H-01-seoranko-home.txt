@@ -1,0 +1,27 @@
+# GET https://www.seoranko.com/
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# curl: 0|
+# time: 2026-12-15T07:41:52Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 1729971
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-type: text/html; charset=utf-8
+date: Tue, 15 Dec 2026 07:41:52 GMT
+etag: "e5c6af83f103b5359f9f143c1e12061e"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-matched-path: /
+x-vercel-cache: HIT
+x-vercel-id: cle1::8gmdv-1797320512650-8824047feefe
+content-length: 45490
+
+## body (first 2048 bytes)
+<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/ac52110881b1ae7a.css?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack-d7abb76562a65762.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn"/><script src="/_next/static/chunks/5d015edf-038dd936a5827f60.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/fd9d1056-4b3bb7fd5f58e6f0.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/9636-d05244a9759470a2.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/main-app-5802b1fd16e924ab.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2972-cb331ff43aa0eac0.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/(home)/page-a6ebe761d56a0bdb.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/44530001-4dde3b721cfaed00.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2303-d126b810ec6452dd.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2990-b4f7edb18cca5744.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/layout-c8cb51e0650d48d3.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/global-error-14e1d52813a79c53.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><title>SEORANKO — Find, fix and verify the technical problems blocking Google indexing</title><meta name="description" content="SEORANKO finds technical problems that stop Google indexing your site, fixes them in your code, and proves each fix is live."/><link rel="canonical" href="https://www.seoranko.com"/><meta property="og:ti

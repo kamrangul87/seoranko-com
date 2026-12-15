@@ -1,0 +1,38 @@
+# HEAD https://ddfboapzwclecbdjoqex.supabase.co
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 404
+# time: 2026-12-15T07:35:14Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 404 
+date: Tue, 15 Dec 2026 07:35:14 GMT
+content-type: application/json
+content-length: 37
+cache-control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+expires: Thu, 01 Jan 1970 00:00:01 GMT
+referrer-policy: same-origin
+x-frame-options: SAMEORIGIN
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+server: cloudflare
+cf-ray: a6a3c5395b9ceafb-ORD
+alt-svc: h3=":443"; ma=86400
+
+## body (first 2048 bytes)
+HTTP/1.1 200 Connection Established
+
+HTTP/2 404 
+date: Tue, 15 Dec 2026 07:35:14 GMT
+content-type: application/json
+content-length: 37
+cache-control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+expires: Thu, 01 Jan 1970 00:00:01 GMT
+referrer-policy: same-origin
+x-frame-options: SAMEORIGIN
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+set-cookie: __cf_bm=LLimGAcwn4wGYZLXkGBbGCWzeVtDl4axd43xyUs0qPo-1797320114.138722-1.0.1.1-cXakTjwkubAPJvoTSXIfmNIFs0IyX0G.3EY6tiiB3fZNWo_eEBtUO5G32hpl2vAAW3SWM6QZoJoBchoIH9TIWcv1twsatgD5UKS1_wORcMdPDo8XQhdaLIHilPNQZzaj; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=supabase.co; Expires=Tue, 15 Dec 2026 08:05:14 GMT
+server: cloudflare
+cf-ray: a6a3c5395b9ceafb-ORD
+alt-svc: h3=":443"; ma=86400
+
+

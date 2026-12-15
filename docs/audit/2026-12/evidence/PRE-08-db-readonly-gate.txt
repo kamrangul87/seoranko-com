@@ -1,0 +1,2 @@
+# DB read-only gate — 2026-12-15T07:35:52Z
+SUPABASE_DB_URL MISSING -> gate not run; NO database query was executed. All DB-dependent rows are UNTESTED.

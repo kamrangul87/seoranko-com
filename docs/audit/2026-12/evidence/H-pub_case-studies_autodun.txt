@@ -1,0 +1,27 @@
+# GET https://www.seoranko.com/case-studies/autodun
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# curl: 0|
+# time: 2026-12-15T07:47:45Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 1726485
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-type: text/html; charset=utf-8
+date: Tue, 15 Dec 2026 07:47:45 GMT
+etag: "aadbb8550a9e0ff9482550c88299c644"
+server: Vercel
+strict-transport-security: max-age=63072000
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-matched-path: /case-studies/autodun
+x-vercel-cache: HIT
+x-vercel-id: cle1::smjxd-1797320865153-eed78eadde55
+content-length: 35231
+
+## body (first 2048 bytes)
+<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/ac52110881b1ae7a.css?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack-d7abb76562a65762.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn"/><script src="/_next/static/chunks/5d015edf-038dd936a5827f60.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/fd9d1056-4b3bb7fd5f58e6f0.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/9636-d05244a9759470a2.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/main-app-5802b1fd16e924ab.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2972-cb331ff43aa0eac0.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/case-studies/autodun/page-c590c8b18758e684.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/44530001-4dde3b721cfaed00.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2303-d126b810ec6452dd.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/2990-b4f7edb18cca5744.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/layout-c8cb51e0650d48d3.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><script src="/_next/static/chunks/app/global-error-14e1d52813a79c53.js?dpl=dpl_EXziuM4t22WCjxYgRmdeX6imXcNn" async=""></script><title>autodun.com case study — SEORANKO</title><meta name="description" content="14 production-verified fixes on autodun.com, a UK motoring site. Search Console weekly impressions grew from 322 to 1,414; clicks are still very low. Early progress, not a visits claim."/><link rel="canonical" href="https://www.seorank

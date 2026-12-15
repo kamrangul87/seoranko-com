@@ -1,0 +1,2328 @@
+{
+  "generatedFrom": {
+    "emitters": [
+      "src/lib/fix-strategies/findings-ui/crawl/run-detectors.ts",
+      "src/lib/fix-strategies/findings-ui/crawl/post-crawl.ts"
+    ],
+    "scopeFile": "src/lib/fix-strategies/detector-scope.ts",
+    "registry": "src/lib/fix-strategies/findings-ui/topic-registry.ts",
+    "applyRegistry": "src/lib/fix-strategies/findings-ui/fix-run/apply-registry.ts"
+  },
+  "counts": {
+    "topicsEmitted": 56,
+    "distinctKinds": 57,
+    "topicsInDetectorScope": 55,
+    "dossiers": 74,
+    "supportingDocs": 47,
+    "docsTotal": 121,
+    "topicsWithApplyFixer": 14,
+    "applyRegistryEntries": 19
+  },
+  "applyTopics": [
+    "titlemeta",
+    "49",
+    "40",
+    "41",
+    "fixture",
+    "1",
+    "14",
+    "17",
+    "22",
+    "26",
+    "42",
+    "74",
+    "43",
+    "related"
+  ],
+  "applyEntries": [
+    {
+      "topic": "titlemeta",
+      "verdict": "auto-update-title-description"
+    },
+    {
+      "topic": "49",
+      "verdict": "auto-set-dimensions"
+    },
+    {
+      "topic": "40",
+      "verdict": "auto-add-article-json-ld"
+    },
+    {
+      "topic": "41",
+      "verdict": "auto-add-faq-json-ld"
+    },
+    {
+      "topic": "fixture",
+      "verdict": "auto-fixture-patch"
+    },
+    {
+      "topic": "1",
+      "verdict": "auto-fixable"
+    },
+    {
+      "topic": "14",
+      "verdict": "auto-self-canonical"
+    },
+    {
+      "topic": "14",
+      "verdict": "auto-strip-spa-shell-canonical"
+    },
+    {
+      "topic": "17",
+      "verdict": "auto-collapse-redundant"
+    },
+    {
+      "topic": "17",
+      "verdict": "auto-remove-body-misplaced"
+    },
+    {
+      "topic": "22",
+      "verdict": "auto-remove-crawl-delay"
+    },
+    {
+      "topic": "26",
+      "verdict": "auto-remove-confirmed-4xx"
+    },
+    {
+      "topic": "26",
+      "verdict": "auto-remove-repo-noindex"
+    },
+    {
+      "topic": "26",
+      "verdict": "auto-remove-injected-noindex"
+    },
+    {
+      "topic": "26",
+      "verdict": "auto-replace-single-hop-redirect"
+    },
+    {
+      "topic": "42",
+      "verdict": "auto-rewrite"
+    },
+    {
+      "topic": "74",
+      "verdict": "auto-unwrap-origin-prefix"
+    },
+    {
+      "topic": "43",
+      "verdict": "auto-add-nav-link"
+    },
+    {
+      "topic": "related",
+      "verdict": "auto-add-related-articles"
+    }
+  ],
+  "rows": [
+    {
+      "topic": "1",
+      "kinds": [
+        "internal-links/broken"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "broken-internal-link__target_returns_4xx",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "broken-internal-link__target_returns_4xx",
+          "status": "READY FOR IMPLEMENTATION — depends on topic 70 (site model) and topic 68 (re-fetch rule)",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-fixable"
+      ]
+    },
+    {
+      "topic": "2",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "soft-404__200_no_real_content",
+          "status": "READY — 2a implementable, 2b report-only",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "2b",
+      "kinds": [
+        "indexability/potential-soft-404"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "soft-404__200_no_real_content",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "soft-404__200_no_real_content",
+          "status": "READY — 2a implementable, 2b report-only",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "3",
+      "kinds": [
+        "availability/5xx"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "status__5xx_responses",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "status__5xx_responses",
+          "status": "READY — report-only, no auto-fix",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "4",
+      "kinds": [
+        "redirect/chain"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "redirect__chains",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "redirect__chains",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "5",
+      "kinds": [
+        "redirect/loop"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "redirect__loops_and_self_redirects",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "redirect__loops_and_self_redirects",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "6",
+      "kinds": [
+        "redirect/temporary-where-permanent"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "redirect__302_where_301_correct",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "redirect__302_where_301_correct",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "7",
+      "kinds": [
+        "redirect/target-not-200"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "redirect__target_not_200",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "redirect__target_not_200",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "8",
+      "kinds": [
+        "duplicate-url/trailing-slash",
+        "duplicate-url/index-html"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "duplicate-url__trailing_slash",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "duplicate-url__trailing_slash",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "9",
+      "kinds": [
+        "duplicate-url/http-https"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "duplicate-url__http_vs_https",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "duplicate-url__http_vs_https",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "10",
+      "kinds": [
+        "duplicate-url/www-non-www"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "duplicate-url__www_vs_non_www",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "duplicate-url__www_vs_non_www",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "11",
+      "kinds": [
+        "duplicate-url/path-case"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "duplicate-url__uppercase_vs_lowercase",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "duplicate-url__uppercase_vs_lowercase",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "12",
+      "kinds": [
+        "duplicate-url/query-params"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "duplicate-url__query_parameter_variants",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "duplicate-url__query_parameter_variants",
+          "status": "READY — narrow scope",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "13",
+      "kinds": [
+        "canonical/tag-absent"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "canonical__tag_absent",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__tag_absent",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "14",
+      "kinds": [
+        "canonical/target-not-200"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "canonical__points_to_non_200",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__points_to_non_200",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-self-canonical",
+        "auto-strip-spa-shell-canonical"
+      ]
+    },
+    {
+      "topic": "15",
+      "kinds": [
+        "canonical/points-to-noindexed"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "canonical__points_to_noindexed",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__points_to_noindexed",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "16",
+      "kinds": [
+        "canonical/html-header-disagree"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "canonical__html_and_http_link_disagree",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__html_and_http_link_disagree",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "17",
+      "kinds": [
+        "canonical/multiple-tags"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "canonical__multiple_tags",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__multiple_tags",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-collapse-redundant",
+        "auto-remove-body-misplaced"
+      ]
+    },
+    {
+      "topic": "18",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "canonical__cross_domain_unrelated",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "19",
+      "kinds": [
+        "indexability/noindex-should-index"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "indexability__noindex_on_should_be_indexed",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "indexability__noindex_on_should_be_indexed",
+          "status": "READY — report-only",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "20",
+      "kinds": [
+        "indexability/meta-header-disagree"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "indexability__meta_robots_x_robots_disagree",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "indexability__meta_robots_x_robots_disagree",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "21",
+      "kinds": [
+        "robots/blocked-render-resources"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "robots__blocking_css_js",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "robots__blocking_css_js",
+          "status": "READY — report-only",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "22",
+      "kinds": [
+        "robots/invalid-or-unreachable"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "robots__syntax_invalid_or_unreachable",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "robots__syntax_invalid_or_unreachable",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-remove-crawl-delay"
+      ]
+    },
+    {
+      "topic": "23",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "indexability__nofollow_on_internal_links",
+          "status": "READY — verdict is a documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "24",
+      "kinds": [
+        "sitemap/missing-or-unreachable"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "sitemap__missing_or_unreachable",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "sitemap__missing_or_unreachable",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "25",
+      "kinds": [
+        "sitemap/xml-invalid"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "sitemap__xml_invalid",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "sitemap__xml_invalid",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "26",
+      "kinds": [
+        "sitemap/not-indexable"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "sitemap__urls_return_4xx",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "sitemap__urls_return_4xx",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-remove-confirmed-4xx",
+        "auto-remove-repo-noindex",
+        "auto-remove-injected-noindex",
+        "auto-replace-single-hop-redirect"
+      ]
+    },
+    {
+      "topic": "27",
+      "kinds": [
+        "sitemap/indexable-urls-absent"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "sitemap__indexable_urls_absent",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "sitemap__indexable_urls_absent",
+          "status": "READY",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "28",
+      "kinds": [
+        "sitemap/not-referenced-in-robots"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "sitemap__not_referenced_in_robots",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "sitemap__not_referenced_in_robots",
+          "status": "READY — informational",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "29",
+      "kinds": [
+        "head/tags-outside-head"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "head__tags_outside_head",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__tags_outside_head",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "30",
+      "kinds": [
+        "head/missing-or-malformed-title"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "head__missing_or_malformed_title",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__missing_or_malformed_title",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "31",
+      "kinds": [
+        "head/missing-meta-description"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "head__missing_meta_description",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__missing_meta_description",
+          "status": "READY — low severity by design",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "32",
+      "kinds": [
+        "content/client-rendered-shell"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "content__client_rendered_shell_thin_or_missing_headings",
+      "registrySlugHasDossierFile": false,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__missing_og_twitter",
+          "status": "READY — Open Graph researched; Twitter Card portion NOT RESEARCHED",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": true,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "33",
+      "kinds": [
+        "head/duplicate-titles-descriptions"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "head__duplicate_titles_descriptions",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__duplicate_titles_descriptions",
+          "status": "READY",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "34",
+      "kinds": [
+        "head/missing-or-wrong-lang"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "head__missing_or_wrong_lang",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "head__missing_or_wrong_lang",
+          "status": "READY — standards finding, no Search claim",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "35",
+      "kinds": [
+        "structured-data/required-properties-absent"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__required_properties_absent",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "structured-data__required_properties_absent",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "36",
+      "kinds": [
+        "structured-data/urls-dont-resolve"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__urls_dont_resolve",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "structured-data__urls_dont_resolve",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "37",
+      "kinds": [
+        "structured-data/invalid-or-mismatched-type"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__invalid_or_mismatched_type",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "structured-data__invalid_or_mismatched_type",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "38",
+      "kinds": [
+        "structured-data/contradicts-visible-page"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__contradicts_visible_page",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "structured-data__contradicts_visible_page",
+          "status": "READY — mostly report-only",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "39",
+      "kinds": [
+        "structured-data/deprecated-types"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__deprecated_types",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "structured-data__deprecated_types",
+          "status": "READY — informational, and deliberately so",
+          "verdict": "informational"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "40",
+      "kinds": [
+        "structured-data/missing-article"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__missing_article_json_ld",
+      "registrySlugHasDossierFile": false,
+      "dossiersByTopicLine": [
+        {
+          "slug": "remove-dead-anchors",
+          "status": "IMPLEMENTED AND PROVEN LIVE",
+          "verdict": "TBD — candidate auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": true,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-add-article-json-ld"
+      ]
+    },
+    {
+      "topic": "41",
+      "kinds": [
+        "structured-data/missing-faq"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "structured-data__missing_faq_json_ld",
+      "registrySlugHasDossierFile": false,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__remove_vs_301_vs_recreate",
+          "status": "READY — implemented, see topic 1",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": true,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-add-faq-json-ld"
+      ]
+    },
+    {
+      "topic": "42",
+      "kinds": [
+        "internal-links/through-redirects"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "internal-links__pointing_at_redirects",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__pointing_at_redirects",
+          "status": "READY — implemented, see `TOPIC42_STAGE_REPORT.md`",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-rewrite"
+      ]
+    },
+    {
+      "topic": "43",
+      "kinds": [
+        "internal-links/orphan-pages"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "internal-links__orphan_pages",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__orphan_pages",
+          "status": "READY",
+          "verdict": "detect-and-report"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-add-nav-link"
+      ]
+    },
+    {
+      "topic": "44",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__missing_destination_routes",
+          "status": "NOT RESEARCHED — topic 44 (legal/policy scaffolding referenced by topic 41)",
+          "verdict": "TBD"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "45",
+      "kinds": [
+        "internal-links/crawl-depth"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "internal-links__excessive_crawl_depth",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__excessive_crawl_depth",
+          "status": "READY — metric, not a defect",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "46",
+      "kinds": [
+        "hreflang/missing-return-links"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "hreflang__missing_return_links",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "hreflang__missing_return_links",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "47",
+      "kinds": [
+        "hreflang/invalid-language-region-codes"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "hreflang__invalid_language_region_codes",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "hreflang__invalid_language_region_codes",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "48",
+      "kinds": [
+        "hreflang/alternate-target-not-indexable"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "hreflang__non_200_or_noindexed",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "hreflang__non_200_or_noindexed",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "49",
+      "kinds": [
+        "performance/img-missing-dimensions"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "performance__images_missing_width_height",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__images_missing_width_height",
+          "status": "READY — implemented, see `TOPIC49_STAGE_REPORT.md`",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-set-dimensions"
+      ]
+    },
+    {
+      "topic": "50",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__lazy_on_lcp_hero",
+          "status": "READY — narrow provable slice only",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "51",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__lcp_image_not_preloaded",
+          "status": "READY — mostly not mechanically fixable",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "52",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__fonts_missing_font_display",
+          "status": "READY",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "53",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__missing_cache_control",
+          "status": "READY — reframed by P24",
+          "verdict": "auto-fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "54",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "performance__missing_security_compression_headers",
+          "status": "**NOT RESEARCHED**",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "55",
+      "kinds": [
+        "gsc/google-chosen-canonical-mismatch"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "gsc__google_chosen_canonical_mismatch",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "gsc__google_chosen_canonical_mismatch",
+          "status": "READY",
+          "verdict": "connection-required"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "56",
+      "kinds": [
+        "gsc/discovered-not-indexed"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "gsc__discovered_not_indexed",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "gsc__discovered_not_indexed",
+          "status": "READY — report-only",
+          "verdict": "connection-required"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "57",
+      "kinds": [
+        "gsc/crawled-not-indexed"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "gsc__crawled_not_indexed",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "gsc__crawled_not_indexed",
+          "status": "READY — report-only, and deliberately uninformative",
+          "verdict": "connection-required"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "58",
+      "kinds": [
+        "gsc/indexed-vs-crawl-mismatch"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "gsc__indexed_vs_crawl_mismatch",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "gsc__indexed_vs_crawl_mismatch",
+          "status": "READY",
+          "verdict": "connection-required"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "59",
+      "kinds": [
+        "gsc/impressions-no-internal-links"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "gsc__impressions_no_internal_links",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "gsc__impressions_no_internal_links",
+          "status": "READY",
+          "verdict": "connection-required"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "60",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__thin_content",
+          "status": "READY — documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "61",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__lcp_cls_inp_metrics",
+          "status": "READY — documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "62",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__render_blocking_scripts",
+          "status": "READY with research gap — documented refusal; dedicated research pass not run",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "63",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__eeat_authorship",
+          "status": "READY — documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "64",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__search_intent_mismatch",
+          "status": "READY — documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "65",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__keyword_cannibalisation",
+          "status": "READY — documented refusal, and the term itself is rejected",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "66",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "content__off_page_backlinks_citations",
+          "status": "READY — documented refusal",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "67",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "plumbing__pre_hydration_crawl_false_findings",
+          "status": "READY",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "68",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "plumbing__single_fetch_insufficiency_refetch",
+          "status": "READY — fallback interval values to be set as a product decision",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "69",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "plumbing__final_url_definition",
+          "status": "SATISFIED BY EXISTING HELPERS (no separate topic-69 module)",
+          "verdict": "**Satisfied by existing helpers.** Do not implement a parall"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "70",
+      "kinds": [],
+      "emittedByCrawler": false,
+      "emitFiles": [],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [
+        {
+          "slug": "plumbing__repo_to_url_site_model",
+          "status": "READY — middleware open question closed against Autodun middleware",
+          "verdict": ""
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "71",
+      "kinds": [
+        "pagination/series-misconfigured"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "pagination__series_misconfigured",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "pagination__series_misconfigured",
+          "status": "READY — report-only (no safe mechanical rewrite of series architecture)",
+          "verdict": "not_mechanically_fixable"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "72",
+      "kinds": [
+        "privacy/consent"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "privacy-consent",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "privacy-consent",
+          "status": "READY — human-review only (never auto-merge)",
+          "verdict": "human-review"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "73",
+      "kinds": [
+        "crawlability/zero-raw-crawlable-anchors"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts",
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "crawlability__zero_raw_crawlable_anchors",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "crawlability__zero_raw_crawlable_anchors",
+          "status": "READY — report-only",
+          "verdict": "zero-raw-crawlable-anchors"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": false,
+      "applyVerdicts": []
+    },
+    {
+      "topic": "74",
+      "kinds": [
+        "internal-links/origin-prefixed-external-href"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "run-detectors.ts"
+      ],
+      "inDetectorScope": true,
+      "registrySlug": "internal-links__origin_prefixed_external_href",
+      "registrySlugHasDossierFile": true,
+      "dossiersByTopicLine": [
+        {
+          "slug": "internal-links__origin_prefixed_external_href",
+          "status": "READY — auto-fixable",
+          "verdict": "auto-unwrap-origin-prefix"
+        }
+      ],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-unwrap-origin-prefix"
+      ]
+    },
+    {
+      "topic": "related",
+      "kinds": [
+        "internal-links/no-outbound-content-links"
+      ],
+      "emittedByCrawler": true,
+      "emitFiles": [
+        "post-crawl.ts"
+      ],
+      "inDetectorScope": false,
+      "registrySlug": null,
+      "registrySlugHasDossierFile": null,
+      "dossiersByTopicLine": [],
+      "registryDossierMismatch": false,
+      "applyFixerInRegistry": true,
+      "applyVerdicts": [
+        "auto-add-related-articles"
+      ]
+    }
+  ],
+  "dossiers": {
+    "broken-internal-link__target_returns_4xx": {
+      "file": "broken-internal-link__target_returns_4xx.md",
+      "topic": "1",
+      "status": "READY FOR IMPLEMENTATION — depends on topic 70 (site model) and topic 68 (re-fetch rule)",
+      "verdict": "auto-fixable"
+    },
+    "canonical__cross_domain_unrelated": {
+      "file": "canonical__cross_domain_unrelated.md",
+      "topic": "18",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "canonical__html_and_http_link_disagree": {
+      "file": "canonical__html_and_http_link_disagree.md",
+      "topic": "16",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "canonical__multiple_tags": {
+      "file": "canonical__multiple_tags.md",
+      "topic": "17",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "canonical__points_to_noindexed": {
+      "file": "canonical__points_to_noindexed.md",
+      "topic": "15",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "canonical__points_to_non_200": {
+      "file": "canonical__points_to_non_200.md",
+      "topic": "14",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "canonical__tag_absent": {
+      "file": "canonical__tag_absent.md",
+      "topic": "13",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "content__eeat_authorship": {
+      "file": "content__eeat_authorship.md",
+      "topic": "63",
+      "status": "READY — documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__keyword_cannibalisation": {
+      "file": "content__keyword_cannibalisation.md",
+      "topic": "65",
+      "status": "READY — documented refusal, and the term itself is rejected",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__lcp_cls_inp_metrics": {
+      "file": "content__lcp_cls_inp_metrics.md",
+      "topic": "61",
+      "status": "READY — documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__off_page_backlinks_citations": {
+      "file": "content__off_page_backlinks_citations.md",
+      "topic": "66",
+      "status": "READY — documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__render_blocking_scripts": {
+      "file": "content__render_blocking_scripts.md",
+      "topic": "62",
+      "status": "READY with research gap — documented refusal; dedicated research pass not run",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__search_intent_mismatch": {
+      "file": "content__search_intent_mismatch.md",
+      "topic": "64",
+      "status": "READY — documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "content__thin_content": {
+      "file": "content__thin_content.md",
+      "topic": "60",
+      "status": "READY — documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "crawlability__zero_raw_crawlable_anchors": {
+      "file": "crawlability__zero_raw_crawlable_anchors.md",
+      "topic": "73",
+      "status": "READY — report-only",
+      "verdict": "zero-raw-crawlable-anchors"
+    },
+    "duplicate-url__http_vs_https": {
+      "file": "duplicate-url__http_vs_https.md",
+      "topic": "9",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "duplicate-url__query_parameter_variants": {
+      "file": "duplicate-url__query_parameter_variants.md",
+      "topic": "12",
+      "status": "READY — narrow scope",
+      "verdict": ""
+    },
+    "duplicate-url__trailing_slash": {
+      "file": "duplicate-url__trailing_slash.md",
+      "topic": "8",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "duplicate-url__uppercase_vs_lowercase": {
+      "file": "duplicate-url__uppercase_vs_lowercase.md",
+      "topic": "11",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "duplicate-url__www_vs_non_www": {
+      "file": "duplicate-url__www_vs_non_www.md",
+      "topic": "10",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "gsc__crawled_not_indexed": {
+      "file": "gsc__crawled_not_indexed.md",
+      "topic": "57",
+      "status": "READY — report-only, and deliberately uninformative",
+      "verdict": "connection-required"
+    },
+    "gsc__discovered_not_indexed": {
+      "file": "gsc__discovered_not_indexed.md",
+      "topic": "56",
+      "status": "READY — report-only",
+      "verdict": "connection-required"
+    },
+    "gsc__google_chosen_canonical_mismatch": {
+      "file": "gsc__google_chosen_canonical_mismatch.md",
+      "topic": "55",
+      "status": "READY",
+      "verdict": "connection-required"
+    },
+    "gsc__impressions_no_internal_links": {
+      "file": "gsc__impressions_no_internal_links.md",
+      "topic": "59",
+      "status": "READY",
+      "verdict": "connection-required"
+    },
+    "gsc__indexed_vs_crawl_mismatch": {
+      "file": "gsc__indexed_vs_crawl_mismatch.md",
+      "topic": "58",
+      "status": "READY",
+      "verdict": "connection-required"
+    },
+    "head__duplicate_titles_descriptions": {
+      "file": "head__duplicate_titles_descriptions.md",
+      "topic": "33",
+      "status": "READY",
+      "verdict": "not_mechanically_fixable"
+    },
+    "head__missing_meta_description": {
+      "file": "head__missing_meta_description.md",
+      "topic": "31",
+      "status": "READY — low severity by design",
+      "verdict": "auto-fixable"
+    },
+    "head__missing_og_twitter": {
+      "file": "head__missing_og_twitter.md",
+      "topic": "32",
+      "status": "READY — Open Graph researched; Twitter Card portion NOT RESEARCHED",
+      "verdict": "auto-fixable"
+    },
+    "head__missing_or_malformed_title": {
+      "file": "head__missing_or_malformed_title.md",
+      "topic": "30",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "head__missing_or_wrong_lang": {
+      "file": "head__missing_or_wrong_lang.md",
+      "topic": "34",
+      "status": "READY — standards finding, no Search claim",
+      "verdict": "auto-fixable"
+    },
+    "head__tags_outside_head": {
+      "file": "head__tags_outside_head.md",
+      "topic": "29",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "hreflang__invalid_language_region_codes": {
+      "file": "hreflang__invalid_language_region_codes.md",
+      "topic": "47",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "hreflang__missing_return_links": {
+      "file": "hreflang__missing_return_links.md",
+      "topic": "46",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "hreflang__non_200_or_noindexed": {
+      "file": "hreflang__non_200_or_noindexed.md",
+      "topic": "48",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "indexability__meta_robots_x_robots_disagree": {
+      "file": "indexability__meta_robots_x_robots_disagree.md",
+      "topic": "20",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "indexability__nofollow_on_internal_links": {
+      "file": "indexability__nofollow_on_internal_links.md",
+      "topic": "23",
+      "status": "READY — verdict is a documented refusal",
+      "verdict": "not_mechanically_fixable"
+    },
+    "indexability__noindex_on_should_be_indexed": {
+      "file": "indexability__noindex_on_should_be_indexed.md",
+      "topic": "19",
+      "status": "READY — report-only",
+      "verdict": "not_mechanically_fixable"
+    },
+    "internal-links__excessive_crawl_depth": {
+      "file": "internal-links__excessive_crawl_depth.md",
+      "topic": "45",
+      "status": "READY — metric, not a defect",
+      "verdict": "not_mechanically_fixable"
+    },
+    "internal-links__missing_destination_routes": {
+      "file": "internal-links__missing_destination_routes.md",
+      "topic": "44",
+      "status": "NOT RESEARCHED — topic 44 (legal/policy scaffolding referenced by topic 41)",
+      "verdict": "TBD"
+    },
+    "internal-links__origin_prefixed_external_href": {
+      "file": "internal-links__origin_prefixed_external_href.md",
+      "topic": "74",
+      "status": "READY — auto-fixable",
+      "verdict": "auto-unwrap-origin-prefix"
+    },
+    "internal-links__orphan_pages": {
+      "file": "internal-links__orphan_pages.md",
+      "topic": "43",
+      "status": "READY",
+      "verdict": "detect-and-report"
+    },
+    "internal-links__pointing_at_redirects": {
+      "file": "internal-links__pointing_at_redirects.md",
+      "topic": "42",
+      "status": "READY — implemented, see `TOPIC42_STAGE_REPORT.md`",
+      "verdict": "auto-fixable"
+    },
+    "internal-links__remove_vs_301_vs_recreate": {
+      "file": "internal-links__remove_vs_301_vs_recreate.md",
+      "topic": "41",
+      "status": "READY — implemented, see topic 1",
+      "verdict": ""
+    },
+    "pagination__series_misconfigured": {
+      "file": "pagination__series_misconfigured.md",
+      "topic": "71",
+      "status": "READY — report-only (no safe mechanical rewrite of series architecture)",
+      "verdict": "not_mechanically_fixable"
+    },
+    "performance__fonts_missing_font_display": {
+      "file": "performance__fonts_missing_font_display.md",
+      "topic": "52",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "performance__images_missing_width_height": {
+      "file": "performance__images_missing_width_height.md",
+      "topic": "49",
+      "status": "READY — implemented, see `TOPIC49_STAGE_REPORT.md`",
+      "verdict": "auto-fixable"
+    },
+    "performance__lazy_on_lcp_hero": {
+      "file": "performance__lazy_on_lcp_hero.md",
+      "topic": "50",
+      "status": "READY — narrow provable slice only",
+      "verdict": "auto-fixable"
+    },
+    "performance__lcp_image_not_preloaded": {
+      "file": "performance__lcp_image_not_preloaded.md",
+      "topic": "51",
+      "status": "READY — mostly not mechanically fixable",
+      "verdict": "auto-fixable"
+    },
+    "performance__missing_cache_control": {
+      "file": "performance__missing_cache_control.md",
+      "topic": "53",
+      "status": "READY — reframed by P24",
+      "verdict": "auto-fixable"
+    },
+    "performance__missing_security_compression_headers": {
+      "file": "performance__missing_security_compression_headers.md",
+      "topic": "54",
+      "status": "**NOT RESEARCHED**",
+      "verdict": ""
+    },
+    "plumbing__final_url_definition": {
+      "file": "plumbing__final_url_definition.md",
+      "topic": "69",
+      "status": "SATISFIED BY EXISTING HELPERS (no separate topic-69 module)",
+      "verdict": "**Satisfied by existing helpers.** Do not implement a parall"
+    },
+    "plumbing__pre_hydration_crawl_false_findings": {
+      "file": "plumbing__pre_hydration_crawl_false_findings.md",
+      "topic": "67",
+      "status": "READY",
+      "verdict": ""
+    },
+    "plumbing__repo_to_url_site_model": {
+      "file": "plumbing__repo_to_url_site_model.md",
+      "topic": "70",
+      "status": "READY — middleware open question closed against Autodun middleware",
+      "verdict": ""
+    },
+    "plumbing__single_fetch_insufficiency_refetch": {
+      "file": "plumbing__single_fetch_insufficiency_refetch.md",
+      "topic": "68",
+      "status": "READY — fallback interval values to be set as a product decision",
+      "verdict": ""
+    },
+    "privacy-consent": {
+      "file": "privacy-consent.md",
+      "topic": "72",
+      "status": "READY — human-review only (never auto-merge)",
+      "verdict": "human-review"
+    },
+    "redirect__302_where_301_correct": {
+      "file": "redirect__302_where_301_correct.md",
+      "topic": "6",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "redirect__chains": {
+      "file": "redirect__chains.md",
+      "topic": "4",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "redirect__loops_and_self_redirects": {
+      "file": "redirect__loops_and_self_redirects.md",
+      "topic": "5",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "redirect__target_not_200": {
+      "file": "redirect__target_not_200.md",
+      "topic": "7",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "remove-dead-anchors": {
+      "file": "remove-dead-anchors.md",
+      "topic": "40",
+      "status": "IMPLEMENTED AND PROVEN LIVE",
+      "verdict": "TBD — candidate auto-fixable"
+    },
+    "robots__blocking_css_js": {
+      "file": "robots__blocking_css_js.md",
+      "topic": "21",
+      "status": "READY — report-only",
+      "verdict": "not_mechanically_fixable"
+    },
+    "robots__syntax_invalid_or_unreachable": {
+      "file": "robots__syntax_invalid_or_unreachable.md",
+      "topic": "22",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "sitemap__indexable_urls_absent": {
+      "file": "sitemap__indexable_urls_absent.md",
+      "topic": "27",
+      "status": "READY",
+      "verdict": "human-review"
+    },
+    "sitemap__missing_or_unreachable": {
+      "file": "sitemap__missing_or_unreachable.md",
+      "topic": "24",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "sitemap__not_referenced_in_robots": {
+      "file": "sitemap__not_referenced_in_robots.md",
+      "topic": "28",
+      "status": "READY — informational",
+      "verdict": "auto-fixable"
+    },
+    "sitemap__urls_return_4xx": {
+      "file": "sitemap__urls_return_4xx.md",
+      "topic": "26",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "sitemap__xml_invalid": {
+      "file": "sitemap__xml_invalid.md",
+      "topic": "25",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "soft-404__200_no_real_content": {
+      "file": "soft-404__200_no_real_content.md",
+      "topic": "2",
+      "status": "READY — 2a implementable, 2b report-only",
+      "verdict": ""
+    },
+    "status__5xx_responses": {
+      "file": "status__5xx_responses.md",
+      "topic": "3",
+      "status": "READY — report-only, no auto-fix",
+      "verdict": "not_mechanically_fixable"
+    },
+    "structured-data__contradicts_visible_page": {
+      "file": "structured-data__contradicts_visible_page.md",
+      "topic": "38",
+      "status": "READY — mostly report-only",
+      "verdict": "human-review"
+    },
+    "structured-data__deprecated_types": {
+      "file": "structured-data__deprecated_types.md",
+      "topic": "39",
+      "status": "READY — informational, and deliberately so",
+      "verdict": "informational"
+    },
+    "structured-data__invalid_or_mismatched_type": {
+      "file": "structured-data__invalid_or_mismatched_type.md",
+      "topic": "37",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "structured-data__required_properties_absent": {
+      "file": "structured-data__required_properties_absent.md",
+      "topic": "35",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    },
+    "structured-data__urls_dont_resolve": {
+      "file": "structured-data__urls_dont_resolve.md",
+      "topic": "36",
+      "status": "READY",
+      "verdict": "auto-fixable"
+    }
+  },
+  "supporting": [
+    "AUDIT_FOUR_FIXES_2026-09-17.md",
+    "AUDIT_FOUR_FIXES_AUTODUN_ROLLUP.json",
+    "BACKLOG_LOCAL_URL_COMPARE.md",
+    "CHANGE_MONITORING_STAGE_1.md",
+    "CHANGE_MONITORING_STAGE_2.md",
+    "CHANGE_MONITORING_STAGE_3.md",
+    "CHANGE_MONITORING_STAGE_4.md",
+    "CONSOLIDATION_AUDIT_2026-09-17.md",
+    "CONSOLIDATION_AUDIT_AUTODUN_RUN.json",
+    "FINDINGS_UI_REPORT.md",
+    "FIX_FLOW_E2E_AUTODUN_STATUS.md",
+    "FIX_SITE_REDIRECT_LOOP.md",
+    "FIX_VERIFY_OUTCOME_RECORD.md",
+    "ISSUE_LIVE_AUTODUN_SITEMAP_TEST.md",
+    "LAUNCH_READINESS_AUDIT.md",
+    "OWNER_COPY_VERDICT_LIST.md",
+    "README.md",
+    "TOPIC1_STAGE_REPORT.md",
+    "TOPIC26_STAGE_REPORT.md",
+    "TOPIC42_STAGE_REPORT.md",
+    "TOPIC49_STAGE_REPORT.md",
+    "TOPIC67_STAGE1_REPORT.md",
+    "TOPIC_CANONICAL_13_17_REPORT.md",
+    "TOPIC_DETECT_REPORT_2B_3_15_38_43_45_REPORT.md",
+    "TOPIC_DUPLICATE_URL_8_12_REPORT.md",
+    "TOPIC_HEAD_29_34_REPORT.md",
+    "TOPIC_HREFLANG_46_48_REPORT.md",
+    "TOPIC_REDIRECT_4_7_REPORT.md",
+    "TOPIC_ROBOTS_19_22_REPORT.md",
+    "TOPIC_SITEMAP_24_28_REPORT.md",
+    "TOPIC_STRUCTURED_DATA_35_39_REPORT.md",
+    "_canonical_shared_facts.md",
+    "_gsc_shared_facts.md",
+    "_head_shared_facts.md",
+    "_hreflang_iso_code_tables.md",
+    "_hreflang_shared_facts.md",
+    "_implementation-rules.md",
+    "_internal_links_shared_facts.md",
+    "_open-questions.md",
+    "_performance_adjacent_shared_facts.md",
+    "_robots_shared_facts.md",
+    "_sitemap_shared_facts.md",
+    "_sources.md",
+    "_structured_data_deprecation_table.md",
+    "_structured_data_requirement_table.md",
+    "_structured_data_shared_facts.md",
+    "_tier_c_shared_facts.md"
+  ]
+}

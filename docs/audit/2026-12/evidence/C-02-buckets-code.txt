@@ -1,0 +1,61 @@
+# C-02 bucket classification (src/lib/fix-strategies/findings-ui/buckets.ts) — default branch
+8:export function classifyVerdictBucket(verdict: string): FindingBucket {
+9:  if (
+10:    verdict.startsWith('suppress-') ||
+11:    verdict.startsWith('skip-') ||
+12:    verdict === 'ok' ||
+13:    verdict.startsWith('ok-') ||
+14:    verdict.startsWith('ok/') ||
+15:    verdict.startsWith('route-') ||
+16:    // Transport-unreachable peer (TLS/DNS) — evidence only, not a finding.
+17:    verdict === 'variant-not-reachable'
+18:  ) {
+19:    return 'internal'
+20:  }
+21:  if (
+22:    verdict.startsWith('informational-') ||
+23:    verdict === 'informational' ||
+24:    verdict.startsWith('report-sitewide') ||
+25:    verdict.startsWith('metric-') ||
+26:    verdict === 'client_only-limited' ||
+27:    verdict === 'report-client-only-graph' ||
+28:    verdict === 'informational-generated-only' ||
+29:    // Topic 58 weak direction: absence from GSC top rows is not a defect.
+30:    verdict === 'in-crawl-not-in-gsc-weak'
+31:  ) {
+32:    return 'informational'
+33:  }
+34:  return 'actionable'
+35:}
+
+# isListVisible / canOfferFix
+71:  }
+72:  return opts?.autoFixable ? 'auto-fixable' : 'finding'
+73:}
+74:
+75:/** List filter: actionable by default; informational only when toggled on. */
+76:export function isListVisible(
+77:  bucket: FindingBucket,
+78:  opts: { includeInformational: boolean },
+79:): boolean {
+80:  if (bucket === 'internal') return false
+81:  if (bucket === 'informational') return opts.includeInformational
+82:  return true
+83:}
+84:
+85:/**
+86: * Fix button only for auto-fixable (not human-review, not report-only).
+87: * When `paused` is true (circuit breaker), returns false.
+88: */
+89:export function canOfferFix(
+90:  surfaceClass: FindingSurfaceClass,
+91:  opts?: { paused?: boolean },
+92:): boolean {
+93:  if (opts?.paused) return false
+
+# findings page partitions
+25:import { partitionPresentFindings } from '@/lib/fix-strategies/findings-ui/list-groups'
+454:    ready: readyFindings,
+455:    needsYou: needsYouFindings,
+458:  } = partitionPresentFindings(data?.findings ?? [])
+1108:                        readyFindings.length === 0 ||

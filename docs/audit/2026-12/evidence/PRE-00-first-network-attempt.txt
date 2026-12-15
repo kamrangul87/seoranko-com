@@ -1,0 +1,8 @@
+# First reachability attempt (2026-12-15 ~07:33Z), Default environment, curl -sI:
+https://seoranko.com            -> HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)
+https://autodun.com             -> HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)
+https://minsofurniture.co.uk    -> HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)
+https://ddfboapzwclecbdjoqex.supabase.co -> HTTP/1.1 403 Forbidden (agent proxy: no rule or network setting allows this host)
+Requests never left the sandbox. Owner approved a new personal environment "seoranko-com" allowing:
+seoranko.com, www.seoranko.com, autodun.com, www.autodun.com, minsofurniture.co.uk, www.minsofurniture.co.uk,
+ddfboapzwclecbdjoqex.supabase.co, db.ddfboapzwclecbdjoqex.supabase.co, checkout.stripe.com, js.stripe.com

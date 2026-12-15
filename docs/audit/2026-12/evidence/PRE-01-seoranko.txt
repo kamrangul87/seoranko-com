@@ -1,0 +1,31 @@
+# HEAD https://seoranko.com
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 308
+# time: 2026-12-15T07:35:12Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: text/plain
+date: Tue, 15 Dec 2026 07:35:12 GMT
+location: https://www.seoranko.com/
+refresh: 0;url=https://www.seoranko.com/
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: cle1::wvzh2-1797320112622-35d03db4f53a
+
+## body (first 2048 bytes)
+HTTP/1.1 200 Connection Established
+
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: text/plain
+date: Tue, 15 Dec 2026 07:35:12 GMT
+location: https://www.seoranko.com/
+refresh: 0;url=https://www.seoranko.com/
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: cle1::wvzh2-1797320112622-35d03db4f53a
+
+

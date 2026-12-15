@@ -1,0 +1,44 @@
+# I-08 test suite side effect
+Running 'npx vitest run' (I-03) appended 200 lines (fixture outcome record '## 89. Topic fixture · auto-fixture-patch · https://fixture.example/a.html') to the TRACKED file docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md.
+Writers referencing the file:
+src/lib/proof-examples.ts:3: * docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md (closed, production-verified).
+src/lib/proof-examples.ts:21:   * How the fix landed on the customer site (from FIX_VERIFY_OUTCOME_RECORD.md).
+src/lib/proof-examples.ts:35: * Fields taken only from FIX_VERIFY_OUTCOME_RECORD.md.
+src/lib/fix-strategies/findings-ui/share-report.ts:6: * and docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md (same ledger
+src/lib/fix-strategies/findings-ui/share-report.ts:92:    'docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md',
+The audit reverted the change with 'git checkout -- docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md' (no change to docs/fix-strategies/ is committed).
+
+## Production path: fix-run/tick.ts:1506 calls appendOutcomeRecordLocal() which uses node:fs append/writeFileSync on a repo-relative markdown path:
+  ].filter((l): l is string => l != null)
+  return lines.join('\n')
+}
+
+export function nextOutcomeIndex(existingMarkdown: string): number {
+  const matches = existingMarkdown.match(/^## \d+\./gm)
+  return (matches?.length ?? 0) + 1
+}
+
+/**
+ * Append an outcome entry to the ledger file (local workspace).
+ * Returns the written path, or null if the file could not be written.
+ */
+export function appendOutcomeRecordLocal(
+  entry: OutcomeRecordEntry,
+  repoRoot = process.cwd(),
+): { ok: true; path: string; index: number } | { ok: false; error: string } {
+  const path = resolve(
+    repoRoot,
+    'docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md',
+  )
+    }
+    const index = nextOutcomeIndex(existing)
+    appendFileSync(path, formatOutcomeEntry(entry, index), 'utf8')
+    return { ok: true, path, index }
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    }
+  }
+}
+## Public proof (homepage/case study) is read from that file: src/lib/proof-examples.ts:3,21,35

@@ -1,0 +1,216 @@
+time	method	url	status	ua	host
+2026-12-15T07:35:12Z	HEAD	https://seoranko.com	308	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com
+2026-12-15T07:35:12Z	HEAD	https://autodun.com	200	SEORANKO-Audit/1.0 (read-only; owner audit)	autodun.com
+2026-12-15T07:35:13Z	HEAD	https://minsofurniture.co.uk	200	SEORANKO-Audit/1.0 (read-only; owner audit)	minsofurniture.co.uk
+2026-12-15T07:35:14Z	HEAD	https://ddfboapzwclecbdjoqex.supabase.co	404	SEORANKO-Audit/1.0 (read-only; owner audit)	ddfboapzwclecbdjoqex.supabase.co
+2026-12-15T07:39:26Z	GET	https://minsofurniture.co.uk/	200	SEORANKO-Detector/1.0	minsofurniture.co.uk
+2026-12-15T07:39:28Z	GET	https://minsofurniture.co.uk/	000000	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36	minsofurniture.co.uk
+2026-12-15T07:39:30Z	GET	https://minsofurniture.co.uk/wp-json/	200	SEORANKO-Detector/1.0	minsofurniture.co.uk
+2026-12-15T07:39:32Z	GET	https://minsofurniture.co.uk/wp-json/	000000	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36	minsofurniture.co.uk
+2026-12-15T07:39:33Z	GET	https://minsofurniture.co.uk/	000000	Mozilla/5.0 (compatible; SEORANKO-Detect/1.0)	minsofurniture.co.uk
+2026-12-15T07:39:35Z	GET	https://minsofurniture.co.uk/	200	SEORANKOBot/1.0 (+https://seoranko.com/bot)	minsofurniture.co.uk
+2026-12-15T07:39:57Z	GET	https://minsofurniture.co.uk/	000	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36	minsofurniture.co.uk	92|HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR (err 1)
+2026-12-15T07:40:03Z	GET	https://minsofurniture.co.uk/	000	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36	minsofurniture.co.uk	52|Empty reply from server
+2026-12-15T07:40:29Z	GET	https://www.seoranko.com/api/ranko/detect-cms	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:29Z	GET	https://www.seoranko.com/api/ranko/connect-site	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:29Z	GET	https://www.seoranko.com/api/detect-platform?domain=minsofurniture.co.uk	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:30Z	GET	https://www.seoranko.com/api/gsc/opportunities?siteId=00000000-0000-0000-0000-000000000000	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:31Z	GET	https://www.seoranko.com/api/gsc/internal-links/suggest?siteId=00000000-0000-0000-0000-000000000000	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:32Z	GET	https://www.seoranko.com/api/gsc/before-after?siteId=00000000-0000-0000-0000-000000000000&url=https://example.invalid/&appliedAt=2026-11-01	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:40:58Z	GET	https://autodun.com/	200	Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36	autodun.com	0|
+2026-12-15T07:41:52Z	GET	https://www.seoranko.com/	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:41:53Z	GET	https://www.seoranko.com/login	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:41:53Z	GET	https://www.seoranko.com/_next/static/chunks/2303-d126b810ec6452dd.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:54Z	GET	https://www.seoranko.com/_next/static/chunks/2972-cb331ff43aa0eac0.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:54Z	GET	https://www.seoranko.com/_next/static/chunks/2990-b4f7edb18cca5744.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:55Z	GET	https://www.seoranko.com/_next/static/chunks/44530001-4dde3b721cfaed00.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:55Z	GET	https://www.seoranko.com/_next/static/chunks/5d015edf-038dd936a5827f60.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:55Z	GET	https://www.seoranko.com/_next/static/chunks/9636-d05244a9759470a2.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:56Z	GET	https://www.seoranko.com/_next/static/chunks/app/global-error-14e1d52813a79c53.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:56Z	GET	https://www.seoranko.com/_next/static/chunks/app/layout-c8cb51e0650d48d3.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:56Z	GET	https://www.seoranko.com/_next/static/chunks/app/login/page-3d1ac0132844b567.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:56Z	GET	https://www.seoranko.com/_next/static/chunks/fd9d1056-4b3bb7fd5f58e6f0.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:57Z	GET	https://www.seoranko.com/_next/static/chunks/main-app-5802b1fd16e924ab.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:57Z	GET	https://www.seoranko.com/_next/static/chunks/polyfills-42372ed130431b0a.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:41:57Z	GET	https://www.seoranko.com/_next/static/chunks/webpack-d7abb76562a65762.js	fetched	curl	seoranko.com	(js chunk for anon-key discovery)
+2026-12-15T07:42:12Z	GET	https://ddfboapzwclecbdjoqex.supabase.co/rest/v1/ (OpenAPI, anon)	see D-01	curl	ddfboapzwclecbdjoqex.supabase.co
+2026-12-15T07:43:27Z	GET	https://ddfboapzwclecbdjoqex.supabase.co/rest/v1/<82 tables>?select=*&limit=1 (anon key)	see D-02	curl	ddfboapzwclecbdjoqex.supabase.co
+2026-12-15T07:44:56.370Z	GET	https://www.seoranko.com/	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:57.171Z	GET	https://www.seoranko.com/blog/audit-probe/audit-probe	404	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:57.479Z	GET	https://www.seoranko.com/about	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:57.889Z	GET	https://www.seoranko.com/admin/fix-agent-e2e	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:58.188Z	GET	https://www.seoranko.com/admin/fix-failures	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:58.493Z	GET	https://www.seoranko.com/admin/github-app-setup	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:58.773Z	GET	https://www.seoranko.com/api/admin/fix-agent-e2e	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:59.036Z	GET	https://www.seoranko.com/api/admin/fix-failures	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:59.299Z	GET	https://www.seoranko.com/api/admin/github-app-health	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:59.579Z	GET	https://www.seoranko.com/api/article-competitor	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:44:59.835Z	GET	https://www.seoranko.com/api/article-download	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:00.089Z	GET	https://www.seoranko.com/api/article-fix-all	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:00.338Z	GET	https://www.seoranko.com/api/article-improve-score	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:00.599Z	GET	https://www.seoranko.com/api/article-improve	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:00.853Z	GET	https://www.seoranko.com/api/article-quality-recheck	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:01.109Z	GET	https://www.seoranko.com/api/article-v2	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:01.393Z	GET	https://www.seoranko.com/api/article	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:01.651Z	GET	https://www.seoranko.com/api/articles/manage	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:01.903Z	GET	https://www.seoranko.com/api/audit/health	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:02.168Z	GET	https://www.seoranko.com/api/audit/saved	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:02.437Z	GET	https://www.seoranko.com/api/beta/onboarding-status	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:02.744Z	GET	https://www.seoranko.com/api/billing/subscription	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:03.003Z	GET	https://www.seoranko.com/api/cannibalization	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:03.243Z	GET	https://www.seoranko.com/api/check-citation	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:03.497Z	GET	https://www.seoranko.com/api/cluster	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:03.746Z	GET	https://www.seoranko.com/api/copilot/ai-visibility/prompts	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:03.993Z	GET	https://www.seoranko.com/api/copilot/ai-visibility/run	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:04.281Z	GET	https://www.seoranko.com/api/copilot/brief	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:04.573Z	GET	https://www.seoranko.com/api/copilot/csp	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:04.855Z	GET	https://www.seoranko.com/api/copilot/fix-agent/health	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:05.261Z	GET	https://www.seoranko.com/api/copilot/fix-agent	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:05.542Z	GET	https://www.seoranko.com/api/copilot/site-connection	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:05.785Z	GET	https://www.seoranko.com/api/cron/fix-agent-e2e	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:06.043Z	GET	https://www.seoranko.com/api/cron/fix-failure-digest	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:06.279Z	GET	https://www.seoranko.com/api/cron/fix-site	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:06.532Z	GET	https://www.seoranko.com/api/cron/gsc-sync	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:06.806Z	GET	https://www.seoranko.com/api/cron/repair-articles	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:07.218Z	GET	https://www.seoranko.com/api/cron/scheduled-recrawl	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:07.477Z	GET	https://www.seoranko.com/api/cron/verify-link-registry	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:07.734Z	GET	https://www.seoranko.com/api/cron/verify-liveness	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:08.018Z	GET	https://www.seoranko.com/api/cron/verify-publications	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:08.279Z	GET	https://www.seoranko.com/api/cron/weekly-jobs	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:08.521Z	GET	https://www.seoranko.com/api/detect-platform	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:08.776Z	GET	https://www.seoranko.com/api/experiments/status	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:09.019Z	GET	https://www.seoranko.com/api/export-article	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:09.259Z	GET	https://www.seoranko.com/api/fetch-article-content	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:09.494Z	GET	https://www.seoranko.com/api/fix-strategies/findings/crawl	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:09.747Z	GET	https://www.seoranko.com/api/fix-strategies/findings/list	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:09.998Z	GET	https://www.seoranko.com/api/fix-strategies/findings	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:10.244Z	GET	https://www.seoranko.com/api/fix-strategies/receipts	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:10.496Z	GET	https://www.seoranko.com/api/fix-strategies/runs	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:10.744Z	GET	https://www.seoranko.com/api/fixes	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:11.000Z	GET	https://www.seoranko.com/api/github/app/callback	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:11.252Z	GET	https://www.seoranko.com/api/github/app/manifest/callback	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:11.501Z	GET	https://www.seoranko.com/api/github/app/manifest/start	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:11.754Z	GET	https://www.seoranko.com/api/github/app/setup	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:12.308Z	GET	https://www.seoranko.com/api/github/app/status	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:12.553Z	GET	https://www.seoranko.com/api/gsc/before-after	400	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:12.816Z	GET	https://www.seoranko.com/api/gsc/callback	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:13.093Z	GET	https://www.seoranko.com/api/gsc/connect	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:13.347Z	GET	https://www.seoranko.com/api/gsc/googles-view	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:13.590Z	GET	https://www.seoranko.com/api/gsc/inspections	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:13.853Z	GET	https://www.seoranko.com/api/gsc/internal-links/suggest	400	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:14.109Z	GET	https://www.seoranko.com/api/gsc/opportunities	400	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:14.378Z	GET	https://www.seoranko.com/api/gsc/properties	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:14.626Z	GET	https://www.seoranko.com/api/humanize	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:14.870Z	GET	https://www.seoranko.com/api/images	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:15.122Z	GET	https://www.seoranko.com/api/improve-article-stream	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:15.375Z	GET	https://www.seoranko.com/api/improve-article	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:15.617Z	GET	https://www.seoranko.com/api/internal-link-map/approvals	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:15.921Z	GET	https://www.seoranko.com/api/internal-link-map/health	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:16.179Z	GET	https://www.seoranko.com/api/internal-link-map	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:16.411Z	GET	https://www.seoranko.com/api/internal/heartbeat	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:16.668Z	GET	https://www.seoranko.com/api/keywords/build-page	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:16.933Z	GET	https://www.seoranko.com/api/keywords/expand	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:17.200Z	GET	https://www.seoranko.com/api/keywords	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:17.485Z	GET	https://www.seoranko.com/api/nlp/analyse	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:17.894Z	GET	https://www.seoranko.com/api/pipeline/audit	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:18.150Z	GET	https://www.seoranko.com/api/pipeline/classify	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:18.410Z	GET	https://www.seoranko.com/api/pipeline/search	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:18.670Z	GET	https://www.seoranko.com/api/pipeline/verify	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:18.940Z	GET	https://www.seoranko.com/api/pipeline/write	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:19.202Z	GET	https://www.seoranko.com/api/publish/approve	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:19.456Z	GET	https://www.seoranko.com/api/publish	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:19.723Z	GET	https://www.seoranko.com/api/publish/verify	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:19.985Z	GET	https://www.seoranko.com/api/quality-gate/recurring-check	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:20.239Z	GET	https://www.seoranko.com/api/rank/check	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:20.485Z	GET	https://www.seoranko.com/api/rank/checks-report	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:20.750Z	GET	https://www.seoranko.com/api/rank/diagnose	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:20.999Z	GET	https://www.seoranko.com/api/rank/ground-truth	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:21.253Z	GET	https://www.seoranko.com/api/rank/track	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:21.495Z	GET	https://www.seoranko.com/api/rank/velocity	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:21.758Z	GET	https://www.seoranko.com/api/ranking-agent/autofix	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:22.018Z	GET	https://www.seoranko.com/api/ranking-agent/check	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:22.259Z	GET	https://www.seoranko.com/api/ranking-agent/debug	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:22.500Z	GET	https://www.seoranko.com/api/ranking-agent/track	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:22.759Z	GET	https://www.seoranko.com/api/ranko/apply-site-fix	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:23.009Z	GET	https://www.seoranko.com/api/ranko/connect-site	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:23.294Z	GET	https://www.seoranko.com/api/ranko/connect-wordpress	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:23.537Z	GET	https://www.seoranko.com/api/ranko/detect-cms	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:23.944Z	GET	https://www.seoranko.com/api/ranko/diagnose	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:24.216Z	GET	https://www.seoranko.com/api/ranko/winnability	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:24.474Z	GET	https://www.seoranko.com/api/regenerate-images	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:24.737Z	GET	https://www.seoranko.com/api/reports/weekly	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:24.997Z	GET	https://www.seoranko.com/api/serp-intent	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:25.252Z	GET	https://www.seoranko.com/api/site-audit/drift	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:25.498Z	GET	https://www.seoranko.com/api/sites	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:25.755Z	GET	https://www.seoranko.com/api/topical-map	410	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:26.000Z	GET	https://www.seoranko.com/api/universal-tag/fixes	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:26.244Z	GET	https://www.seoranko.com/api/verify-install	401	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:26.509Z	GET	https://www.seoranko.com/auth/callback	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:26.782Z	GET	https://www.seoranko.com/bot	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:27.052Z	GET	https://www.seoranko.com/case-studies/autodun	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:27.237Z	GET	https://www.seoranko.com/dashboard/ai-visibility	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:27.442Z	GET	https://www.seoranko.com/dashboard/audit	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:27.702Z	GET	https://www.seoranko.com/dashboard/billing	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:27.883Z	GET	https://www.seoranko.com/dashboard/briefs	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:28.074Z	GET	https://www.seoranko.com/dashboard/content-roi	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:28.259Z	GET	https://www.seoranko.com/dashboard/content	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:28.446Z	GET	https://www.seoranko.com/dashboard/discovery	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:28.654Z	GET	https://www.seoranko.com/dashboard/experiments	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:28.837Z	GET	https://www.seoranko.com/dashboard/extension	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:29.054Z	GET	https://www.seoranko.com/dashboard/findings/audit-probe/fix	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:29.253Z	GET	https://www.seoranko.com/dashboard/findings/audit-probe	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:29.457Z	GET	https://www.seoranko.com/dashboard/findings	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:29.642Z	GET	https://www.seoranko.com/dashboard/images	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:29.828Z	GET	https://www.seoranko.com/dashboard/improve	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.034Z	GET	https://www.seoranko.com/dashboard/install	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.217Z	GET	https://www.seoranko.com/dashboard/intelligence	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.400Z	GET	https://www.seoranko.com/dashboard/keywords	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.610Z	GET	https://www.seoranko.com/dashboard/links	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.800Z	GET	https://www.seoranko.com/dashboard/nlp	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:30.985Z	GET	https://www.seoranko.com/dashboard/optimise	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:31.185Z	GET	https://www.seoranko.com/dashboard	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:31.367Z	GET	https://www.seoranko.com/dashboard/performance	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:31.549Z	GET	https://www.seoranko.com/dashboard/ranking-agent	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:31.739Z	GET	https://www.seoranko.com/dashboard/rankings	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:31.952Z	GET	https://www.seoranko.com/dashboard/receipts/audit-probe	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:32.155Z	GET	https://www.seoranko.com/dashboard/receipts	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:32.358Z	GET	https://www.seoranko.com/dashboard/reports	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:32.545Z	GET	https://www.seoranko.com/dashboard/research	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:32.760Z	GET	https://www.seoranko.com/dashboard/settings	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:32.944Z	GET	https://www.seoranko.com/dashboard/site-audit	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:33.134Z	GET	https://www.seoranko.com/dashboard/site-audit/repair-order	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:33.318Z	GET	https://www.seoranko.com/dashboard/sitemap	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:33.500Z	GET	https://www.seoranko.com/dashboard/topical-map	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:33.684Z	GET	https://www.seoranko.com/dashboard/write	307	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:33.984Z	GET	https://www.seoranko.com/forgot-password	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:34.200Z	GET	https://www.seoranko.com/login	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:34.468Z	GET	https://www.seoranko.com/pricing	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:34.790Z	GET	https://www.seoranko.com/privacy	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:35.077Z	GET	https://www.seoranko.com/receipt/audit-probe	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:35.348Z	GET	https://www.seoranko.com/report/audit-probe	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:35.616Z	GET	https://www.seoranko.com/reset-password	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:35.934Z	GET	https://www.seoranko.com/signup	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:36.196Z	GET	https://www.seoranko.com/terms	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:45:36.471Z	GET	https://www.seoranko.com/tools/index-diagnosis	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	
+2026-12-15T07:46:12Z	GET	https://www.seoranko.com/api/fixes?site_id=audit-probe.invalid&url=https://audit-probe.invalid/	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:24Z	POST	https://seoranko.com/api/webhooks/stripe	308	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:33Z	POST	https://www.seoranko.com/api/webhooks/stripe	400	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:43Z	GET	https://www.seoranko.com/	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:44Z	GET	https://www.seoranko.com/about	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:44Z	GET	https://www.seoranko.com/pricing	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:44Z	GET	https://www.seoranko.com/bot	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:45Z	GET	https://www.seoranko.com/case-studies/autodun	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:45Z	GET	https://www.seoranko.com/tools/index-diagnosis	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:46Z	GET	https://www.seoranko.com/privacy	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:46Z	GET	https://www.seoranko.com/terms	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:46Z	GET	https://www.seoranko.com/signup	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:46Z	GET	https://www.seoranko.com/login	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:48Z	GET	https://www.seoranko.com/robots.txt	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:47:48Z	GET	https://www.seoranko.com/sitemap.xml	200	SEORANKO-Audit/1.0 (read-only; owner audit)	seoranko.com	0|
+2026-12-15T07:48:54.900Z	GET	https://www.seoranko.com/	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.900Z	GET	https://www.seoranko.com/pricing	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.901Z	GET	https://www.seoranko.com/about	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.901Z	GET	https://www.seoranko.com/case-studies/autodun	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.901Z	GET	https://www.seoranko.com/signup	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.901Z	GET	https://www.seoranko.com/login	200	Playwright Chromium (default UA)	seoranko.com	browser page load
+2026-12-15T07:48:54.901Z	GET	https://www.seoranko.com/tools/index-diagnosis	200	Playwright Chromium (default UA)	seoranko.com	browser page load; + POST /api/public/index-diagnosis 200 (Live test 6)

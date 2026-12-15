@@ -1,0 +1,21 @@
+# POST https://seoranko.com/api/webhooks/stripe
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 308
+# curl: 0|
+# time: 2026-12-15T07:47:24Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 308 
+cache-control: public, max-age=0, must-revalidate
+content-type: text/plain
+date: Tue, 15 Dec 2026 07:47:24 GMT
+location: https://www.seoranko.com/api/webhooks/stripe
+refresh: 0;url=https://www.seoranko.com/api/webhooks/stripe
+server: Vercel
+strict-transport-security: max-age=63072000
+x-vercel-id: cle1::fd6j9-1797320844934-86a5e0f40d3f
+
+## body (first 2048 bytes)
+Redirecting...
+

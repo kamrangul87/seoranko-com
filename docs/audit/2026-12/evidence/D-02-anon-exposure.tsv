@@ -1,0 +1,83 @@
+table	status	rows_returned	pgrst_code	message	columns_if_rows
+ai_citation_tests	200	0			
+ai_visibility_prompts	200	0			
+ai_visibility_results	200	0			
+ai_visibility_runs	200	0			
+articles	200	0			
+audit_history	200	0			
+baseline_readiness_checks	401		42501	permission denied for table baseline_readiness_checks	
+brand_settings	200	0			
+cannibalization_results	200	0			
+causal_results	401		42501	permission denied for table causal_results	
+connected_sites	200	0			
+content_briefs	200	0			
+e2e_runs	401		42501	permission denied for table e2e_runs	
+entity_cache	200	0			
+experiment_preregistrations	401		42501	permission denied for table experiment_preregistrations	
+experiment_urls	401		42501	permission denied for table experiment_urls	
+experiments	401		42501	permission denied for table experiments	
+fix_agent_attempts	401		42501	permission denied for table fix_agent_attempts	
+fix_failures	401		42501	permission denied for table fix_failures	
+fix_strategies_crawl_daily_starts	200	0			
+fix_strategies_crawl_link_edges	401		42501	permission denied for table fix_strategies_crawl_link_edges	
+fix_strategies_crawl_runs	200	0			
+fix_strategies_crawl_url_jobs	200	0			
+fix_strategies_finding_evidence	200	0			
+fix_strategies_finding_observations	200	0			
+fix_strategies_findings	200	0			
+fix_strategies_fix_flows	401		42501	permission denied for table fix_strategies_fix_flows	
+fix_strategies_page_render_evidence	200	0			
+fix_strategies_run_emits	200	0			
+fix_strategies_run_items	401		42501	permission denied for table fix_strategies_run_items	
+fix_strategies_runs	401		42501	permission denied for table fix_strategies_runs	
+fix_strategies_url_observations	200	0			
+fix_type_status	401		42501	permission denied for table fix_type_status	
+geo_audits	404		PGRST205	Could not find the table 'public.geo_audits' in the schema cache	
+github_app_config	200	0			
+github_installations	200	0			
+gsc_accounts	401		42501	permission denied for table gsc_accounts	
+gsc_connections	401		42501	permission denied for table gsc_connections	
+gsc_inspection_deferred	401		42501	permission denied for table gsc_inspection_deferred	
+gsc_inspection_quota_usage	401		42501	permission denied for table gsc_inspection_quota_usage	
+gsc_inspection_scheduler_cursor	401		42501	permission denied for table gsc_inspection_scheduler_cursor	
+gsc_query_page_daily	401		42501	permission denied for table gsc_query_page_daily	
+gsc_revision_checks	401		42501	permission denied for table gsc_revision_checks	
+gsc_url_inspections	401		42501	permission denied for table gsc_url_inspections	
+image_generation_logs	200	0			
+index_diagnosis_runs	401		42501	permission denied for table index_diagnosis_runs	
+internal_link_registry	200	0			
+intervention_events	401		42501	permission denied for table intervention_events	
+intervention_taxonomy	401		42501	permission denied for table intervention_taxonomy	
+link_edges	401		42501	permission denied for table link_edges	
+link_findings	401		42501	permission denied for table link_findings	
+link_graph_audits	401		42501	permission denied for table link_graph_audits	
+link_targets	401		42501	permission denied for table link_targets	
+page_treatments	200	0			
+pages	200	0			
+public_scans	401		42501	permission denied for table public_scans	
+publications	200	0			
+quality_gate_history	200	0			
+rank_checks	200	0			
+rank_ground_truth	200	0			
+rank_history	200	1			id,article_id,position,keyword,url,competitor_urls,checked_at,ranking_article_id,user_id,previous_position,position_change,location_code,location_name,top_competitor,serp_features,created_at
+ranking_agent_articles	200	0			
+ranko_diagnoses	200	0			
+scheduled_citation_tests	200	0			
+score_history	200	0			
+seo_fixes	200	1			id,site_id,page_url,fix_type,selector,old_value,new_value,enabled,created_at,updated_at
+seo_issue	200	0			
+seo_issue_relationship	200	0			
+seo_service_event	200	0			
+seo_sites	200	0			
+serp_intent_cache	200	0			
+site_audit_results	200	0			
+site_autofix_log	200	0			
+site_connections	401		42501	permission denied for table site_connections	
+site_csp_policies	401		42501	permission denied for table site_csp_policies	
+subscriptions	200	0			
+temporal_claims	200	0			
+topical_maps	200	0			
+treatments	200	0			
+universal_tag_fixes	200	0			
+url_metrics_daily	401		42501	permission denied for table url_metrics_daily	
+user_profiles	200	0			

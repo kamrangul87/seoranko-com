@@ -1,0 +1,108 @@
+# G-03 billing code evidence (SHA 794751d)
+13:  resolvePlanPriceId,
+26: * Body: { planId?: 'seoranko_starter' }
+38:    } = await authClient.auth.getUser()
+42:    const planId = (
+43:      typeof body.planId === 'string' ? body.planId : DEFAULT_SEORANKO_PLAN_ID
+45:    const plan = getSeorankoPlan(planId)
+46:    const priceId = resolvePlanPriceId(plan.id)
+74:      mode: 'subscription',
+77:      line_items: [{ price: priceId, quantity: 1 }],
+78:      success_url: `${origin}/dashboard/billing?checkout=success`,
+79:      cancel_url: `${origin}/dashboard/billing?checkout=cancel`,
+99:      planId: plan.id,
+## plans
+3: * content. Read by checkout/webhook (id, priceEnvVar), and by every
+9: * code: set the env var named by priceEnvVar to the real Stripe Price id.
+11: * pagesPerCrawlDisplay is marketing copy only — crawl page caps are still
+24:  id: SeorankoPlanId
+27:  priceDisplay: string
+31:  pagesPerCrawlDisplay: number
+34:  priceEnvVar: 'STRIPE_STARTER_PRICE_ID' | 'STRIPE_PRO_PRICE_ID' | 'STRIPE_AGENCY_PRICE_ID'
+63:function paidFeatures(pagesPerCrawlDisplay: number): string[] {
+64:  return [`Up to ${pagesPerCrawlDisplay} pages per crawl`, ...SHARED_FEATURES_TAIL]
+69:    id: 'seoranko_starter',
+71:    priceDisplay: '£29/mo',
+74:    pagesPerCrawlDisplay: 100,
+76:    priceEnvVar: 'STRIPE_STARTER_PRICE_ID',
+79:    id: 'seoranko_pro',
+81:    priceDisplay: '£79/mo',
+84:    pagesPerCrawlDisplay: 500,
+86:    priceEnvVar: 'STRIPE_PRO_PRICE_ID',
+89:    id: 'seoranko_agency',
+91:    priceDisplay: '£149/mo',
+94:    pagesPerCrawlDisplay: 2000,
+96:    priceEnvVar: 'STRIPE_AGENCY_PRICE_ID',
+102:  id: 'free' as const,
+104:  priceDisplay: '£0',
+119:      id: DEFAULT_SEORANKO_PLAN_ID,
+121:      priceDisplay: '',
+124:      pagesPerCrawlDisplay: 100,
+126:      priceEnvVar: 'STRIPE_STARTER_PRICE_ID',
+135:  const priceId = process.env[plan.priceEnvVar]?.trim()
+138:      `Missing ${plan.priceEnvVar}. Create a Product + Price in Stripe Dashboard → ` +
+
+/**
+ * True of every paid tier today: checkout and entitlements only
+ * distinguish "subscribed" from "free" (src/lib/stripe/entitlements.ts),
+ * not one paid tier from another. The one real per-tier lever that
+ * already exists is crawl-pages-per-run, which paidCrawlPagesFromStripe()
+ * reads from the subscribed Stripe Price's metadata
+ * (FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesStripeMetadataKey) — set that
+ * metadata key differently on each of the three real Stripe Prices to
+ * make Starter/Pro/Agency actually enforce different crawl sizes. Until
+ * that metadata is set, all three unlock the same allowance. Do not add
+ * copy here implying a hard difference (e.g. a site-count cap) that nothing
+ * in the code enforces.
+## webhook
+22:    return NextResponse.json({ error: 'Webhook not configured' }, { status: 500 })
+25:  const signature = req.headers.get('stripe-signature')
+26:  if (!signature) {
+27:    return NextResponse.json({ error: 'Missing stripe-signature' }, { status: 400 })
+34:    event = getStripe().webhooks.constructEvent(rawBody, signature, webhookSecret)
+36:    const message = err instanceof Error ? err.message : 'Invalid signature'
+37:    console.error('[webhooks/stripe] signature', message)
+39:      { error: `Webhook signature verification failed: ${message}` },
+40:      { status: 400 },
+56:    return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
+196:    case 'checkout.session.completed':
+201:    case 'customer.subscription.updated':
+206:    case 'customer.subscription.deleted':
+211:    case 'invoice.payment_failed':
+## idempotency: event.id stored? -> src/lib/stripe/webhook-handlers.ts:0 src/app/api/webhooks/stripe/route.ts:0 
+65:    { onConflict: 'user_id' }
+## entitlement enforcement (server)
+38:  /** Short plan name for UI: "free" | plan label (e.g. "Starter"). */
+43:export function isMasterUserEmail(email: string | null | undefined): boolean {
+55:export async function loadSubscriptionEntitlement(
+71:export async function loadSubscriptionStatus(
+78:export async function assertFixWriteEntitled(input: {
+118: * Authoritative per-plan page cap from SEORANKO_PLANS (Starter 100 / Pro 500 /
+119: * Agency 2000). Unknown plan ids → Starter (lowest paid), never Pro's 500.
+121:export function crawlPagesCapForPlanId(
+133: * Missing/unreadable metadata → log error and fall back to Starter (100), never 500.
+135:export async function paidCrawlPagesFromStripe(
+142:      '[entitlements] paidCrawlPagesFromStripe: missing stripe_subscription_id; falling back to Starter page cap',
+149:      '[entitlements] paidCrawlPagesFromStripe: STRIPE_SECRET_KEY unset; falling back to Starter page cap',
+180:      '[entitlements] paidCrawlPagesFromStripe: no crawl page metadata on Price/Product/Subscription; falling back to Starter page cap',
+189:      '[entitlements] paidCrawlPagesFromStripe: Stripe lookup failed; falling back to Starter page cap',
+201:export async function crawlPageQuotaForUser(input: {
+231:export async function crawlDailyLimitForUser(input: {
+253:export function formatPlanPageLimitMessage(input: {
+src/app/api/fix-strategies/findings/[id]/fix/route.ts:12:import { assertFixWriteEntitled } from '@/lib/stripe/entitlements'
+src/app/api/fix-strategies/findings/[id]/fix/route.ts:115:    const entitled = await assertFixWriteEntitled({
+src/app/api/fix-strategies/findings/crawl/route.ts:16:import { crawlDailyLimitForUser, crawlPageQuotaForUser } from '@/lib/stripe/entitlements'
+src/app/api/fix-strategies/findings/crawl/route.ts:86:      const pageQuota = await crawlPageQuotaForUser({
+src/app/api/fix-strategies/findings/crawl/route.ts:200:    const pageQuota = await crawlPageQuotaForUser({
+src/app/api/fix-strategies/runs/route.ts:6:import { assertFixWriteEntitled } from '@/lib/stripe/entitlements'
+src/app/api/fix-strategies/runs/route.ts:95:    await assertFixWriteEntitled({ userId: user.id, email: user.email })
+## product decisions
+139:   * @deprecated Prefer crawlRunsPerUserPerDayFree / Subscribed (1.6 billing).
+142:  crawlRunsPerUserPerDay: 5 as number,
+148:  crawlRunsPerUserPerDayFree: 5 as number,
+154:  crawlRunsPerUserPerDaySubscribed: 50 as number,
+161:  crawlPagesPerRunFree: 25 as number,
+172:  crawlPagesPerRunPaidDefault: 100 as number,
+178:  crawlPagesStripeMetadataKey: 'seoranko_crawl_pages' as string,
+## client-side-only checks? plan/limit references in components/pages:
+src/components/PricingGrid.tsx:98:                {c.pricingPagesLine(p.pagesPerCrawlDisplay)}

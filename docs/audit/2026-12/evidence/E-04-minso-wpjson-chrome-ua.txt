@@ -1,0 +1,9 @@
+# GET https://minsofurniture.co.uk/wp-json/
+# UA: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36
+# status: 000000
+# time: 2026-12-15T07:39:32Z
+## headers
+HTTP/1.1 200 Connection Established
+
+## body (first 2048 bytes)
+

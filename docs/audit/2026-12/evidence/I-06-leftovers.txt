@@ -1,0 +1,51 @@
+# I-06 leftovers from removed products
+## env vars referenced in src (names only)
+ANTHROPIC_API_KEY
+DATAFORSEO_EMAIL
+DATAFORSEO_PASSWORD
+GEMINI_API_KEY
+OPENAI_API_KEY
+OPENAI_CITATION_MODEL
+PEXELS_API_KEY
+REPLICATE_API_TOKEN
+SERPAPI_KEY
+STRUCTURED_ARTICLE_WRITING_ENABLED
+UNSPLASH_ACCESS_KEY
+## deps tied to removed products (package.json)
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@google/genai": "^2.15.0",
+    "chrono-node": "^2.10.1",
+    "replicate": "^1.4.0",
+    "retext-contractions": "^6.0.0",
+    "retext-english": "^5.0.0",
+    "retext-quotes": "^6.0.2",
+    "retext-redundant-acronyms": "^5.0.0",
+    "retext-repeated-words": "^5.0.0",
+    "retext-sentence-spacing": "^6.0.0",
+    "retext-stringify": "^4.0.0",
+    "retext-syntax-urls": "^4.0.0",
+    "schema-dts": "^2.0.0",
+    "sharp": "^0.35.2",
+    "unified": "^11.0.5",
+## 410-gone API routes: 49 (A-01/A-02)
+## legacy dashboard pages kept in tree, 307 to /dashboard: 26 entries (src/lib/legacy-dashboard-routes.ts)
+## lib files named for removed products
+advisory-claim-hedge.test.ts ai-slop-patterns.ts ai-slop-stripper.ts article-content-repair.ts article-fix-all.ts article-image-guard.ts article-improver.ts article-master.ts article-outline.ts article-publisher.ts article-quality-gate.ts article-resolver.ts article-system-prompt.ts bare-homepage-citation.test.ts cannibalization-detector.test.ts cannibalization-detector.ts citation-auto-verify.test.ts citation-auto-verify.ts citation-link-validator.ts citation-tester.ts citation-tracker.ts content-brief-generator.ts content-brief-seed-only.test.ts dataforseo.ts dated-claim-detector.test.ts dated-claim-detector.ts dated-policy-enforcer.ts dated-policy-severity.test.ts e2e-final-artifact-sample.test.ts editorial-word-count.ts fact-checker-financial-skip.test.ts fact-checker.ts fact-density.ts fact-verifier.ts faq-generator.ts final-article-artifact.test.ts final-article-artifact.ts hedge-repetition-enforcer.ts hedge-repetition-stripper.ts hedging-policy.ts humanizer.ts image-generator.test.ts image-generator.ts keyword-cluster.ts longtail-expander.ts merge-artifact-repair.ts public-article-loader.ts quality-gate quality-gate-policy.test.ts quality-gate-policy.ts quality-gate-recurring-failures.test.ts quality-gate-run-options.ts rank-check-log.ts rank-guard.ts rank-monitor-pass.ts rank-tracker.ts rank-trigger.ts rank-warming-up.test.ts rank-warming-up.ts ranking-intelligence.ts ranko-diagnosis.ts scannability-enforcer.ts scannability-fixer.test.ts scannability-fixer.ts scannability-phase3.test.ts scannability-policy.ts schema-final-artifact-phase11.test.ts serp-gap-analyzer.ts serp-intent.ts shipped-image-url.test.ts shipped-image-url.ts stock-image-relevance.test.ts stock-image-relevance.ts structured-article-schema.ts temporal-claims-freshness.test.ts temporal-claims-freshness.ts temporal-claims-repair.test.ts temporal-claims-repair.ts temporal-claims.test.ts temporal-claims.ts topical-map.test.ts topical-map.ts velocity-predictor.ts winnability.ts word-count-enforcer.test.ts word-count-enforcer.ts word-count.ts 
+count: 87
+## tables for removed products referenced in code
+     17 ranking_agent_articles
+     17 publications
+     15 articles
+      6 ai_visibility_prompts
+      5 ai_visibility_results
+      4 temporal_claims
+      3 rank_history
+      3 entity_cache
+      3 content_briefs
+      3 ai_visibility_runs
+      3 ai_citation_tests
+      2 quality_gate_history
+      2 image_generation_logs
+      1 scheduled_citation_tests
+      1 rank_checks
+      1 geo_audits

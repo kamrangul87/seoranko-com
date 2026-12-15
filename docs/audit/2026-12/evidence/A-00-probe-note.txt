@@ -1,0 +1,1 @@
+First live-route probe attempt used Node fetch without NODE_USE_ENV_PROXY; 157 requests failed locally before leaving the sandbox (TypeError: fetch failed, never reached seoranko.com). Removed from request-log; re-run with NODE_USE_ENV_PROXY=1.

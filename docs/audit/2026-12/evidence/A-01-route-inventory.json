@@ -1,0 +1,4990 @@
+[
+  {
+    "file": "src/app/(home)/page.tsx",
+    "path": "/",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-23",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/(public)/blog/[brand]/[slug]/page.tsx",
+    "path": "/blog/[brand]/[slug]",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-18",
+    "inboundRefs": 7,
+    "inboundSample": [
+      "src/lib/fix-agent-e2e/compare.ts",
+      "src/lib/cannibalization-detector.ts",
+      "src/lib/__fixtures__/audit-sites/canonical-and-redirects/manifest.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/(public)/blog/[brand]/llms.txt/route.ts",
+    "path": "/blog/[brand]/llms.txt",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-18",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/about/page.tsx",
+    "path": "/about",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-23",
+    "inboundRefs": 6,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/components/MarketingNav.tsx",
+      "src/app/api/site-audit/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/admin/fix-agent-e2e/page.tsx",
+    "path": "/admin/fix-agent-e2e",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser",
+      "redirectToLogin"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-08",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/admin/github-app-setup/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/admin/fix-failures/page.tsx",
+    "path": "/admin/fix-failures",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser",
+      "redirectToLogin"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-12",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/admin/github-app-setup/page.tsx",
+    "path": "/admin/github-app-setup",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser",
+      "redirectToLogin"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-08",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/admin/fix-agent-e2e/e2e-client.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/admin/fix-agent-e2e/route.ts",
+    "path": "/api/admin/fix-agent-e2e",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/admin/fix-agent-e2e/e2e-client.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/admin/fix-failures/route.ts",
+    "path": "/api/admin/fix-failures",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-12",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/admin/fix-failures/failures-client.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/admin/fixture-seed-push/route.ts",
+    "path": "/api/admin/fixture-seed-push",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser",
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/admin/github-app-health/route.ts",
+    "path": "/api/admin/github-app-health",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "github_app_config",
+      "github_installations"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-23",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-competitor/route.ts",
+    "path": "/api/article-competitor",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-download/route.ts",
+    "path": "/api/article-download",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-fix-all/route.ts",
+    "path": "/api/article-fix-all",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ArticleWriter.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-improve-score/route.ts",
+    "path": "/api/article-improve-score",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-improve/route.ts",
+    "path": "/api/article-improve",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/improve/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-quality-recheck/route.ts",
+    "path": "/api/article-quality-recheck",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ArticleWriter.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article-v2/route.ts",
+    "path": "/api/article-v2",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ArticleWriter.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/article/route.ts",
+    "path": "/api/article",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/ContentROIDashboard.tsx",
+      "src/components/ArticleWriter.tsx",
+      "src/app/dashboard/improve/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/articles/manage/route.ts",
+    "path": "/api/articles/manage",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ContentROIDashboard.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/[auditId]/links/export/route.ts",
+    "path": "/api/audit/[auditId]/links/export",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "link_findings"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/[auditId]/links/findings/route.ts",
+    "path": "/api/audit/[auditId]/links/findings",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "link_findings"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/[auditId]/links/route.ts",
+    "path": "/api/audit/[auditId]/links",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/[auditId]/links/run/route.ts",
+    "path": "/api/audit/[auditId]/links/run",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "index_diagnosis_runs"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/health/route.ts",
+    "path": "/api/audit/health",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "index_diagnosis_runs",
+      "link_graph_audits",
+      "link_findings"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/audit/saved/route.ts",
+    "path": "/api/audit/saved",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "site_audit_results",
+      "index_diagnosis_runs"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/components/LinkGraphPanel.tsx",
+      "src/app/dashboard/audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/auth/signout/route.ts",
+    "path": "/api/auth/signout",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-28",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/auth/signup/route.ts",
+    "path": "/api/auth/signup",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/signup/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/beta/onboarding-status/route.ts",
+    "path": "/api/beta/onboarding-status",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "site_connections",
+      "gsc_connections",
+      "index_diagnosis_runs",
+      "fix_agent_attempts",
+      "link_graph_audits"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/components/BetaOnboardingChecklist.tsx",
+      "src/app/dashboard/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/billing/checkout/route.ts",
+    "path": "/api/billing/checkout",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "subscriptions"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/billing/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/billing/portal/route.ts",
+    "path": "/api/billing/portal",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "subscriptions"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/billing/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/billing/subscription/route.ts",
+    "path": "/api/billing/subscription",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "subscriptions"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/billing/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cannibalization/route.ts",
+    "path": "/api/cannibalization",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/CannibalisationPanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/check-citation/route.ts",
+    "path": "/api/check-citation",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cluster/route.ts",
+    "path": "/api/cluster",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/compliance/assemble-privacy/route.ts",
+    "path": "/api/compliance/assemble-privacy",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/PrivacyNoticeAssembler.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/connected-sites/jurisdiction/route.ts",
+    "path": "/api/connected-sites/jurisdiction",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "fix_strategies_findings"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/SitesManager.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/ai-visibility/prompts/route.ts",
+    "path": "/api/copilot/ai-visibility/prompts",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "ai_visibility_prompts"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/ai-visibility/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/ai-visibility/run/route.ts",
+    "path": "/api/copilot/ai-visibility/run",
+    "type": "API",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "ai_visibility_runs",
+      "ai_visibility_results"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/ai-visibility/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/audit/cwv/route.ts",
+    "path": "/api/copilot/audit/cwv",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 180,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/audit/route.ts",
+    "path": "/api/copilot/audit",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/brief/route.ts",
+    "path": "/api/copilot/brief",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "content_briefs",
+      "ai_visibility_results"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/ManualFixPanel.tsx",
+      "src/app/dashboard/ai-visibility/page.tsx",
+      "src/app/dashboard/briefs/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/csp/route.ts",
+    "path": "/api/copilot/csp",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "site_csp_policies"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/fix-agent/health/route.ts",
+    "path": "/api/copilot/fix-agent/health",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "fix_agent_attempts",
+      "site_csp_policies"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/fix-agent/revert/route.ts",
+    "path": "/api/copilot/fix-agent/revert",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/fix-agent/route.ts",
+    "path": "/api/copilot/fix-agent",
+    "type": "API",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "maxDuration": 120,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "fix_agent_attempts"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/site-connection/route.ts",
+    "path": "/api/copilot/site-connection",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/audit/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/copilot/sitemap/route.ts",
+    "path": "/api/copilot/sitemap",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "site_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/SitemapGeneratorPanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/fix-agent-e2e/route.ts",
+    "path": "/api/cron/fix-agent-e2e",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/fix-failure-digest/route.ts",
+    "path": "/api/cron/fix-failure-digest",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/fix-site/route.ts",
+    "path": "/api/cron/fix-site",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-22",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/gsc-sync/route.ts",
+    "path": "/api/cron/gsc-sync",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/repair-articles/route.ts",
+    "path": "/api/cron/repair-articles",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "articles"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/scheduled-recrawl/route.ts",
+    "path": "/api/cron/scheduled-recrawl",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/verify-link-registry/route.ts",
+    "path": "/api/cron/verify-link-registry",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "internal_link_registry",
+      "articles"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/verify-liveness/route.ts",
+    "path": "/api/cron/verify-liveness",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "internal_link_registry"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/verify-publications/route.ts",
+    "path": "/api/cron/verify-publications",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/cron/weekly-jobs/route.ts",
+    "path": "/api/cron/weekly-jobs",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "ranking_agent_articles",
+      "rank_history",
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": true,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/debug/sentry-test/route.ts",
+    "path": "/api/debug/sentry-test",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-22",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/detect-platform/route.ts",
+    "path": "/api/detect-platform",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/install/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/discovery/find/route.ts",
+    "path": "/api/discovery/find",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/discovery/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/experiments/analyze/route.ts",
+    "path": "/api/experiments/analyze",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_connections",
+      "intervention_events",
+      "baseline_readiness_checks",
+      "url_metrics_daily",
+      "experiment_preregistrations",
+      "experiment_urls",
+      "gsc_revision_checks",
+      "causal_results"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/experiments/create/route.ts",
+    "path": "/api/experiments/create",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "experiments",
+      "experiment_preregistrations",
+      "intervention_events"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/experiments/status/route.ts",
+    "path": "/api/experiments/status",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_connections",
+      "baseline_readiness_checks",
+      "url_metrics_daily",
+      "intervention_events",
+      "causal_results"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/export-article/route.ts",
+    "path": "/api/export-article",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ExportPackageButton.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fetch-article-content/route.ts",
+    "path": "/api/fetch-article-content",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/article-resolver.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/findings/[id]/fix/route.ts",
+    "path": "/api/fix-strategies/findings/[id]/fix",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-10",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/findings/[id]/route.ts",
+    "path": "/api/fix-strategies/findings/[id]",
+    "type": "API",
+    "methods": [
+      "GET",
+      "PATCH"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/app/dashboard/findings/[id]/page.tsx",
+      "src/app/dashboard/findings/[id]/fix/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/findings/crawl/route.ts",
+    "path": "/api/fix-strategies/findings/crawl",
+    "type": "API",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/findings/list/route.ts",
+    "path": "/api/fix-strategies/findings/list",
+    "type": "API",
+    "methods": [
+      "GET(re-export)"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-14",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/findings/route.ts",
+    "path": "/api/fix-strategies/findings",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/app/dashboard/findings/[id]/page.tsx",
+      "src/app/dashboard/findings/[id]/fix/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/receipts/[id]/route.ts",
+    "path": "/api/fix-strategies/receipts/[id]",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/receipts/[id]/page.tsx",
+      "src/app/dashboard/receipts/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/receipts/route.ts",
+    "path": "/api/fix-strategies/receipts",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/receipts/[id]/page.tsx",
+      "src/app/dashboard/receipts/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/reports/token/route.ts",
+    "path": "/api/fix-strategies/reports/token",
+    "type": "API",
+    "methods": [
+      "POST",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/SitesManager.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/runs/[id]/route.ts",
+    "path": "/api/fix-strategies/runs/[id]",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/receipts/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/runs/[id]/tick/route.ts",
+    "path": "/api/fix-strategies/runs/[id]/tick",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-28",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fix-strategies/runs/route.ts",
+    "path": "/api/fix-strategies/runs",
+    "type": "API",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "fix_strategies_runs"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/receipts/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/fixes/route.ts",
+    "path": "/api/fixes",
+    "type": "API",
+    "methods": [
+      "OPTIONS",
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "seo_fixes"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/geo-audit/route.ts",
+    "path": "/api/geo-audit",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 120,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "geo_audits"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/GEOAuditor.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/callback/route.ts",
+    "path": "/api/github/app/callback",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "github_installations"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/manifest/callback/route.ts",
+    "path": "/api/github/app/manifest/callback",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-23",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/manifest/start/route.ts",
+    "path": "/api/github/app/manifest/start",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-23",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/manual-register/route.ts",
+    "path": "/api/github/app/manual-register",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireMasterUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-23",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/setup/route.ts",
+    "path": "/api/github/app/setup",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/github/app/status/route.ts",
+    "path": "/api/github/app/status",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/GithubAppConnect.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/before-after/route.ts",
+    "path": "/api/gsc/before-after",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "url_metrics_daily"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-02",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/receipts/[id]/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/callback/route.ts",
+    "path": "/api/gsc/callback",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "gsc_accounts",
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/connect/route.ts",
+    "path": "/api/gsc/connect",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_accounts",
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/content-gaps/suggest/route.ts",
+    "path": "/api/gsc/content-gaps/suggest",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "gsc_query_page_daily"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/googles-view/route.ts",
+    "path": "/api/gsc/googles-view",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_connections",
+      "gsc_url_inspections",
+      "index_diagnosis_runs"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/IndexDiagnosisPanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/inspections/route.ts",
+    "path": "/api/gsc/inspections",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireUser",
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_url_inspections",
+      "gsc_inspection_quota_usage",
+      "gsc_inspection_deferred",
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/IndexDiagnosisPanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/internal-links/apply/route.ts",
+    "path": "/api/gsc/internal-links/apply",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 120,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/internal-links/suggest/route.ts",
+    "path": "/api/gsc/internal-links/suggest",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 120,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "gsc_query_page_daily"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/opportunities/route.ts",
+    "path": "/api/gsc/opportunities",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "gsc_query_page_daily",
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/properties/route.ts",
+    "path": "/api/gsc/properties",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "gsc_accounts",
+      "connected_sites",
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/register/route.ts",
+    "path": "/api/gsc/register",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "gsc_accounts"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/title-meta/apply/route.ts",
+    "path": "/api/gsc/title-meta/apply",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 120,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/gsc/title-meta/suggest/route.ts",
+    "path": "/api/gsc/title-meta/suggest",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "gsc_query_page_daily"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/humanize/route.ts",
+    "path": "/api/humanize",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/HumanizePanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/images/cleanup/route.ts",
+    "path": "/api/images/cleanup",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "image_generation_logs"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/images/route.ts",
+    "path": "/api/images",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/improve-article-stream/route.ts",
+    "path": "/api/improve-article-stream",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ContentScores.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/improve-article/route.ts",
+    "path": "/api/improve-article",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/ContentScores.tsx",
+      "src/components/RANKODiagnosisPanel.tsx",
+      "src/components/RankingAgentDashboard.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/install/github-pr/route.ts",
+    "path": "/api/install/github-pr",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser",
+      "customerWriteGate"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/install/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal-link-map/approvals/route.ts",
+    "path": "/api/internal-link-map/approvals",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-11",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/links/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal-link-map/health/route.ts",
+    "path": "/api/internal-link-map/health",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-10",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/links/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal-link-map/plan/route.ts",
+    "path": "/api/internal-link-map/plan",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-10",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/links/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal-link-map/route.ts",
+    "path": "/api/internal-link-map",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "gsc_connections"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-10",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/links/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal-link-map/suggest-fix/route.ts",
+    "path": "/api/internal-link-map/suggest-fix",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-10",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/links/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/internal/heartbeat/route.ts",
+    "path": "/api/internal/heartbeat",
+    "type": "API",
+    "methods": [
+      "POST",
+      "GET"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireCronSecret"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/keywords/build-page/route.ts",
+    "path": "/api/keywords/build-page",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/keywords/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/keywords/expand/route.ts",
+    "path": "/api/keywords/expand",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/keywords/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/keywords/route.ts",
+    "path": "/api/keywords",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/keywords/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/link-registry/verify/route.ts",
+    "path": "/api/link-registry/verify",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/LinkRegistryManager.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/nlp/analyse/route.ts",
+    "path": "/api/nlp/analyse",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/nlp/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/pipeline/audit/route.ts",
+    "path": "/api/pipeline/audit",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/pipeline/classify/route.ts",
+    "path": "/api/pipeline/classify",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/pipeline/search/route.ts",
+    "path": "/api/pipeline/search",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/pipeline/verify/route.ts",
+    "path": "/api/pipeline/verify",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/pipeline/write/route.ts",
+    "path": "/api/pipeline/write",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/public/fix-report/[token]/route.ts",
+    "path": "/api/public/fix-report/[token]",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/report/[token]/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/public/index-diagnosis/route.ts",
+    "path": "/api/public/index-diagnosis",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 120,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "public_scans"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/tools/index-diagnosis/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/public/index-diagnosis/unlock/route.ts",
+    "path": "/api/public/index-diagnosis/unlock",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "public_scans"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/tools/index-diagnosis/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/public/receipt/[token]/route.ts",
+    "path": "/api/public/receipt/[token]",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-15",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/receipt/[token]/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/publish/approve/route.ts",
+    "path": "/api/publish/approve",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/publish/route.ts",
+    "path": "/api/publish",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/publish/verify/route.ts",
+    "path": "/api/publish/verify",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/quality-gate/recurring-check/route.ts",
+    "path": "/api/quality-gate/recurring-check",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ArticleWriter.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/check/route.ts",
+    "path": "/api/rank/check",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/RankingAgentDashboard.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/checks-report/route.ts",
+    "path": "/api/rank/checks-report",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/diagnose/route.ts",
+    "path": "/api/rank/diagnose",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/ground-truth/route.ts",
+    "path": "/api/rank/ground-truth",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/track/route.ts",
+    "path": "/api/rank/track",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/RankingAgentDashboard.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/rank/velocity/route.ts",
+    "path": "/api/rank/velocity",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/VelocityPredictor.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranking-agent/autofix/route.ts",
+    "path": "/api/ranking-agent/autofix",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranking-agent/check/route.ts",
+    "path": "/api/ranking-agent/check",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranking-agent/debug/route.ts",
+    "path": "/api/ranking-agent/debug",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranking-agent/track/route.ts",
+    "path": "/api/ranking-agent/track",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/apply-site-fix/route.ts",
+    "path": "/api/ranko/apply-site-fix",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/RANKODiagnosisPanel.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/connect-site/route.ts",
+    "path": "/api/ranko/connect-site",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ConnectSiteModal.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/connect-wordpress/route.ts",
+    "path": "/api/ranko/connect-wordpress",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/detect-cms/route.ts",
+    "path": "/api/ranko/detect-cms",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/ConnectSiteModal.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/diagnose/route.ts",
+    "path": "/api/ranko/diagnose",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/components/RANKODiagnosisPanel.tsx",
+      "src/components/RankingAgentDashboard.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/ranko/winnability/route.ts",
+    "path": "/api/ranko/winnability",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/keywords/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/regenerate-images/route.ts",
+    "path": "/api/regenerate-images",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/reports/weekly/route.ts",
+    "path": "/api/reports/weekly",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "gsc_query_page_daily",
+      "url_metrics_daily"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/experiments/page.tsx",
+      "src/app/dashboard/reports/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/robots-check/route.ts",
+    "path": "/api/robots-check",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/serp-intent/route.ts",
+    "path": "/api/serp-intent",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/components/SERPIntentAnalyser.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/apply-fix/route.ts",
+    "path": "/api/site-audit/apply-fix",
+    "type": "API",
+    "methods": [
+      "OPTIONS",
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "seo_fixes"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/citations/route.ts",
+    "path": "/api/site-audit/citations",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "ai_citation_tests"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/drift/route.ts",
+    "path": "/api/site-audit/drift",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "audit_history"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/fix/route.ts",
+    "path": "/api/site-audit/fix",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser",
+      "customerWriteGate"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/generate-sitemap/route.ts",
+    "path": "/api/site-audit/generate-sitemap",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 60,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser",
+      "customerWriteGate"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/site-audit/route.ts",
+    "path": "/api/site-audit",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": 300,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "site_audit_results",
+      "seo_service_event"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/sites/route.ts",
+    "path": "/api/sites",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "seo_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/topical-map/route.ts",
+    "path": "/api/topical-map",
+    "type": "API",
+    "methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": true,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/topical-map/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/universal-tag/[siteToken]/route.ts",
+    "path": "/api/universal-tag/[siteToken]",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/universal-tag/fixes/route.ts",
+    "path": "/api/universal-tag/fixes",
+    "type": "API",
+    "methods": [
+      "OPTIONS",
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "universal_tag_fixes"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/api/universal-tag/[siteToken]/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/utils/extract-keyword/route.ts",
+    "path": "/api/utils/extract-keyword",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/discovery/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/verify-install/route.ts",
+    "path": "/api/verify-install",
+    "type": "API",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "requireSignedInUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "seo_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/dashboard/install/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/webhooks/github/route.ts",
+    "path": "/api/webhooks/github",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "githubSignature"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-22",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/api/webhooks/stripe/route.ts",
+    "path": "/api/webhooks/stripe",
+    "type": "API",
+    "methods": [
+      "POST"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [
+      "stripeSignature"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-05",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/auth/callback/page.tsx",
+    "path": "/auth/callback",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/auth/safe-next-path.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/bot/page.tsx",
+    "path": "/bot",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-23",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/lib/site-metadata.ts",
+      "src/lib/public-site.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/case-studies/autodun/page.tsx",
+    "path": "/case-studies/autodun",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-23",
+    "inboundRefs": 6,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/components/MarketingNav.tsx",
+      "src/app/(home)/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/ai-visibility/page.tsx",
+    "path": "/dashboard/ai-visibility",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-31",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/audit/page.tsx",
+    "path": "/dashboard/audit",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-06",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/SitemapGeneratorPanel.tsx",
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/write/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/billing/page.tsx",
+    "path": "/dashboard/billing",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 5,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/findings/[id]/fix/page.tsx",
+      "src/app/dashboard/findings/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/briefs/page.tsx",
+    "path": "/dashboard/briefs",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-01",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/ManualFixPanel.tsx",
+      "src/app/dashboard/ai-visibility/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/content-roi/page.tsx",
+    "path": "/dashboard/content-roi",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-15",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/content/page.tsx",
+    "path": "/dashboard/content",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-16",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/discovery/page.tsx",
+    "path": "/dashboard/discovery",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-03",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/experiments/page.tsx",
+    "path": "/dashboard/experiments",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/api/beta/onboarding-status/route.ts",
+      "src/app/dashboard/reports/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/extension/page.tsx",
+    "path": "/dashboard/extension",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "seo_fixes"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-06-29",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/findings/[id]/fix/page.tsx",
+    "path": "/dashboard/findings/[id]/fix",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-12",
+    "inboundRefs": 0,
+    "inboundSample": [],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/findings/[id]/page.tsx",
+    "path": "/dashboard/findings/[id]",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 11,
+    "inboundSample": [
+      "src/components/LinkGraphPanel.tsx",
+      "src/components/DashboardNav.tsx",
+      "src/app/api/beta/onboarding-status/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/findings/page.tsx",
+    "path": "/dashboard/findings",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 11,
+    "inboundSample": [
+      "src/components/LinkGraphPanel.tsx",
+      "src/components/DashboardNav.tsx",
+      "src/app/api/beta/onboarding-status/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/images/page.tsx",
+    "path": "/dashboard/images",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-16",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/improve/page.tsx",
+    "path": "/dashboard/improve",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-06",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/CannibalisationPanel.tsx",
+      "src/app/dashboard/topical-map/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/install/page.tsx",
+    "path": "/dashboard/install",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/extension/page.tsx",
+      "src/app/dashboard/site-audit/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/intelligence/page.tsx",
+    "path": "/dashboard/intelligence",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-20",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/rankings/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/keywords/page.tsx",
+    "path": "/dashboard/keywords",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-17",
+    "inboundRefs": 5,
+    "inboundSample": [
+      "src/components/CannibalisationPanel.tsx",
+      "src/app/dashboard/topical-map/page.tsx",
+      "src/app/dashboard/research/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/links/page.tsx",
+    "path": "/dashboard/links",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-11",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/findings/page.tsx",
+      "src/lib/dashboard-nav-items.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/nlp/page.tsx",
+    "path": "/dashboard/nlp",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-15",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/discovery/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/optimise/page.tsx",
+    "path": "/dashboard/optimise",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-03",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/RANKODiagnosisPanel.tsx",
+      "src/components/RankingAgentDashboard.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/page.tsx",
+    "path": "/dashboard",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 52,
+    "inboundSample": [
+      "src/components/ContentROIDashboard.tsx",
+      "src/components/RANKODiagnosisPanel.tsx",
+      "src/components/SiteSelector.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/performance/page.tsx",
+    "path": "/dashboard/performance",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-20",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/ranking-agent/page.tsx",
+    "path": "/dashboard/ranking-agent",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-13",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/rankings/page.tsx",
+    "path": "/dashboard/rankings",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-28",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/performance/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/receipts/[id]/page.tsx",
+    "path": "/dashboard/receipts/[id]",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/receipts/page.tsx",
+      "src/lib/dashboard-nav-items.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/receipts/page.tsx",
+    "path": "/dashboard/receipts",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/app/dashboard/receipts/[id]/page.tsx",
+      "src/lib/dashboard-nav-items.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/reports/page.tsx",
+    "path": "/dashboard/reports",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-09",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/components/DashboardNav.tsx",
+      "src/lib/dashboard-nav-items.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/research/page.tsx",
+    "path": "/dashboard/research",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-07-20",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/settings/page.tsx",
+    "path": "/dashboard/settings",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "user_profiles"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 9,
+    "inboundSample": [
+      "src/components/SiteSelector.tsx",
+      "src/components/LinkGraphPanel.tsx",
+      "src/components/DashboardNav.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/dashboard/site-audit/page.tsx",
+    "path": "/dashboard/site-audit",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-22",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/app/dashboard/extension/page.tsx",
+      "src/app/dashboard/site-audit/repair-order/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/site-audit/repair-order/page.tsx",
+    "path": "/dashboard/site-audit/repair-order",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [
+      "getUser"
+    ],
+    "touchesDb": true,
+    "tables": [
+      "connected_sites",
+      "seo_issue"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-01",
+    "inboundRefs": 2,
+    "inboundSample": [
+      "src/app/dashboard/site-audit/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/sitemap/page.tsx",
+    "path": "/dashboard/sitemap",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-01",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/IndexDiagnosisPanel.tsx",
+      "src/components/ManualFixPanel.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/topical-map/page.tsx",
+    "path": "/dashboard/topical-map",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [
+      "internal_link_registry"
+    ],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-17",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/RANKODiagnosisPanel.tsx",
+      "src/app/dashboard/keywords/page.tsx",
+      "src/lib/legacy-dashboard-routes.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/dashboard/write/page.tsx",
+    "path": "/dashboard/write",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-08-27",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/ContentROIDashboard.tsx",
+      "src/app/dashboard/keywords/page.tsx",
+      "src/app/dashboard/nlp/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": true
+  },
+  {
+    "file": "src/app/forgot-password/page.tsx",
+    "path": "/forgot-password",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [
+      "turnstile"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 5,
+    "inboundSample": [
+      "src/app/reset-password/page.tsx",
+      "src/app/login/page.tsx",
+      "src/lib/auth/password-recovery.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/login/page.tsx",
+    "path": "/login",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [
+      "turnstile"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 19,
+    "inboundSample": [
+      "src/components/MarketingNav.tsx",
+      "src/components/DashboardNav.tsx",
+      "src/app/admin/fix-agent-e2e/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/pricing/page.tsx",
+    "path": "/pricing",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-23",
+    "inboundRefs": 5,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/components/MarketingNav.tsx",
+      "src/app/api/site-audit/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/privacy/page.tsx",
+    "path": "/privacy",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-06",
+    "inboundRefs": 9,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/app/bot/page.tsx",
+      "src/app/terms/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/receipt/[token]/page.tsx",
+    "path": "/receipt/[token]",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-15",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/lib/fix-strategies/findings-ui/fix-receipt.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/report/[token]/page.tsx",
+    "path": "/report/[token]",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "passes-through (no middleware gate)",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-09-29",
+    "inboundRefs": 1,
+    "inboundSample": [
+      "src/app/api/fix-strategies/reports/token/route.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/reset-password/page.tsx",
+    "path": "/reset-password",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-19",
+    "inboundRefs": 5,
+    "inboundSample": [
+      "src/lib/auth/auth-callback-middleware.ts",
+      "src/lib/auth/auth-hash.ts",
+      "src/lib/auth/password-recovery.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/signup/page.tsx",
+    "path": "/signup",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [
+      "turnstile"
+    ],
+    "touchesDb": true,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-11-04",
+    "inboundRefs": 7,
+    "inboundSample": [
+      "src/components/PricingGrid.tsx",
+      "src/components/MarketingNav.tsx",
+      "src/app/(home)/page.tsx"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/terms/page.tsx",
+    "path": "/terms",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-listed",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-06",
+    "inboundRefs": 3,
+    "inboundSample": [
+      "src/components/CompanyFooter.tsx",
+      "src/app/privacy/page.tsx",
+      "src/lib/public-site.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  },
+  {
+    "file": "src/app/tools/index-diagnosis/page.tsx",
+    "path": "/tools/index-diagnosis",
+    "type": "page",
+    "methods": [
+      "GET"
+    ],
+    "maxDuration": null,
+    "middleware": "public-prefix",
+    "handlerAuth": [],
+    "touchesDb": false,
+    "tables": [],
+    "gone410Stub": false,
+    "lastCommit": "2026-10-15",
+    "inboundRefs": 4,
+    "inboundSample": [
+      "src/components/MarketingNav.tsx",
+      "src/app/(home)/page.tsx",
+      "src/lib/site-metadata.ts"
+    ],
+    "vercelCron": false,
+    "legacyRedirect": false
+  }
+]

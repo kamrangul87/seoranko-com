@@ -1,0 +1,39 @@
+# Signal analysis of minsofurniture.co.uk homepage (UA SEORANKO-Detector/1.0, status 200, 448349 bytes) — 2026-12-15T07:40:14Z
+/wp-content/           141
+/wp-includes/          21
+/wp-json/              7
+wp-json                7
+name="generator"       0
+Rank Math              2
+rank-math              23
+woocommerce            521
+sg-optimizer           0
+siteground             0
+sgo-                   0
+cdn.shopify.com        0
+Shopify.theme          0
+website-files.com      0
+__NEXT_DATA__          0
+/_next/                0
+webflow.com            0
+squarespace.com        0
+wix.com                0
+sg-captcha             0
+captcha                0
+/ghost/                0
+## generator meta tags:
+## Rank Math marker:
+<!-- Search Engine Optimisation by Rank Math - https://rankmath.com/ -->
+<!-- /Rank Math WordPress SEO plugin -->
+## headers (Link / server / x-*):
+server: nginx
+x-cache-enabled: True
+x-content-type-options: nosniff
+x-xss-protection: 1; mode=block
+link: <https://minsofurniture.co.uk/wp-json/>; rel="https://api.w.org/"
+link: <https://minsofurniture.co.uk/wp-json/wp/v2/pages/1361>; rel="alternate"; title="JSON"; type="application/json"
+link: <https://minsofurniture.co.uk/>; rel=shortlink
+x-httpd-modphp: 1
+x-proxy-cache: HIT
+## wp-json (detector UA) first bytes:
+{"name":"Minso Furniture","description":"Ottoman Beds, Sofas &amp; Wardrobes Delivered Across England","url":"https:\/\/minsofurniture.co.uk","home":"https:\/\/minsofurniture.co.uk","gmt_offset":"0","timezone_string":"","page_for_posts":0,"page_on_front":1361,"show_on_front":"page","namespaces":["oe

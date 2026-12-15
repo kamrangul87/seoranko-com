@@ -1,0 +1,49 @@
+# E-16 CMS/platform detection implementations (code lines, SHA 794751d)
+## 1 src/lib/site-adapters/detect-cms.ts (detectCMS) — callers in app: NONE except via retired /api/ranko/detect-cms? -> grep:
+src/lib/site-adapters/index.ts:11:export { detectCMS } from './detect-cms'
+src/lib/site-adapters/detect-cms.ts:9:export async function detectCMS(domain: string): Promise<DetectedCMS> {
+14:  if (!isSafePublicUrl(url)) return 'unknown'
+18:      signal: AbortSignal.timeout(15000),
+19:      headers: { 'User-Agent': 'SEORANKO-Detector/1.0' },
+33:      return 'shopify'
+41:      return 'webflow'
+50:      return 'wordpress'
+53:    return 'unknown'
+54:  } catch {
+55:    return 'unknown'
+## 2 src/app/api/detect-platform/route.ts (used by /dashboard/install)
+91:    return NextResponse.json({ error: 'domain is required' }, { status: 400 });
+98:      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SEORANKO-Detect/1.0)' },
+99:      signal: AbortSignal.timeout(8000),
+114:  } catch {
+116:      platform: 'html',
+## 3 src/lib/site-type-detector.ts (detectSiteType, HTML-only, used by page-audit-engine)
+17:  /\b(shopify|woocommerce|mage\/cookies|magento|bigcommerce|shopify-section|wc-add-to-cart|data-product-id)\b/i
+32:export function detectSiteType(html: string, url: string): SiteTypeDetection {
+## 4 src/components/ConnectSiteModal.tsx (UI) -> POST /api/ranko/detect-cms (410 stub)
+158:    fetch('/api/ranko/detect-cms', {
+166:        const d = (data.platform || 'unknown') as DetectedPlatform
+253:          No WordPress/Shopify/Webflow fingerprint found. For Vercel/Next/Vite sites, choose <strong>GitHub</strong> so Fix Agent can commit real fixes.
+## 410 stub
+/**
+ * Retired product surface — always 410 Gone (no processing).
+ */
+import { goneLegacy } from '@/lib/api-gone'
+
+export const dynamic = 'force-dynamic'
+
+function gone() {
+  return goneLegacy('RANKO')
+}
+
+export async function GET() {
+  return gone()
+}
+## history
+075bd9e 2026-10-19 Merge pull request #239 from kamrangul87/cursor/topic38-mark-ok-922c
+## history (full clone)
+0870edf 2026-10-13 security: next 14.2.35, 410 legacy APIs, lock cron and spend routes (#208)
+fdfd605 2026-07-29 feat: universal multi-platform site connector — CMS auto-detection, adapter pattern supporting WordPress, Shopify, Webflow, and a Universal Tag fallback (GTM-style script injection) that works on literally any site including Wix, Squarespace, Framer, and custom builds. RANKO's fix logic now talks to one common interface regardless of platform.
+ConnectSiteModal:
+2a11e8c 2026-09-28 feat(github): build the App install path for real, not documented around (#156)
+f8221e2 2026-09-09 feat(beta): reliability gate — inventory, honest verify, coherent UX

@@ -1,0 +1,49 @@
+# HEAD https://autodun.com
+# UA: SEORANKO-Audit/1.0 (read-only; owner audit)
+# status: 200
+# time: 2026-12-15T07:35:12Z
+## headers
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 666238
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-security-policy-report-only: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://unpkg.com https://cdnjs.cloudflare.com https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://formspree.io https://*.supabase.co wss://*.supabase.co https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org https://api.postcodes.io https://history.mot.api.gov.uk https://va.vercel-scripts.com; frame-src 'self' https://ev.autodun.com https://mot.autodun.com https://ai.autodun.com; form-action 'self' https://formspree.io
+content-type: text/html; charset=utf-8
+date: Tue, 15 Dec 2026 07:35:12 GMT
+etag: "da56584cb626d26652660eefa59a2b9f"
+last-modified: Mon, 07 Dec 2026 14:31:14 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-vercel-cache: HIT
+x-vercel-id: cle1::cnl4n-1797320112872-ee787397d044
+content-length: 3491
+
+## body (first 2048 bytes)
+HTTP/1.1 200 Connection Established
+
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-origin: *
+age: 666238
+cache-control: public, max-age=0, must-revalidate
+content-disposition: inline
+content-security-policy-report-only: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://unpkg.com https://cdnjs.cloudflare.com https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://formspree.io https://*.supabase.co wss://*.supabase.co https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org https://api.postcodes.io https://history.mot.api.gov.uk https://va.vercel-scripts.com; frame-src 'self' https://ev.autodun.com https://mot.autodun.com https://ai.autodun.com; form-action 'self' https://formspree.io
+content-type: text/html; charset=utf-8
+date: Tue, 15 Dec 2026 07:35:12 GMT
+etag: "da56584cb626d26652660eefa59a2b9f"
+last-modified: Mon, 07 Dec 2026 14:31:14 GMT
+server: Vercel
+strict-transport-security: max-age=63072000
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+x-vercel-cache: HIT
+x-vercel-id: cle1::cnl4n-1797320112872-ee787397d044
+content-length: 3491
+
+

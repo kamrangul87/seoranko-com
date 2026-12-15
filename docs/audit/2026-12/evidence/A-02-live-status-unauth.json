@@ -1,0 +1,1727 @@
+[
+ {
+  "path": "/",
+  "probed": "/",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 620,
+  "err": ""
+ },
+ {
+  "path": "/blog/[brand]/[slug]",
+  "probed": "/blog/audit-probe/audit-probe",
+  "type": "page",
+  "status": 404,
+  "location": "",
+  "ms": 647,
+  "err": ""
+ },
+ {
+  "path": "/blog/[brand]/llms.txt",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/about",
+  "probed": "/about",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 158,
+  "err": ""
+ },
+ {
+  "path": "/admin/fix-agent-e2e",
+  "probed": "/admin/fix-agent-e2e",
+  "type": "page",
+  "status": 307,
+  "location": "/login?next=%2Fadmin%2Ffix-agent-e2e",
+  "ms": 260,
+  "err": ""
+ },
+ {
+  "path": "/admin/fix-failures",
+  "probed": "/admin/fix-failures",
+  "type": "page",
+  "status": 307,
+  "location": "/login?next=%2Fadmin%2Ffix-failures",
+  "ms": 149,
+  "err": ""
+ },
+ {
+  "path": "/admin/github-app-setup",
+  "probed": "/admin/github-app-setup",
+  "type": "page",
+  "status": 307,
+  "location": "/login?next=%2Fadmin%2Fgithub-app-setup",
+  "ms": 154,
+  "err": ""
+ },
+ {
+  "path": "/api/admin/fix-agent-e2e",
+  "probed": "/api/admin/fix-agent-e2e",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 128,
+  "err": ""
+ },
+ {
+  "path": "/api/admin/fix-failures",
+  "probed": "/api/admin/fix-failures",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 114,
+  "err": ""
+ },
+ {
+  "path": "/api/admin/fixture-seed-push",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/admin/github-app-health",
+  "probed": "/api/admin/github-app-health",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 112,
+  "err": ""
+ },
+ {
+  "path": "/api/article-competitor",
+  "probed": "/api/article-competitor",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 130,
+  "err": ""
+ },
+ {
+  "path": "/api/article-download",
+  "probed": "/api/article-download",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/article-fix-all",
+  "probed": "/api/article-fix-all",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/article-improve-score",
+  "probed": "/api/article-improve-score",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 99,
+  "err": ""
+ },
+ {
+  "path": "/api/article-improve",
+  "probed": "/api/article-improve",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/api/article-quality-recheck",
+  "probed": "/api/article-quality-recheck",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 102,
+  "err": ""
+ },
+ {
+  "path": "/api/article-v2",
+  "probed": "/api/article-v2",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 107,
+  "err": ""
+ },
+ {
+  "path": "/api/article",
+  "probed": "/api/article",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 134,
+  "err": ""
+ },
+ {
+  "path": "/api/articles/manage",
+  "probed": "/api/articles/manage",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 107,
+  "err": ""
+ },
+ {
+  "path": "/api/audit/[auditId]/links/export",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/audit/[auditId]/links/findings",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/audit/[auditId]/links",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/audit/[auditId]/links/run",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/audit/health",
+  "probed": "/api/audit/health",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 103,
+  "err": ""
+ },
+ {
+  "path": "/api/audit/saved",
+  "probed": "/api/audit/saved",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 115,
+  "err": ""
+ },
+ {
+  "path": "/api/auth/signout",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/auth/signup",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/beta/onboarding-status",
+  "probed": "/api/beta/onboarding-status",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 118,
+  "err": ""
+ },
+ {
+  "path": "/api/billing/checkout",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/billing/portal",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/billing/subscription",
+  "probed": "/api/billing/subscription",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 156,
+  "err": ""
+ },
+ {
+  "path": "/api/cannibalization",
+  "probed": "/api/cannibalization",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 106,
+  "err": ""
+ },
+ {
+  "path": "/api/check-citation",
+  "probed": "/api/check-citation",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 91,
+  "err": ""
+ },
+ {
+  "path": "/api/cluster",
+  "probed": "/api/cluster",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/compliance/assemble-privacy",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/connected-sites/jurisdiction",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/copilot/ai-visibility/prompts",
+  "probed": "/api/copilot/ai-visibility/prompts",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 97,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/ai-visibility/run",
+  "probed": "/api/copilot/ai-visibility/run",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 98,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/audit/cwv",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/copilot/audit",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/copilot/brief",
+  "probed": "/api/copilot/brief",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 138,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/csp",
+  "probed": "/api/copilot/csp",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 142,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/fix-agent/health",
+  "probed": "/api/copilot/fix-agent/health",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 132,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/fix-agent/revert",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/copilot/fix-agent",
+  "probed": "/api/copilot/fix-agent",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 255,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/site-connection",
+  "probed": "/api/copilot/site-connection",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 132,
+  "err": ""
+ },
+ {
+  "path": "/api/copilot/sitemap",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/cron/fix-agent-e2e",
+  "probed": "/api/cron/fix-agent-e2e",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/fix-failure-digest",
+  "probed": "/api/cron/fix-failure-digest",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/fix-site",
+  "probed": "/api/cron/fix-site",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 88,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/gsc-sync",
+  "probed": "/api/cron/gsc-sync",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 100,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/repair-articles",
+  "probed": "/api/cron/repair-articles",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 124,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/scheduled-recrawl",
+  "probed": "/api/cron/scheduled-recrawl",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 261,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/verify-link-registry",
+  "probed": "/api/cron/verify-link-registry",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/verify-liveness",
+  "probed": "/api/cron/verify-liveness",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/verify-publications",
+  "probed": "/api/cron/verify-publications",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 134,
+  "err": ""
+ },
+ {
+  "path": "/api/cron/weekly-jobs",
+  "probed": "/api/cron/weekly-jobs",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/api/debug/sentry-test",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/detect-platform",
+  "probed": "/api/detect-platform",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/discovery/find",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/experiments/analyze",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/experiments/create",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/experiments/status",
+  "probed": "/api/experiments/status",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/export-article",
+  "probed": "/api/export-article",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/fetch-article-content",
+  "probed": "/api/fetch-article-content",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 89,
+  "err": ""
+ },
+ {
+  "path": "/api/fix-strategies/findings/[id]/fix",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/fix-strategies/findings/[id]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/fix-strategies/findings/crawl",
+  "probed": "/api/fix-strategies/findings/crawl",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 86,
+  "err": ""
+ },
+ {
+  "path": "/api/fix-strategies/findings/list",
+  "probed": "/api/fix-strategies/findings/list",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 102,
+  "err": ""
+ },
+ {
+  "path": "/api/fix-strategies/findings",
+  "probed": "/api/fix-strategies/findings",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 101,
+  "err": ""
+ },
+ {
+  "path": "/api/fix-strategies/receipts/[id]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/fix-strategies/receipts",
+  "probed": "/api/fix-strategies/receipts",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 96,
+  "err": ""
+ },
+ {
+  "path": "/api/fix-strategies/reports/token",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/fix-strategies/runs/[id]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/fix-strategies/runs/[id]/tick",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/fix-strategies/runs",
+  "probed": "/api/fix-strategies/runs",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 102,
+  "err": ""
+ },
+ {
+  "path": "/api/fixes",
+  "probed": "/api/fixes",
+  "type": "API",
+  "status": 200,
+  "location": "",
+  "ms": 97,
+  "err": ""
+ },
+ {
+  "path": "/api/geo-audit",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/github/app/callback",
+  "probed": "/api/github/app/callback",
+  "type": "API",
+  "status": 307,
+  "location": "/dashboard/settings?github_app=missing_code",
+  "ms": 107,
+  "err": ""
+ },
+ {
+  "path": "/api/github/app/manifest/callback",
+  "probed": "/api/github/app/manifest/callback",
+  "type": "API",
+  "status": 307,
+  "location": "/login?next=https%3A%2F%2Fwww.seoranko.com%2Fadmin%2Fgithub-app-setup",
+  "ms": 101,
+  "err": ""
+ },
+ {
+  "path": "/api/github/app/manifest/start",
+  "probed": "/api/github/app/manifest/start",
+  "type": "API",
+  "status": 307,
+  "location": "/login?next=https%3A%2F%2Fwww.seoranko.com%2Fadmin%2Fgithub-app-setup",
+  "ms": 98,
+  "err": ""
+ },
+ {
+  "path": "/api/github/app/manual-register",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/github/app/setup",
+  "probed": "/api/github/app/setup",
+  "type": "API",
+  "status": 307,
+  "location": "/dashboard/settings?github_app=bad_setup",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/github/app/status",
+  "probed": "/api/github/app/status",
+  "type": "API",
+  "status": 200,
+  "location": "",
+  "ms": 403,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/before-after",
+  "probed": "/api/gsc/before-after",
+  "type": "API",
+  "status": 400,
+  "location": "",
+  "ms": 95,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/callback",
+  "probed": "/api/gsc/callback",
+  "type": "API",
+  "status": 307,
+  "location": "https://seoranko.com/dashboard/experiments?gsc_error=Missing%20OAuth%20code%20or%20state",
+  "ms": 113,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/connect",
+  "probed": "/api/gsc/connect",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 126,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/content-gaps/suggest",
+  "type": "API",
+  "status": null,
+  "skipped": "unsafe side effect on GET"
+ },
+ {
+  "path": "/api/gsc/googles-view",
+  "probed": "/api/gsc/googles-view",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 103,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/inspections",
+  "probed": "/api/gsc/inspections",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/internal-links/apply",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/gsc/internal-links/suggest",
+  "probed": "/api/gsc/internal-links/suggest",
+  "type": "API",
+  "status": 400,
+  "location": "",
+  "ms": 112,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/opportunities",
+  "probed": "/api/gsc/opportunities",
+  "type": "API",
+  "status": 400,
+  "location": "",
+  "ms": 106,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/properties",
+  "probed": "/api/gsc/properties",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 118,
+  "err": ""
+ },
+ {
+  "path": "/api/gsc/register",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/gsc/title-meta/apply",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/gsc/title-meta/suggest",
+  "type": "API",
+  "status": null,
+  "skipped": "unsafe side effect on GET"
+ },
+ {
+  "path": "/api/humanize",
+  "probed": "/api/humanize",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 98,
+  "err": ""
+ },
+ {
+  "path": "/api/images/cleanup",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/images",
+  "probed": "/api/images",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/improve-article-stream",
+  "probed": "/api/improve-article-stream",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 101,
+  "err": ""
+ },
+ {
+  "path": "/api/improve-article",
+  "probed": "/api/improve-article",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 102,
+  "err": ""
+ },
+ {
+  "path": "/api/install/github-pr",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/internal-link-map/approvals",
+  "probed": "/api/internal-link-map/approvals",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 91,
+  "err": ""
+ },
+ {
+  "path": "/api/internal-link-map/health",
+  "probed": "/api/internal-link-map/health",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 154,
+  "err": ""
+ },
+ {
+  "path": "/api/internal-link-map/plan",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/internal-link-map",
+  "probed": "/api/internal-link-map",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/internal-link-map/suggest-fix",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/internal/heartbeat",
+  "probed": "/api/internal/heartbeat",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 82,
+  "err": ""
+ },
+ {
+  "path": "/api/keywords/build-page",
+  "probed": "/api/keywords/build-page",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 106,
+  "err": ""
+ },
+ {
+  "path": "/api/keywords/expand",
+  "probed": "/api/keywords/expand",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 114,
+  "err": ""
+ },
+ {
+  "path": "/api/keywords",
+  "probed": "/api/keywords",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 116,
+  "err": ""
+ },
+ {
+  "path": "/api/link-registry/verify",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/nlp/analyse",
+  "probed": "/api/nlp/analyse",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 134,
+  "err": ""
+ },
+ {
+  "path": "/api/pipeline/audit",
+  "probed": "/api/pipeline/audit",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 258,
+  "err": ""
+ },
+ {
+  "path": "/api/pipeline/classify",
+  "probed": "/api/pipeline/classify",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 106,
+  "err": ""
+ },
+ {
+  "path": "/api/pipeline/search",
+  "probed": "/api/pipeline/search",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/pipeline/verify",
+  "probed": "/api/pipeline/verify",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/pipeline/write",
+  "probed": "/api/pipeline/write",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 120,
+  "err": ""
+ },
+ {
+  "path": "/api/public/fix-report/[token]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/public/index-diagnosis",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/public/index-diagnosis/unlock",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/public/receipt/[token]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/publish/approve",
+  "probed": "/api/publish/approve",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/api/publish",
+  "probed": "/api/publish",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/publish/verify",
+  "probed": "/api/publish/verify",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 116,
+  "err": ""
+ },
+ {
+  "path": "/api/quality-gate/recurring-check",
+  "probed": "/api/quality-gate/recurring-check",
+  "type": "API",
+  "status": 200,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/check",
+  "probed": "/api/rank/check",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 105,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/checks-report",
+  "probed": "/api/rank/checks-report",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 95,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/diagnose",
+  "probed": "/api/rank/diagnose",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 116,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/ground-truth",
+  "probed": "/api/rank/ground-truth",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 100,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/track",
+  "probed": "/api/rank/track",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 105,
+  "err": ""
+ },
+ {
+  "path": "/api/rank/velocity",
+  "probed": "/api/rank/velocity",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 91,
+  "err": ""
+ },
+ {
+  "path": "/api/ranking-agent/autofix",
+  "probed": "/api/ranking-agent/autofix",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 112,
+  "err": ""
+ },
+ {
+  "path": "/api/ranking-agent/check",
+  "probed": "/api/ranking-agent/check",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/api/ranking-agent/debug",
+  "probed": "/api/ranking-agent/debug",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 90,
+  "err": ""
+ },
+ {
+  "path": "/api/ranking-agent/track",
+  "probed": "/api/ranking-agent/track",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 90,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/apply-site-fix",
+  "probed": "/api/ranko/apply-site-fix",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 110,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/connect-site",
+  "probed": "/api/ranko/connect-site",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 99,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/connect-wordpress",
+  "probed": "/api/ranko/connect-wordpress",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 134,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/detect-cms",
+  "probed": "/api/ranko/detect-cms",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 93,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/diagnose",
+  "probed": "/api/ranko/diagnose",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 256,
+  "err": ""
+ },
+ {
+  "path": "/api/ranko/winnability",
+  "probed": "/api/ranko/winnability",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 122,
+  "err": ""
+ },
+ {
+  "path": "/api/regenerate-images",
+  "probed": "/api/regenerate-images",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 107,
+  "err": ""
+ },
+ {
+  "path": "/api/reports/weekly",
+  "probed": "/api/reports/weekly",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 113,
+  "err": ""
+ },
+ {
+  "path": "/api/robots-check",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/serp-intent",
+  "probed": "/api/serp-intent",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 109,
+  "err": ""
+ },
+ {
+  "path": "/api/site-audit/apply-fix",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/site-audit/citations",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/site-audit/drift",
+  "probed": "/api/site-audit/drift",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 104,
+  "err": ""
+ },
+ {
+  "path": "/api/site-audit/fix",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/site-audit/generate-sitemap",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/site-audit",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/sites",
+  "probed": "/api/sites",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 96,
+  "err": ""
+ },
+ {
+  "path": "/api/topical-map",
+  "probed": "/api/topical-map",
+  "type": "API",
+  "status": 410,
+  "location": "",
+  "ms": 106,
+  "err": ""
+ },
+ {
+  "path": "/api/universal-tag/[siteToken]",
+  "type": "API",
+  "status": null,
+  "skipped": "dynamic segment"
+ },
+ {
+  "path": "/api/universal-tag/fixes",
+  "probed": "/api/universal-tag/fixes",
+  "type": "API",
+  "status": 200,
+  "location": "",
+  "ms": 96,
+  "err": ""
+ },
+ {
+  "path": "/api/utils/extract-keyword",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/verify-install",
+  "probed": "/api/verify-install",
+  "type": "API",
+  "status": 401,
+  "location": "",
+  "ms": 94,
+  "err": ""
+ },
+ {
+  "path": "/api/webhooks/github",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/api/webhooks/stripe",
+  "type": "API",
+  "status": null,
+  "skipped": "no GET handler"
+ },
+ {
+  "path": "/auth/callback",
+  "probed": "/auth/callback",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 114,
+  "err": ""
+ },
+ {
+  "path": "/bot",
+  "probed": "/bot",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 122,
+  "err": ""
+ },
+ {
+  "path": "/case-studies/autodun",
+  "probed": "/case-studies/autodun",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 119,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/ai-visibility",
+  "probed": "/dashboard/ai-visibility",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 34,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/audit",
+  "probed": "/dashboard/audit",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 54,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/billing",
+  "probed": "/dashboard/billing",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 110,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/briefs",
+  "probed": "/dashboard/briefs",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 31,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/content-roi",
+  "probed": "/dashboard/content-roi",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 40,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/content",
+  "probed": "/dashboard/content",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 35,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/discovery",
+  "probed": "/dashboard/discovery",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 37,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/experiments",
+  "probed": "/dashboard/experiments",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 58,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/extension",
+  "probed": "/dashboard/extension",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 33,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/findings/[id]/fix",
+  "probed": "/dashboard/findings/audit-probe/fix",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 66,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/findings/[id]",
+  "probed": "/dashboard/findings/audit-probe",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 48,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/findings",
+  "probed": "/dashboard/findings",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 54,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/images",
+  "probed": "/dashboard/images",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 35,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/improve",
+  "probed": "/dashboard/improve",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 35,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/install",
+  "probed": "/dashboard/install",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 56,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/intelligence",
+  "probed": "/dashboard/intelligence",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 32,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/keywords",
+  "probed": "/dashboard/keywords",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 32,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/links",
+  "probed": "/dashboard/links",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 59,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/nlp",
+  "probed": "/dashboard/nlp",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 39,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/optimise",
+  "probed": "/dashboard/optimise",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 34,
+  "err": ""
+ },
+ {
+  "path": "/dashboard",
+  "probed": "/dashboard",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 50,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/performance",
+  "probed": "/dashboard/performance",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 31,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/ranking-agent",
+  "probed": "/dashboard/ranking-agent",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 31,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/rankings",
+  "probed": "/dashboard/rankings",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 39,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/receipts/[id]",
+  "probed": "/dashboard/receipts/audit-probe",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 64,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/receipts",
+  "probed": "/dashboard/receipts",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 53,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/reports",
+  "probed": "/dashboard/reports",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 52,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/research",
+  "probed": "/dashboard/research",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 37,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/settings",
+  "probed": "/dashboard/settings",
+  "type": "page",
+  "status": 307,
+  "location": "/login",
+  "ms": 65,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/site-audit",
+  "probed": "/dashboard/site-audit",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 33,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/site-audit/repair-order",
+  "probed": "/dashboard/site-audit/repair-order",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 40,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/sitemap",
+  "probed": "/dashboard/sitemap",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 33,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/topical-map",
+  "probed": "/dashboard/topical-map",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 32,
+  "err": ""
+ },
+ {
+  "path": "/dashboard/write",
+  "probed": "/dashboard/write",
+  "type": "page",
+  "status": 307,
+  "location": "/dashboard",
+  "ms": 35,
+  "err": ""
+ },
+ {
+  "path": "/forgot-password",
+  "probed": "/forgot-password",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 148,
+  "err": ""
+ },
+ {
+  "path": "/login",
+  "probed": "/login",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 65,
+  "err": ""
+ },
+ {
+  "path": "/pricing",
+  "probed": "/pricing",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 118,
+  "err": ""
+ },
+ {
+  "path": "/privacy",
+  "probed": "/privacy",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 172,
+  "err": ""
+ },
+ {
+  "path": "/receipt/[token]",
+  "probed": "/receipt/audit-probe",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 136,
+  "err": ""
+ },
+ {
+  "path": "/report/[token]",
+  "probed": "/report/audit-probe",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 121,
+  "err": ""
+ },
+ {
+  "path": "/reset-password",
+  "probed": "/reset-password",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 118,
+  "err": ""
+ },
+ {
+  "path": "/signup",
+  "probed": "/signup",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 168,
+  "err": ""
+ },
+ {
+  "path": "/terms",
+  "probed": "/terms",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 111,
+  "err": ""
+ },
+ {
+  "path": "/tools/index-diagnosis",
+  "probed": "/tools/index-diagnosis",
+  "type": "page",
+  "status": 200,
+  "location": "",
+  "ms": 124,
+  "err": ""
+ }
+]

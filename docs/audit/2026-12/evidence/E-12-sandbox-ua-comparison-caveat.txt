@@ -1,0 +1,12 @@
+# Sandbox UA comparison — caveat (per owner instruction, 2026-12-15)
+Requests from THIS SANDBOX to minsofurniture.co.uk:
+  bot UAs (SEORANKO-Detector/1.0, SEORANKOBot/1.0)          -> 200   (E-01, E-03, E-06)
+  browser-like UAs (Chrome; "Mozilla/5.0 (compatible; SEORANKO-Detect/1.0)") -> curl 000
+     curl 92 "HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR" (E-02b)
+     curl 52 "Empty reply from server" over HTTP/1.1               (E-02c)
+Control: same Chrome UA, same egress proxy, autodun.com -> 200 (E-11).
+=> The egress proxy does not block Chrome UAs generally; the drop is specific to minsofurniture.co.uk's response
+   to this sandbox's egress IP. This sandbox is NOT the network the detector runs on (Vercel).
+LABEL: sandbox-only observation — NOT evidence about how minsofurniture.co.uk responds to Vercel egress.
+The root cause of "No WordPress/Shopify/Webflow fingerprint found" is established from code + live seoranko.com (see report §8),
+not from these sandbox comparisons.
