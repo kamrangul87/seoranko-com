@@ -39,7 +39,6 @@ const nextConfig = {
       '/dashboard/content',
       '/dashboard/content-roi',
       '/dashboard/improve',
-      '/dashboard/topical-map',
       '/dashboard/nlp',
       '/dashboard/optimise',
       '/dashboard/research',

@@ -12,7 +12,6 @@ export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/content',
   '/dashboard/content-roi',
   '/dashboard/improve',
-  '/dashboard/topical-map',
   '/dashboard/nlp',
   '/dashboard/optimise',
   '/dashboard/research',

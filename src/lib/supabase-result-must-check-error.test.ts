@@ -18,7 +18,6 @@ const SCAN_DIRS = [
   'src/lib/rank-monitor-pass.ts',
   'src/lib/publisher-verification-runner.ts',
   'src/lib/publish-verification.ts',
-  'src/app/api/topical-map/route.ts',
   'src/app/api/geo-audit/route.ts',
   'src/app/api/publish/verify/route.ts',
 ]

@@ -28,7 +28,6 @@ export const MODEL_FOR = {
   keywordCluster: MODELS.HAIKU,
   mergeArtifactRepair: MODELS.HAIKU,
   cannibalizationJudge: MODELS.HAIKU,
-  topicalMapCluster: MODELS.HAIKU,
   timeAnchoredClaimRepair: MODELS.HAIKU,
   /** Phrases link-graph verdict from already-computed findings only (never invents findings). */
   linkGraphVerdict: MODELS.HAIKU,
