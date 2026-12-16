@@ -3,14 +3,11 @@ import { useState, useEffect } from 'react'
 import { DashboardNav } from '@/components/DashboardNav'
 import { BetaOnboardingChecklist } from '@/components/BetaOnboardingChecklist'
 import { OrganisationSchemaSettings } from '@/components/OrganisationSchemaSettings'
-import { InternalLinksPanel } from '@/components/InternalLinksPanel'
-import { LinkRegistryManager } from '@/components/LinkRegistryManager'
 import { BrandLogoManager } from '@/components/BrandLogoManager'
 import { SitesManager } from '@/components/SitesManager'
 import { ChangePasswordPanel } from '@/components/ChangePasswordPanel'
 import { createClient } from '@/lib/supabase/client'
 import type { User } from '@supabase/supabase-js'
-import type { InternalLink } from '@/lib/article-master'
 
 interface OrgSettings {
   org_name: string
@@ -25,7 +22,6 @@ interface OrgSettings {
 
 export default function SettingsPage() {
   const [orgInitial, setOrgInitial] = useState<Partial<OrgSettings>>({})
-  const [internalLinks, setInternalLinks] = useState<InternalLink[]>([])
   const [loading, setLoading] = useState(true)
   const [userId, setUserId] = useState<string | null>(null)
 
@@ -46,11 +42,6 @@ export default function SettingsPage() {
           org_address_country: data.org_address_country || '',
           org_founding_year: data.org_founding_year ? String(data.org_founding_year) : '',
         })
-        if (data.internal_links) {
-          try {
-            setInternalLinks(JSON.parse(data.internal_links))
-          } catch { /* ignore parse errors */ }
-        }
       }
       setLoading(false)
     })
@@ -68,15 +59,6 @@ export default function SettingsPage() {
       org_github: data.org_github,
       org_address_country: data.org_address_country,
       org_founding_year: data.org_founding_year ? parseInt(data.org_founding_year) : null,
-    }).eq('id', userId)
-  }
-
-  async function handleLinksChange(links: InternalLink[]) {
-    setInternalLinks(links)
-    if (!userId) return
-    const supabase = createClient()
-    await supabase.from('user_profiles').update({
-      internal_links: JSON.stringify(links),
     }).eq('id', userId)
   }
 
@@ -117,12 +99,6 @@ export default function SettingsPage() {
               </div>
               <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
                 <OrganisationSchemaSettings initial={orgInitial} onSave={handleSaveOrg} />
-              </div>
-              <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <InternalLinksPanel links={internalLinks} onChange={handleLinksChange} />
-              </div>
-              <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <LinkRegistryManager />
               </div>
               <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
                 <BrandLogoManager />

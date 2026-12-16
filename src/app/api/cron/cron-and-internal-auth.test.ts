@@ -39,11 +39,6 @@ const ROUTES: Array<{
     load: async () => import('./scheduled-recrawl/route'),
   },
   {
-    name: 'cron/verify-link-registry',
-    method: 'GET',
-    load: async () => import('./verify-link-registry/route'),
-  },
-  {
     name: 'cron/verify-liveness',
     method: 'GET',
     load: async () => import('./verify-liveness/route'),
