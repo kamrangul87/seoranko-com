@@ -24,9 +24,6 @@ export const HOMEPAGE_COPY = {
   heroCheckPlaceholder: 'yourdomain.com',
   heroCheckButton: 'Check my site',
   heroFootnote: 'No credit card required · Free detect-only audits',
-  proofEyebrow: 'Proof',
-  proofTitle: 'Real fixes, verified on a live site',
-  proofCaseStudyLink: 'Read the case study',
   trustBar: [
     'Fixes commit via pull request',
     'Every fix re-verified on the live site',

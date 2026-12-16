@@ -8,13 +8,10 @@ import { MarketingNav } from '@/components/MarketingNav'
 import { PricingGrid } from '@/components/PricingGrid'
 import { HOMEPAGE_COPY } from '@/lib/homepage-copy'
 import {
-  PROOF_EXAMPLES,
   PROOF_SITE_HOST,
   PROOF_UI_COPY,
-  PROOF_VERIFIED_FIX_COUNT,
   HERO_LOOP_EXAMPLE,
   formatProofDate,
-  proofAppliedByLabel,
 } from '@/lib/proof-examples'
 
 function VerifiedPill() {
@@ -59,17 +56,11 @@ export default function LandingPage() {
         .hp-hero-title { font-size: 42px; line-height: 1.15; font-weight: 800; color: #0F0F0F; letter-spacing: -1.4px; margin-bottom: 18px; text-wrap: balance; max-width: 16ch; }
         .hp-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
         .hp-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
-        .hp-proof-table { display: grid; gap: 0; border: 1px solid #E8E8E4; border-radius: 12px; overflow: hidden; background: #fff; }
-        .hp-proof-head, .hp-proof-row { display: grid; grid-template-columns: 1.2fr 1.4fr 0.9fr; gap: 16px; padding: 16px 20px; }
-        .hp-proof-head { background: #F5F4F1; font-size: 11px; font-weight: 700; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.06em; }
-        .hp-proof-row { border-top: 1px solid #E8E8E4; align-items: start; }
         @media (max-width: 900px) {
           .hp-hero { grid-template-columns: 1fr; padding: 48px 24px 40px; gap: 36px; }
           .hp-hero-title { max-width: none; font-size: 34px; }
           .hp-features { grid-template-columns: 1fr; }
           .hp-steps { grid-template-columns: 1fr 1fr; }
-          .hp-proof-head { display: none; }
-          .hp-proof-row { grid-template-columns: 1fr; gap: 10px; }
         }
         @media (max-width: 560px) {
           .hp-steps { grid-template-columns: 1fr; }
@@ -337,65 +328,6 @@ export default function LandingPage() {
           </div>
         </div>
       </div>
-
-      {/* PROOF */}
-      <section id="proof" style={{ maxWidth: 1040, margin: '0 auto', padding: '80px 48px' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#FF6B2C', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: 12 }}>
-          {c.proofEyebrow}
-        </div>
-        <h2 style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-1px', marginBottom: 12, lineHeight: 1.15 }}>{c.proofTitle}</h2>
-        <p style={{ fontSize: 15, color: '#6B6B6B', marginBottom: 8, maxWidth: 640, lineHeight: 1.6 }}>
-          {PROOF_VERIFIED_FIX_COUNT} production-verified fixes on {PROOF_SITE_HOST}.{' '}
-          <Link href="/case-studies/autodun" style={{ color: '#FF6B2C' }}>
-            {c.proofCaseStudyLink}
-          </Link>
-        </p>
-        <p style={{ fontSize: 15, color: '#6B6B6B', marginBottom: 36, maxWidth: 640, lineHeight: 1.6 }}>{PROOF_UI_COPY.proofNothingMore}</p>
-        <div className="hp-proof-table">
-          <div className="hp-proof-head">
-            <div>{PROOF_UI_COPY.tableProblem}</div>
-            <div>{PROOF_UI_COPY.tableChange}</div>
-            <div>{PROOF_UI_COPY.tableVerified}</div>
-          </div>
-          {PROOF_EXAMPLES.map((ex) => (
-            <div key={ex.prNumber} className="hp-proof-row">
-              <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.45 }}>
-                {ex.problem}
-                <div
-                  style={{
-                    marginTop: 8,
-                    display: 'inline-block',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: '#6B6B6B',
-                    background: '#F4F4F4',
-                    padding: '3px 8px',
-                    letterSpacing: '0.02em',
-                  }}
-                >
-                  {proofAppliedByLabel(ex.appliedBy)}
-                </div>
-              </div>
-              <div style={{ fontSize: 13, color: '#6B6B6B', lineHeight: 1.5 }}>{ex.whatChanged}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-                <VerifiedPill />
-                <span style={{ fontSize: 12, color: '#9B9B9B' }}>{formatProofDate(ex.verifiedLiveOn)}</span>
-                <span style={{ fontSize: 12, color: '#6B6B6B' }}>PR #{ex.prNumber}</span>
-                {ex.verifiedUrl ? (
-                  <a
-                    href={ex.verifiedUrl}
-                    target="_blank"
-                    rel="noopener"
-                    style={{ fontSize: 12, color: '#FF6B2C', textDecoration: 'underline' }}
-                  >
-                    {PROOF_UI_COPY.viewLivePage}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* PRICING */}
       <section id="pricing" style={{ maxWidth: 1040, margin: '0 auto', padding: '80px 48px' }}>
