@@ -2,12 +2,12 @@
  * Persist the selected site in the URL (?<param>=) instead of plain
  * useState, so a reload or back/forward lands on the same site instead of
  * silently falling back to the primary/first one. Used by
- * dashboard/findings and dashboard/rankings, which each pick their own
- * param name/key (site id vs. domain) but share this mechanism.
+ * dashboard/findings, which picks its own param name/key (site id vs.
+ * domain).
  *
  * Deliberately reads/writes window.location directly rather than
- * next/navigation's useSearchParams()/useRouter() — both call sites are
- * fully client-fetched pages with no SSR dependency on the param, and this
+ * next/navigation's useSearchParams()/useRouter() — the call site is a
+ * fully client-fetched page with no SSR dependency on the param, and this
  * avoids requiring a Suspense-boundary restructure for a one-value cache.
  */
 export function readParamFromUrl(param: string): string | null {

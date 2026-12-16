@@ -13,9 +13,7 @@ const ROOT = path.join(__dirname, '..', '..')
 
 const SCAN_DIRS = [
   'src/app/api/cron',
-  'src/lib/freshness-automation.ts',
   'src/lib/drift-tracker.ts',
-  'src/lib/rank-monitor-pass.ts',
   'src/lib/publisher-verification-runner.ts',
   'src/lib/publish-verification.ts',
   'src/app/api/publish/verify/route.ts',

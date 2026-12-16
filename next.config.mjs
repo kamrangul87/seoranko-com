@@ -33,7 +33,6 @@ const nextConfig = {
     const legacyToOverview = [
       '/dashboard/write',
       '/dashboard/keywords',
-      '/dashboard/rankings',
       '/dashboard/sitemap',
       '/dashboard/content',
       '/dashboard/content-roi',
@@ -42,10 +41,6 @@ const nextConfig = {
       '/dashboard/optimise',
       '/dashboard/research',
       '/dashboard/discovery',
-      '/dashboard/intelligence',
-      '/dashboard/performance',
-      '/dashboard/ranking-agent',
-      '/dashboard/site-audit',
       '/dashboard/articles',
       '/dashboard/improve-article',
       '/dashboard/nlp-analyser',

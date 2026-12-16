@@ -22,7 +22,6 @@ export type CustomerWritePurpose =
   | 'findings-auto-merge'
   | 'legacy-direct-push'
   | 'legacy-cms-publish'
-  | 'legacy-browser-publish'
   | 'operator-script'
 
 export type CustomerWritePermit = {
@@ -74,7 +73,6 @@ export function isLegacyCustomerWritesEnabled(): boolean {
 const LEGACY_PURPOSES = new Set<CustomerWritePurpose>([
   'legacy-direct-push',
   'legacy-cms-publish',
-  'legacy-browser-publish',
   'operator-script',
 ])
 
@@ -140,14 +138,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     finalState: 'disabled-behind-flag',
   },
   {
-    id: 'ranko-apply-site-fix',
-    path: 'src/lib/site-autofix.ts#applySiteAutoFix',
-    stack: 'legacy',
-    writes: 'CMS/GitHub direct publish',
-    purpose: 'legacy-cms-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
     id: 'site-audit-fix-github',
     path: 'src/app/api/site-audit/fix/route.ts#pushToGithub',
     stack: 'legacy',
@@ -170,22 +160,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     writes: 'Live CMS publish / GitHub main Contents PUT',
     purpose: 'legacy-cms-publish' as const,
     finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'site-audit-browser-publish',
-    path: 'src/app/dashboard/site-audit/page.tsx#handlePublish',
-    stack: 'legacy',
-    writes: 'Browser → GitHub main / CMS draft-or-publish',
-    purpose: 'legacy-browser-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'ranking-agent-autofix',
-    path: 'src/app/api/ranking-agent/autofix/route.ts',
-    stack: 'legacy',
-    writes: 'None (returns improved HTML only)',
-    purpose: 'legacy-direct-push' as const,
-    finalState: 'no-write',
   },
 ] as const
 

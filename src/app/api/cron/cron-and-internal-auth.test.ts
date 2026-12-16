@@ -49,11 +49,6 @@ const ROUTES: Array<{
     load: async () => import('./verify-publications/route'),
   },
   {
-    name: 'cron/weekly-jobs',
-    method: 'GET',
-    load: async () => import('./weekly-jobs/route'),
-  },
-  {
     name: 'internal/heartbeat',
     method: 'POST',
     load: async () => import('../internal/heartbeat/route'),

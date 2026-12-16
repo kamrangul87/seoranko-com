@@ -6,8 +6,7 @@
 export type SeoIssueSeverity = 'critical' | 'warning' | 'notice'
 
 // Deliberately distinct from severity (which grades the issue itself):
-// impact is "how much this matters" and reuses the vocabulary RANKO's
-// diagnosis system already established (ranko-diagnosis.ts IssueImpact).
+// impact is "how much this matters" (critical / high / medium / low).
 export type SeoIssueImpact = 'critical' | 'high' | 'medium' | 'low'
 
 export type SeoIssueConfidence = 'high' | 'medium' | 'low'

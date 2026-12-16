@@ -50,9 +50,8 @@ describe('NAV_ITEMS (dashboard-focus)', () => {
 
 describe('LEGACY_DASHBOARD_ROUTES', () => {
   it('matches exact and nested legacy paths', () => {
-    expect(isLegacyDashboardPath('/dashboard/write')).toBe(true)
-    expect(isLegacyDashboardPath('/dashboard/keywords/serp-intent')).toBe(true)
-    expect(isLegacyDashboardPath('/dashboard/site-audit/repair-order')).toBe(true)
+    expect(isLegacyDashboardPath('/dashboard/sitemap')).toBe(true)
+    expect(isLegacyDashboardPath('/dashboard/sitemap/preview')).toBe(true)
     expect(isLegacyDashboardPath('/dashboard')).toBe(false)
     expect(isLegacyDashboardPath('/dashboard/audit')).toBe(false)
     expect(isLegacyDashboardPath('/dashboard/findings')).toBe(false)
