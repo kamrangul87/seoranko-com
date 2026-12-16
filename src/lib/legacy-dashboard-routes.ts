@@ -24,7 +24,6 @@ export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/ranking-agent',
   '/dashboard/site-audit',
   '/dashboard/site-audit/repair-order',
-  '/dashboard/extension',
   // Old hub aliases that previously chained into the routes above
   '/dashboard/articles',
   '/dashboard/humanize',

@@ -415,13 +415,12 @@ describe('GitHub writeStaticFile direct-push only', () => {
 })
 
 describe('Settings multi-CMS connect UI', () => {
-  it('ConnectSiteModal exposes every supported platform, not only Universal Tag', () => {
+  it('ConnectSiteModal exposes every supported platform', () => {
     const src = readFileSync(join(__dirname, '../../components/ConnectSiteModal.tsx'), 'utf8')
     expect(src).toMatch(/github/)
     expect(src).toMatch(/wordpress/)
     expect(src).toMatch(/shopify/)
     expect(src).toMatch(/webflow/)
-    expect(src).toMatch(/universal-tag/)
     expect(src).toMatch(/Connection type/)
     expect(src).toMatch(/Change connection|Switch to/)
     // No silent autodun-specific defaults in placeholders
@@ -435,13 +434,14 @@ describe('Settings multi-CMS connect UI', () => {
     expect(src).toMatch(/ConnectSiteModal/)
   })
 
-  it('site-adapters registry still includes all five platforms', () => {
+  it('site-adapters registry includes the four write platforms and no silent fallback', () => {
     const src = readFileSync(join(__dirname, './index.ts'), 'utf8')
     expect(src).toMatch(/wordpressAdapter/)
     expect(src).toMatch(/shopifyAdapter/)
     expect(src).toMatch(/webflowAdapter/)
     expect(src).toMatch(/githubAdapter/)
-    expect(src).toMatch(/createUniversalTagAdapter/)
+    expect(src).not.toMatch(/UniversalTag/)
+    expect(src).toMatch(/Unsupported site platform/)
     expect(src).toMatch(/'github'/)
   })
 })

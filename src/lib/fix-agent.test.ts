@@ -104,13 +104,13 @@ describe('fix-agent-classification', () => {
     expect(sch.autoKind).toBe('schema-product')
   })
 
-  it('demotes security headers for universal-tag but keeps them for WordPress/GitHub', () => {
+  it('demotes security headers without a server connection but keeps them for WordPress/GitHub', () => {
     const headerIssue = issue({
       id: 'audit-security-0',
       title: 'No X-Frame-Options header — clickjacking protection missing',
       category: 'security',
     })
-    const tag = classifyAuditIssue(headerIssue, { connectionType: 'universal-tag' })
+    const tag = classifyAuditIssue(headerIssue, { connectionType: 'none' })
     expect(tag.fixability).toBe('human')
     expect(tag.humanKind).toBe('requires-server')
     expect(tag.fixPathHint).toMatch(/server access/i)
@@ -124,17 +124,17 @@ describe('fix-agent-classification', () => {
     expect(gh.autoKind).toBe('security-headers')
   })
 
-  it('demotes llms.txt for universal-tag (static file) but keeps schema auto', () => {
+  it('demotes llms.txt without a server connection (static file) but keeps schema auto', () => {
     const llms = classifyAuditIssue(
       issue({ id: 'audit-ai-0', title: 'No llms.txt file found', category: 'ai' }),
-      { connectionType: 'universal-tag' },
+      { connectionType: 'none' },
     )
     expect(llms.fixability).toBe('human')
     expect(llms.humanKind).toBe('requires-server')
 
     const schema = classifyAuditIssue(
       issue({ id: 'x', title: 'No Organization schema', category: 'schema' }),
-      { connectionType: 'universal-tag' },
+      { connectionType: 'none' },
     )
     expect(schema.fixability).toBe('auto')
   })

@@ -45,11 +45,6 @@ export const NAV_ITEMS = [
     description: 'Indexing and link detail',
   },
   {
-    href: '/dashboard/install',
-    label: 'Install',
-    description: 'Add the script to your site',
-  },
-  {
     href: '/dashboard/billing',
     label: 'Billing',
     description: 'Plan and invoices',

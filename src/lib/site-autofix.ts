@@ -64,7 +64,7 @@ export async function applySiteAutoFix(
   }
 
   const platform = connRow.cms_type || 'wordpress'
-  const adapter = getAdapter(platform, supabase)
+  const adapter = getAdapter(platform)
 
   const loaded = loadConnectionCredentials(connRow)
   const creds = {

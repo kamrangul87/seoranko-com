@@ -62,7 +62,7 @@ export function SitesManager() {
   const [brand, setBrand] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [connectTarget, setConnectTarget] = useState<{ id: string; domain: string; token?: string | null } | null>(null)
+  const [connectTarget, setConnectTarget] = useState<{ id: string; domain: string } | null>(null)
   const [shareBusy, setShareBusy] = useState<string | null>(null)
   const [copiedShareFor, setCopiedShareFor] = useState<string | null>(null)
   const [jurisdictionBusy, setJurisdictionBusy] = useState<string | null>(null)
@@ -242,15 +242,13 @@ export function SitesManager() {
               </div>
               <div className="flex items-center gap-3 flex-shrink-0">
                 <button
-                  onClick={() => setConnectTarget({ id: site.id, domain: site.domain, token: site.universalTagToken })}
+                  onClick={() => setConnectTarget({ id: site.id, domain: site.domain })}
                   className={`text-xs transition-colors ${connections[site.id]
                     ? 'text-green-600 hover:text-green-700'
                     : 'text-blue-600 hover:text-blue-700'}`}
                 >
                   {connections[site.id]
-                    ? connections[site.id].cms_type === 'universal-tag'
-                      ? '✓ Tag installed · Change connection'
-                      : `✓ ${connections[site.id].cms_type} · Change connection`
+                    ? `✓ ${connections[site.id].cms_type} · Change connection`
                     : 'Connect site'}
                 </button>
                 {!site.isPrimary && (
@@ -385,7 +383,6 @@ export function SitesManager() {
         <ConnectSiteModal
           siteId={connectTarget.id}
           domain={connectTarget.domain}
-          universalTagToken={connectTarget.token}
           currentCmsType={connections[connectTarget.id]?.cms_type || null}
           onClose={() => setConnectTarget(null)}
           onConnected={load}

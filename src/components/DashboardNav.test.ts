@@ -11,7 +11,6 @@ const EXPECTED_HREFS = [
   '/dashboard/experiments',
   '/dashboard/reports',
   '/dashboard/audit',
-  '/dashboard/install',
   '/dashboard/billing',
 ] as const
 
@@ -24,7 +23,6 @@ const EXPECTED_LABELS = [
   'Google status',
   'Reports',
   'Diagnostics',
-  'Install',
   'Billing',
 ] as const
 

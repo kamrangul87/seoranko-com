@@ -126,8 +126,6 @@ describe('customer write gate', () => {
       'webflow-adapter.publishSite': 'src/lib/site-adapters/webflow-adapter.ts',
       'webflow-adapter.writeBody': 'src/lib/site-adapters/webflow-adapter.ts',
       'wordpress-connector.updateContent': 'src/lib/wordpress-connector.ts',
-      'universal-tag-adapter.injectSchema':
-        'src/lib/site-adapters/universal-tag-adapter.ts',
       'github-publisher.publish': 'src/lib/publisher-adapters/github-publisher.ts',
       'wordpress-publisher.publish':
         'src/lib/publisher-adapters/wordpress-publisher.ts',

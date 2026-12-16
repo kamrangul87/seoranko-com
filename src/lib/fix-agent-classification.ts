@@ -2,8 +2,8 @@
  * Classify Site Audit issues as auto-fixable vs human-guided.
  * Thin content / internal linking / factual claims NEVER auto-fix.
  *
- * Connection type matters: a Universal Tag (client-side JS) cannot set HTTP
- * response headers or write static files — those require server/CMS access.
+ * Connection type matters: without a server/CMS connection nothing can set HTTP
+ * response headers or write static files.
  */
 
 import type { PageAuditIssue } from './page-audit-engine'
@@ -70,7 +70,6 @@ export type SiteConnectionType =
   | 'shopify'
   | 'webflow'
   | 'github'
-  | 'universal-tag'
   | string
 
 export interface ClassifyOptions {
@@ -98,8 +97,8 @@ export const SERVER_CMS_CONNECTION_TYPES = new Set([
   'github',
 ])
 
-/** Auto-fix kinds a client-side Universal Tag can actually apply post-load. */
-export const UNIVERSAL_TAG_SAFE_AUTO_KINDS = new Set<AutoFixKind>([
+/** Auto-fix kinds that do not need server/header/static-file access. */
+export const CLIENT_SAFE_AUTO_KINDS = new Set<AutoFixKind>([
   'meta-title',
   'meta-description',
   'missing-h1',
@@ -117,19 +116,12 @@ export function isServerCmsConnection(connectionType?: string | null): boolean {
   return SERVER_CMS_CONNECTION_TYPES.has(connectionType)
 }
 
-export function isUniversalTagConnection(connectionType?: string | null): boolean {
-  return connectionType === 'universal-tag'
-}
-
 /** Human-readable list of what Fix Agent will attempt for this connection. */
 export function describeFixableScope(connectionType?: string | null): string {
-  if (isUniversalTagConnection(connectionType)) {
-    return 'Via Universal Tag: meta tags, JSON-LD schema, H1/headings, image alt, and visible structure only. HTTP security headers and static files (llms.txt) require WordPress, Shopify, or GitHub.'
-  }
   if (isServerCmsConnection(connectionType)) {
     return `Via ${connectionType}: structural meta/schema/H1/alt fixes, redirects, dead-link removal, sitemap updates, and header/static-file fixes when the platform allows.`
   }
-  return 'Connect via WordPress, Shopify, or GitHub for the widest auto-fix coverage. A Universal Tag can only change post-load DOM (not HTTP headers).'
+  return 'Connect the site via GitHub for automatic fixes.'
 }
 
 const THIN_RE = /thin content|low word count|lacks indexable copy|thin product description|placeholder product/i
@@ -193,8 +185,8 @@ function demoteForConnection(
 
   if (isServerCmsConnection(connectionType)) return classified
 
-  // Universal Tag (or unknown non-CMS): only post-load DOM fixes
-  if (!UNIVERSAL_TAG_SAFE_AUTO_KINDS.has(classified.autoKind)) {
+  // Unknown / non-CMS connection: only fixes that need no server access
+  if (!CLIENT_SAFE_AUTO_KINDS.has(classified.autoKind)) {
     return {
       ...classified,
       fixability: 'human',
@@ -202,8 +194,8 @@ function demoteForConnection(
       autoKind: undefined,
       reason:
         classified.autoKind === 'security-headers'
-          ? 'HTTP headers are set server-side before any JavaScript runs — a Universal Tag cannot change them.'
-          : 'This fix needs server/CMS write access (static file or host config), not a client-side tag.',
+          ? 'HTTP headers are set server-side — they need a server or CMS connection.'
+          : 'This fix needs server/CMS write access (static file or host config).',
       fixPathHint: SERVER_REQUIRED_HINT,
     }
   }

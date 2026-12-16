@@ -51,7 +51,6 @@ const nextConfig = {
       '/dashboard/ranking-agent',
       '/dashboard/site-audit',
       '/dashboard/site-audit/repair-order',
-      '/dashboard/extension',
       '/dashboard/articles',
       '/dashboard/humanize',
       '/dashboard/improve-article',

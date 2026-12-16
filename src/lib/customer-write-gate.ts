@@ -22,9 +22,7 @@ export type CustomerWritePurpose =
   | 'findings-auto-merge'
   | 'legacy-direct-push'
   | 'legacy-cms-publish'
-  | 'legacy-dom-queue'
   | 'legacy-browser-publish'
-  | 'legacy-install-pr'
   | 'operator-script'
 
 export type CustomerWritePermit = {
@@ -76,9 +74,7 @@ export function isLegacyCustomerWritesEnabled(): boolean {
 const LEGACY_PURPOSES = new Set<CustomerWritePurpose>([
   'legacy-direct-push',
   'legacy-cms-publish',
-  'legacy-dom-queue',
   'legacy-browser-publish',
-  'legacy-install-pr',
   'operator-script',
 ])
 
@@ -168,22 +164,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     finalState: 'disabled-behind-flag',
   },
   {
-    id: 'site-audit-apply-fix-queue',
-    path: 'src/app/api/site-audit/apply-fix/route.ts',
-    stack: 'legacy',
-    writes: 'seo_fixes queue → seoranko.js DOM mutation',
-    purpose: 'legacy-dom-queue' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'api-fixes-queue',
-    path: 'src/app/api/fixes/route.ts',
-    stack: 'legacy',
-    writes: 'seo_fixes queue → browser DOM',
-    purpose: 'legacy-dom-queue' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
     id: 'publisher-adapters',
     path: 'src/lib/publisher-adapters/* + article-publisher.publishArticle',
     stack: 'legacy',
@@ -197,22 +177,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     stack: 'legacy',
     writes: 'Browser → GitHub main / CMS draft-or-publish',
     purpose: 'legacy-browser-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'install-github-pr',
-    path: 'src/app/api/install/github-pr/route.ts',
-    stack: 'legacy',
-    writes: 'Install-script PR (branch + PR; not main)',
-    purpose: 'legacy-install-pr' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'universal-tag-queue',
-    path: 'src/lib/site-adapters/universal-tag-adapter.ts#injectSchema',
-    stack: 'legacy',
-    writes: 'Queue DOM schema patch via universal_tag_fixes',
-    purpose: 'legacy-dom-queue' as const,
     finalState: 'disabled-behind-flag',
   },
   {
@@ -233,7 +197,6 @@ export const CUSTOMER_WRITE_LOW_LEVEL_WRITERS = [
   'webflow-adapter.publishSite',
   'webflow-adapter.writeBody',
   'wordpress-connector.updateContent',
-  'universal-tag-adapter.injectSchema',
   'github-publisher.publish',
   'wordpress-publisher.publish',
   'shopify-publisher.publish',

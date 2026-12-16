@@ -128,7 +128,6 @@ export async function getSiteConnectionStatus(
   lastVerifiedAt?: string | null
   prompt?: string
   fixableScope?: string
-  isUniversalTag?: boolean
   canFixHeaders?: boolean
   /** Parent site registered but this exact host is not — register the host separately. */
   needsExactSiteRegistration?: boolean
@@ -146,7 +145,6 @@ export async function getSiteConnectionStatus(
       cmsType: owned.cmsType,
       lastVerifiedAt: owned.lastVerifiedAt,
       fixableScope: describeFixableScope(owned.cmsType),
-      isUniversalTag: owned.cmsType === 'universal-tag',
       canFixHeaders: isServerCmsConnection(owned.cmsType),
     }
   }

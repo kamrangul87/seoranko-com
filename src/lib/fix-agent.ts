@@ -1182,7 +1182,7 @@ export async function runFixAgent(opts: {
     })
   }
 
-  const adapter = getAdapter(owned.cmsType, opts.supabase)
+  const adapter = getAdapter(owned.cmsType)
   const creds = asCreds(owned)
 
   const check = await adapter.verifyConnection(creds)
@@ -1963,7 +1963,7 @@ export async function revertFixAttempt(opts: {
     return { ok: false, message: 'Site connection no longer active for this URL.' }
   }
 
-  const adapter = getAdapter(owned.cmsType, opts.supabase)
+  const adapter = getAdapter(owned.cmsType)
   const creds = asCreds(owned)
   if (!adapter.rewritePageHtml) {
     return { ok: false, message: `${owned.cmsType} cannot rewrite page HTML to revert.` }

@@ -9,7 +9,6 @@ export interface ConnectedSite {
   brand: string
   isPrimary: boolean
   /** Secret token for this site's Universal Tag snippet. */
-  universalTagToken?: string | null
   /**
    * Opt-in: findings fix-flow may auto-merge customer PRs when every gate
    * holds. Default false — a human merges otherwise.
@@ -37,7 +36,7 @@ export async function getConnectedSites(
 ): Promise<ConnectedSite[]> {
   const { data } = await supabase
     .from('connected_sites')
-    .select('id, domain, brand, is_primary, universal_tag_token, auto_merge_enabled, report_share_token, privacy_jurisdiction')
+    .select('id, domain, brand, is_primary, auto_merge_enabled, report_share_token, privacy_jurisdiction')
     .eq('user_id', userId)
     .order('is_primary', { ascending: false })
     .order('created_at', { ascending: true })
@@ -47,7 +46,6 @@ export async function getConnectedSites(
     domain: d.domain,
     brand: d.brand,
     isPrimary: d.is_primary,
-    universalTagToken: d.universal_tag_token,
     autoMergeEnabled: Boolean(d.auto_merge_enabled),
     reportShareToken: d.report_share_token ?? null,
     privacyJurisdiction: d.privacy_jurisdiction ?? null,

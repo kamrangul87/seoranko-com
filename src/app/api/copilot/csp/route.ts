@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const adapter = getAdapter(ownedConn.cmsType, supabase)
+    const adapter = getAdapter(ownedConn.cmsType)
     if (!adapter.mergeSecurityHeaders) {
       return NextResponse.json(
         { error: `${ownedConn.cmsType} cannot write host headers.` },

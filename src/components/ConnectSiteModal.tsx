@@ -1,28 +1,12 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
-
-function IconCopy({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  )
-}
-function IconCheck({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  )
-}
+import { useEffect, useState } from 'react'
 
 type DetectedPlatform = 'wordpress' | 'shopify' | 'webflow' | 'unknown'
-export type ConnectPlatform = 'wordpress' | 'shopify' | 'webflow' | 'github' | 'universal-tag'
+export type ConnectPlatform = 'wordpress' | 'shopify' | 'webflow' | 'github'
 
 interface Field { key: string; label: string; placeholder: string; secret?: boolean; optional?: boolean }
 
-const PLATFORM_ORDER: ConnectPlatform[] = ['github', 'wordpress', 'shopify', 'webflow', 'universal-tag']
+const PLATFORM_ORDER: ConnectPlatform[] = ['github', 'wordpress', 'shopify', 'webflow']
 
 const PLATFORM_META: Record<
   ConnectPlatform,
@@ -51,15 +35,9 @@ const PLATFORM_META: Record<
     blurb: 'Experimental — not credential-proven for beta.',
     experimental: true,
   },
-  'universal-tag': {
-    label: 'Universal Tag',
-    short: 'Script tag',
-    blurb: 'Experimental / limited — cannot set HTTP headers or write static files.',
-    experimental: true,
-  },
 }
 
-const PLATFORM_FIELDS: Record<Exclude<ConnectPlatform, 'universal-tag'>, { help: React.ReactNode; fields: Field[]; footnote?: string }> = {
+const PLATFORM_FIELDS: Record<ConnectPlatform, { help: React.ReactNode; fields: Field[]; footnote?: string }> = {
   wordpress: {
     help: (
       <>
@@ -128,14 +106,12 @@ function detectedToConnect(p: DetectedPlatform): ConnectPlatform | null {
 export function ConnectSiteModal({
   siteId,
   domain,
-  universalTagToken,
   currentCmsType,
   onClose,
   onConnected,
 }: {
   siteId: string
   domain: string
-  universalTagToken?: string | null
   /** Existing connection — modal opens ready to switch platforms. */
   currentCmsType?: string | null
   onClose: () => void
@@ -151,7 +127,6 @@ export function ConnectSiteModal({
   const [values, setValues] = useState<Record<string, string>>({})
   const [connecting, setConnecting] = useState(false)
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -209,12 +184,6 @@ export function ConnectSiteModal({
     }
   }
 
-  const snippet = useMemo(() => {
-    if (!universalTagToken) return ''
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    return `<script src="${origin}/api/universal-tag/${universalTagToken}" async></script>`
-  }, [universalTagToken])
-
   const shell = (children: React.ReactNode) => (
     <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl p-5 w-full max-w-md max-h-[90vh] overflow-y-auto">{children}</div>
@@ -230,7 +199,7 @@ export function ConnectSiteModal({
   }
 
   const switching = Boolean(currentCmsType)
-  const config = platform && platform !== 'universal-tag' ? PLATFORM_FIELDS[platform] : null
+  const config = platform ? PLATFORM_FIELDS[platform] : null
 
   return shell(
     <>
@@ -290,30 +259,6 @@ export function ConnectSiteModal({
         <p className="text-xs text-gray-500 mb-3">Select a connection type to continue.</p>
       )}
 
-      {platform === 'universal-tag' && (
-        <>
-          <p className="text-xs text-gray-500 mb-3">{PLATFORM_META['universal-tag'].blurb}</p>
-          {snippet ? (
-            <div className="bg-gray-900 text-gray-100 rounded-lg p-3 pr-10 font-mono text-xs relative break-all mb-3">
-              {snippet}
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(snippet)
-                  setCopied(true)
-                  setTimeout(() => setCopied(false), 2000)
-                }}
-                className="absolute top-2 right-2 text-gray-400 hover:text-white"
-                aria-label="Copy snippet"
-              >
-                {copied ? <IconCheck className="w-4 h-4 text-green-400" /> : <IconCopy className="w-4 h-4" />}
-              </button>
-            </div>
-          ) : (
-            <p className="text-xs text-red-600 mb-3">Could not load this site&rsquo;s tag token — try reopening this dialog.</p>
-          )}
-        </>
-      )}
-
       {config && platform && (
         <>
           <p className="text-xs text-gray-500 mb-3">{config.help}</p>
@@ -344,17 +289,13 @@ export function ConnectSiteModal({
           disabled={
             connecting ||
             !platform ||
-            (platform === 'universal-tag'
-              ? !snippet
-              : !config?.fields.every((f) => f.optional || values[f.key]?.trim()))
+            !config?.fields.every((f) => f.optional || values[f.key]?.trim())
           }
           className="flex-1 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors"
         >
           {connecting
             ? 'Verifying…'
-            : platform === 'universal-tag'
-              ? "I've pasted it — enable tag"
-              : switching
+            : switching
                 ? `Switch to ${PLATFORM_META[platform!]?.label || 'connector'}`
                 : `Connect ${PLATFORM_META[platform!]?.label || ''}`}
         </button>

@@ -113,7 +113,7 @@ export function RANKODiagnosisPanel({ siteUrl, siteId }: Props) {
   const [fixErrors, setFixErrors] = useState<Record<string, string>>({})
   const [fixUnavailable, setFixUnavailable] = useState<Record<string, boolean>>({})
   const [wpConnected, setWpConnected] = useState<boolean | null>(null)
-  const [tagToken, setTagToken] = useState<string | null>(null)
+  const [, setTagToken] = useState<string | null>(null)
   const [showConnectModal, setShowConnectModal] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -738,7 +738,6 @@ export function RANKODiagnosisPanel({ siteUrl, siteId }: Props) {
         <ConnectSiteModal
           siteId={siteId}
           domain={domain}
-          universalTagToken={tagToken}
           onClose={() => setShowConnectModal(false)}
           onConnected={refreshConnection}
         />
