@@ -547,7 +547,7 @@ describe('Intervention Dataset PR2 — Fix Agent verify wiring (Phase D)', () =>
 
 describe('Intervention Dataset PR2 — UI strip (Phase G)', () => {
   it('experiments page shows pipeline strip and insufficient evidence copy', () => {
-    const page = readFileSync(join(root, 'src/app/dashboard/experiments/page.tsx'), 'utf8')
+    const page = readFileSync(join(root, 'src/components/google-status/GoogleStatusView.tsx'), 'utf8')
     expect(page).toMatch(/Baseline/)
     expect(page).toMatch(/Intervention/)
     expect(page).toMatch(/Verified/)

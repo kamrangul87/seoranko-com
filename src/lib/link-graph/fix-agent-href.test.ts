@@ -141,7 +141,7 @@ describe('link-graph fix-agent issues', () => {
     expect(classified.fixability).toBe('auto')
     expect(classified.autoKind).toBe('rewrite-link-href')
 
-    const tag = classifyAuditIssue(bulk!, { connectionType: 'universal-tag' })
+    const tag = classifyAuditIssue(bulk!, { connectionType: 'none' })
     expect(tag.fixability).not.toBe('auto')
   })
 

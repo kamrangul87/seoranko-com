@@ -891,7 +891,7 @@ export async function processCrawlTick(
   if (shouldUpsert) {
     const upsertStarted = Date.now()
     const allEmits = await store.listRunEmits(runId)
-    const { findings, internalEvidence } = rollupAndClassify(allEmits)
+    const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId })
     await store.clearRunEvidence(runId)
     await store.upsertFindings({
       siteId: run.siteId,

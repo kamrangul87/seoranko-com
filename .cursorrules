@@ -63,19 +63,9 @@ pipeline, schema generation, image generation, or publisher adapters.
 
 ## Known open issues (check before assuming these are fixed)
 
-- Paragraph splitter (src/lib/paragraph-splitter.ts) is written but not
-  confirmed working — a generated article still showed 6+ sentence
-  paragraphs with no breaks as of Aug 15. Verify it's actually wired into
-  article-v2/route.ts's pipeline, not just present in the file tree.
-- Internal link registry brand matching: unconfirmed whether "autodun" and
-  "autodun.com" are treated as the same brand or require an exact string
-  match. This exact mismatch class has caused silent zero-link results
-  before (a different brand entirely, not a typo) — check normalization
-  logic in internal-link-engine.ts before assuming a registry lookup that
-  returns zero rows is a data problem rather than a matching bug.
-- SEORANKO does not yet publish articles to a live public URL — Publisher
-  Adapter foundation (src/lib/publisher-adapters/) exists but only the
-  GitHub adapter has been tested against real credentials.
+- Article writing, keyword research, rank tracking, AI visibility, the
+  internal-link registry, the script tag and the publisher adapters were
+  removed in Phase 1 (see docs/ARCHIVED-TABLES.md). Do not reintroduce them.
 - RLS for the former 11 unprotected tables is tracked in
   `supabase/migrations/20260831130000_enable_rls_eleven_tables.sql`
   (applied on hosted; see `docs/LIVE_SCHEMA_VERIFICATION_20260831.md`).

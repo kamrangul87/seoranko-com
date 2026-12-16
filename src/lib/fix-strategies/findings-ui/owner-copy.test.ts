@@ -206,19 +206,20 @@ describe('homepage claim discipline (docs/POSITIONING.md)', () => {
 describe('dashboard-focus claim discipline', () => {
   it('NAV_ITEMS labels and descriptions avoid banned claim words and legacy content labels', () => {
     const strings = NAV_ITEMS.flatMap((i) => [i.label, i.description])
-    // 10 nav items × (label + description)
-    expect(strings.length).toBe(20)
+    // every nav item has a label and a description
+    expect(strings.length).toBe(NAV_ITEMS.length * 2)
+    expect(strings.every((x) => typeof x === 'string' && x.length > 0)).toBe(true)
     for (const s of strings) {
       expect(s).not.toMatch(BANNED_CLAIM_WORDS_RE)
     }
     const joined = strings.join(' ')
     expect(joined).not.toMatch(/\b(Write|Keywords|Rankings|Briefs|AI Visibility|Sitemap|Home|Articles)\b/)
-    expect(joined).toMatch(/Overview/)
     expect(joined).toMatch(/Sites/)
     expect(joined).toMatch(/Audit/)
-    expect(joined).toMatch(/Diagnostics/)
-    expect(joined).toMatch(/Receipts/)
+    expect(joined).toMatch(/Fixes/)
     expect(joined).toMatch(/Billing/)
+    expect(joined).toMatch(/Settings/)
+    expect(joined).not.toMatch(/Diagnostics|Experiments|Google status/)
     expect(joined).not.toMatch(/\bFindings\b/)
   })
 

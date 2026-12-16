@@ -83,8 +83,7 @@ export function GithubAppConnect() {
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
             Install once on your GitHub account or org. Covers every repo you grant it — no token
-            to paste or rotate. This is the primary way to connect GitHub; a personal access token
-            per-site (below, in Connect site) is the fallback.
+            to paste or rotate. Automatic fixes ship as pull requests through this App.
           </p>
         </div>
         {!loading && status?.configured && (

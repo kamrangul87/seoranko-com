@@ -29,34 +29,9 @@ const ROUTES: Array<{
     load: async () => import('./gsc-sync/route'),
   },
   {
-    name: 'cron/repair-articles',
-    method: 'GET',
-    load: async () => import('./repair-articles/route'),
-  },
-  {
     name: 'cron/scheduled-recrawl',
     method: 'GET',
     load: async () => import('./scheduled-recrawl/route'),
-  },
-  {
-    name: 'cron/verify-link-registry',
-    method: 'GET',
-    load: async () => import('./verify-link-registry/route'),
-  },
-  {
-    name: 'cron/verify-liveness',
-    method: 'GET',
-    load: async () => import('./verify-liveness/route'),
-  },
-  {
-    name: 'cron/verify-publications',
-    method: 'GET',
-    load: async () => import('./verify-publications/route'),
-  },
-  {
-    name: 'cron/weekly-jobs',
-    method: 'GET',
-    load: async () => import('./weekly-jobs/route'),
   },
   {
     name: 'internal/heartbeat',

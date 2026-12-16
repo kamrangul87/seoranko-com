@@ -63,7 +63,7 @@ describe('Causal Experiment Engine PR1 wiring', () => {
     expect(oauth).toMatch(/'account'/)
 
     const experiments = readFileSync(
-      join(root, 'src/app/dashboard/experiments/page.tsx'),
+      join(root, 'src/components/google-status/GoogleStatusView.tsx'),
       'utf8',
     )
     expect(experiments).toMatch(/pick_properties/)
@@ -92,9 +92,13 @@ describe('Causal Experiment Engine PR1 wiring', () => {
     )
   })
 
-  it('Google status nav entry points at Experiments (GSC) surface', () => {
+  it('GSC connect is reached from Sites, not a top-level nav item', () => {
     const nav = readFileSync(join(root, 'src/lib/dashboard-nav-items.ts'), 'utf8')
-    expect(nav).toMatch(/\/dashboard\/experiments/)
-    expect(nav).toMatch(/Google status/)
+    expect(nav).not.toMatch(/href: '\/dashboard\/experiments'/)
+    const sites = readFileSync(join(root, 'src/app/dashboard/settings/page.tsx'), 'utf8')
+    expect(sites).toMatch(/\/dashboard\/settings\/search-console/)
+    const callback = readFileSync(join(root, 'src/app/api/gsc/callback/route.ts'), 'utf8')
+    expect(callback).toMatch(/\/dashboard\/settings\/search-console/)
+    expect(callback).not.toMatch(/\/dashboard\/experiments/)
   })
 })

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import type { ManualFixPayload, ManualFixSnippet } from '@/lib/index-diagnosis/types'
 import { developerSnippetsFromFix } from '@/lib/index-diagnosis/manual-fixes'
 import { applyPasteAndFix } from '@/lib/manual-paste-fix'
@@ -279,16 +278,12 @@ function PlatformStepsSection({
 
 export function ManualFixPanel({
   fix,
-  siteId,
   connectedPlatform,
 }: {
   fix: ManualFixPayload
   siteId?: string
   connectedPlatform?: string | null
 }) {
-  const router = useRouter()
-  const [briefLoading, setBriefLoading] = useState(false)
-  const [briefError, setBriefError] = useState<string | null>(null)
 
   const exportText = useMemo(
     () =>
@@ -298,35 +293,6 @@ export function ManualFixPanel({
       }),
     [fix],
   )
-
-  async function openBrief() {
-    if (!fix.briefContext) return
-    setBriefLoading(true)
-    setBriefError(null)
-    try {
-      const res = await fetch('/api/copilot/brief', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          seedKeyword: fix.briefContext.sharedTopic,
-          siteId: siteId || undefined,
-          indexDiagnosisCohort: fix.briefContext,
-        }),
-      })
-      const json = await res.json()
-      if (!res.ok) throw new Error(json.error || 'Could not build brief')
-      if (json.id) {
-        router.push(`/dashboard/briefs?id=${encodeURIComponent(json.id)}`)
-        return
-      }
-      sessionStorage.setItem('seoranko_pending_brief', JSON.stringify(json))
-      router.push('/dashboard/briefs?pending=1')
-    } catch (err) {
-      setBriefError(err instanceof Error ? err.message : 'Could not build brief')
-    } finally {
-      setBriefLoading(false)
-    }
-  }
 
   if (fix.fixType === 'sitemap_gap') {
     const href = `/dashboard/sitemap?domain=${encodeURIComponent(fix.sitemapDomain || '')}`
@@ -378,17 +344,6 @@ export function ManualFixPanel({
         <p className="text-xs text-[#0F0F0F]">
           Near-duplicate content needs strategist guidance — not auto-generated copy.
         </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void openBrief()}
-            disabled={briefLoading}
-            className="px-3 py-1.5 rounded-lg bg-[#FF6B2C] text-white text-xs disabled:opacity-50"
-          >
-            {briefLoading ? 'Building brief…' : 'Open Content Brief for this cohort'}
-          </button>
-        </div>
-        {briefError && <p className="text-xs text-red-700">{briefError}</p>}
       </div>
     )
   }

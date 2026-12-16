@@ -22,9 +22,6 @@ export type CustomerWritePurpose =
   | 'findings-auto-merge'
   | 'legacy-direct-push'
   | 'legacy-cms-publish'
-  | 'legacy-dom-queue'
-  | 'legacy-browser-publish'
-  | 'legacy-install-pr'
   | 'operator-script'
 
 export type CustomerWritePermit = {
@@ -76,9 +73,6 @@ export function isLegacyCustomerWritesEnabled(): boolean {
 const LEGACY_PURPOSES = new Set<CustomerWritePurpose>([
   'legacy-direct-push',
   'legacy-cms-publish',
-  'legacy-dom-queue',
-  'legacy-browser-publish',
-  'legacy-install-pr',
   'operator-script',
 ])
 
@@ -144,14 +138,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     finalState: 'disabled-behind-flag',
   },
   {
-    id: 'ranko-apply-site-fix',
-    path: 'src/lib/site-autofix.ts#applySiteAutoFix',
-    stack: 'legacy',
-    writes: 'CMS/GitHub direct publish',
-    purpose: 'legacy-cms-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
     id: 'site-audit-fix-github',
     path: 'src/app/api/site-audit/fix/route.ts#pushToGithub',
     stack: 'legacy',
@@ -167,62 +153,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     purpose: 'legacy-direct-push' as const,
     finalState: 'disabled-behind-flag',
   },
-  {
-    id: 'site-audit-apply-fix-queue',
-    path: 'src/app/api/site-audit/apply-fix/route.ts',
-    stack: 'legacy',
-    writes: 'seo_fixes queue → seoranko.js DOM mutation',
-    purpose: 'legacy-dom-queue' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'api-fixes-queue',
-    path: 'src/app/api/fixes/route.ts',
-    stack: 'legacy',
-    writes: 'seo_fixes queue → browser DOM',
-    purpose: 'legacy-dom-queue' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'publisher-adapters',
-    path: 'src/lib/publisher-adapters/* + article-publisher.publishArticle',
-    stack: 'legacy',
-    writes: 'Live CMS publish / GitHub main Contents PUT',
-    purpose: 'legacy-cms-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'site-audit-browser-publish',
-    path: 'src/app/dashboard/site-audit/page.tsx#handlePublish',
-    stack: 'legacy',
-    writes: 'Browser → GitHub main / CMS draft-or-publish',
-    purpose: 'legacy-browser-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'install-github-pr',
-    path: 'src/app/api/install/github-pr/route.ts',
-    stack: 'legacy',
-    writes: 'Install-script PR (branch + PR; not main)',
-    purpose: 'legacy-install-pr' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'universal-tag-queue',
-    path: 'src/lib/site-adapters/universal-tag-adapter.ts#injectSchema',
-    stack: 'legacy',
-    writes: 'Queue DOM schema patch via universal_tag_fixes',
-    purpose: 'legacy-dom-queue' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'ranking-agent-autofix',
-    path: 'src/app/api/ranking-agent/autofix/route.ts',
-    stack: 'legacy',
-    writes: 'None (returns improved HTML only)',
-    purpose: 'legacy-direct-push' as const,
-    finalState: 'no-write',
-  },
 ] as const
 
 /** Low-level writer symbols that MUST call requireActiveCustomerWriteGate. */
@@ -233,12 +163,6 @@ export const CUSTOMER_WRITE_LOW_LEVEL_WRITERS = [
   'webflow-adapter.publishSite',
   'webflow-adapter.writeBody',
   'wordpress-connector.updateContent',
-  'universal-tag-adapter.injectSchema',
-  'github-publisher.publish',
-  'wordpress-publisher.publish',
-  'shopify-publisher.publish',
-  'webflow-publisher.publish',
-  'universal-tag-publisher.publish',
   'findings.commitFileViaPullRequest',
   'findings.mergePullRequest',
   'findings.openRevertPullRequest',

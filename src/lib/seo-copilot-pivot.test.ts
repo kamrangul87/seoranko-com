@@ -1,14 +1,10 @@
 /**
- * SEO copilot pivot — site-type detection, ecommerce checks, brief constraints.
+ * SEO copilot pivot — site-type detection and ecommerce checks.
  */
 
 import { describe, it, expect } from 'vitest'
 import { detectSiteType } from './site-type-detector'
 import { runEcommerceAuditChecks } from './ecommerce-audit-checks'
-import {
-  generateContentBrief,
-  briefContainsInventedClaims,
-} from './content-brief-generator'
 import { buildExplainableScore } from './quality-score-dimensions'
 
 describe('site-type detection', () => {
@@ -79,34 +75,5 @@ describe('ecommerce audit checks', () => {
       })),
     )
     expect(explainable.dimensions.some((d) => d.id === 'structured_data')).toBe(true)
-  })
-})
-
-describe('content brief — no invented facts', () => {
-  it('fallback content brief has no invented £/%/stock claims', async () => {
-    const brief = await generateContentBrief({ seedKeyword: 'ev charger grant', mode: 'content' })
-    expect(brief.sections.length).toBeGreaterThan(2)
-    expect(briefContainsInventedClaims(brief)).toBe(false)
-    expect(brief.sections.some((s) => s.needsCitation)).toBe(true)
-  })
-
-  it('product brief never invents price or stock', async () => {
-    const brief = await generateContentBrief({
-      seedKeyword: 'buy titanium water bottle',
-      mode: 'product',
-    })
-    expect(brief.mode).toBe('product')
-    expect(briefContainsInventedClaims(brief)).toBe(false)
-    const blob = JSON.stringify(brief)
-    expect(blob).not.toMatch(/£\d|\$\d|in stock|out of stock/i)
-  })
-
-  it('category brief stays guidance-only', async () => {
-    const brief = await generateContentBrief({
-      seedKeyword: 'best hiking jackets',
-      mode: 'category',
-    })
-    expect(brief.mode).toBe('category')
-    expect(briefContainsInventedClaims(brief)).toBe(false)
   })
 })

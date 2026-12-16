@@ -48,7 +48,7 @@ export interface ExpectedFixAgent {
   autoKindsOnGithub: string[]
   /** Issues that must be human on github */
   humanKindsOnGithub?: string[]
-  /** Same auto kinds must become human / not auto on universal-tag when server-only */
+  /** Same auto kinds must become human / not auto without a server connection when server-only */
   serverOnlyKinds?: string[]
 }
 

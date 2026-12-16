@@ -95,8 +95,8 @@ export function classifyActionability(input: ActionabilityInput): SeoIssueAction
   return 'NOT_ACTIONABLE_AUTOMATICALLY' // 'skip' — informational, no action either way
 }
 
-/** Reuses RANKO's existing critical/high/medium/low impact vocabulary
- * (ranko-diagnosis.ts) rather than inventing a fourth severity-like scale.
+/** Uses a critical/high/medium/low impact vocabulary rather than inventing
+ * a fourth severity-like scale.
  * Impact answers "how much does this matter", severity answers "how bad is
  * this instance" — they usually agree but affected-URL count can push a
  * warning-severity issue up to high impact. */

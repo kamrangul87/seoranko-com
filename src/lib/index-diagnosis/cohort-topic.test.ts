@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { buildDuplicateCohortBriefContext, pagesInCohort } from './cohort-topic'
-import { applyDuplicateCohortToBrief } from './duplicate-cohort-brief'
 import type { PageIndexability } from './types'
 
 function mockPage(url: string, title: string, pathPattern: string): PageIndexability {
@@ -58,33 +57,4 @@ describe('cohort-topic', () => {
     expect(ctx.sharedTopic).not.toContain(':slug')
   })
 
-  it('applyDuplicateCohortToBrief uses shared topic as seed and names each URL', () => {
-    const pages = [
-      mockPage('https://autodun.com/blog/mot-history-check-uk.html', 'MOT History Check UK', '/blog/:slug.html'),
-      mockPage('https://autodun.com/blog/electric-car-charger-map-uk.html', 'Electric Car Charger Map UK', '/blog/:slug.html'),
-    ]
-    const ctx = buildDuplicateCohortBriefContext(
-      'path:/blog/:slug.html',
-      'Path /blog/:slug.html',
-      'evidence',
-      pages,
-      0.33,
-    )
-    const brief = applyDuplicateCohortToBrief(
-      {
-        mode: 'content',
-        seedKeyword: 'wrong',
-        suggestedTitle: 'Path /blog/:slug.html means in practice',
-        intent: 'informational',
-        strategistNotes: [],
-        sections: [],
-        strippedInventedClaims: false,
-      },
-      ctx,
-    )
-    expect(brief.seedKeyword).toBe(ctx.sharedTopic)
-    expect(brief.suggestedTitle).toBe(ctx.suggestedBriefTitle)
-    expect(brief.sections.some((s) => s.guidance.includes('mot-history-check-uk.html'))).toBe(true)
-    expect(brief.sections.some((s) => /Path \//i.test(s.heading))).toBe(false)
-  })
 })

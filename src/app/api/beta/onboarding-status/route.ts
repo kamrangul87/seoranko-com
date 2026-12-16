@@ -128,7 +128,7 @@ export async function GET() {
     let gscDetail: string | undefined = gscDone
       ? undefined
       : 'Connect Search Console to see Google’s last recorded view.'
-    let gscHref = '/dashboard/experiments'
+    let gscHref = '/dashboard/settings/search-console'
     let gscActionLabel: string | undefined
 
     if (!gscDone && expiredRows.length > 0) {
@@ -151,7 +151,7 @@ export async function GET() {
       gscDetail = `${siteName}: last successful sync ${lastSync}. Re-authorize Google Search Console — Sync cannot renew a dead refresh token.${
         first.last_error ? ` Last error: ${first.last_error}` : ''
       }`
-      gscHref = `/dashboard/experiments?siteId=${encodeURIComponent(first.site_id)}&gsc=reconnect`
+      gscHref = `/dashboard/settings/search-console?siteId=${encodeURIComponent(first.site_id)}&gsc=reconnect`
       gscActionLabel = 'Reconnect'
     }
 

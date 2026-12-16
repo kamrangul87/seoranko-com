@@ -1,18 +1,16 @@
 /**
  * Shipped product nav — data only (no React / Supabase).
  * DashboardNav adds icons; tests and copy guards scan this list.
+ *
+ * Owner-only pages (Diagnostics at /dashboard/audit, Experiments at
+ * /dashboard/experiments) are deliberately absent: reachable by direct URL for
+ * the owner only, 404 for everyone else (see src/lib/auth/admin-page-gate.ts).
  */
 export const NAV_ITEMS = [
   {
-    href: '/dashboard',
-    exact: true,
-    label: 'Overview',
-    description: 'Your setup at a glance',
-  },
-  {
     href: '/dashboard/settings',
     label: 'Sites',
-    description: 'Domains and connections',
+    description: 'Domains, connections and Search Console',
   },
   {
     href: '/dashboard/findings',
@@ -20,39 +18,19 @@ export const NAV_ITEMS = [
     description: "Crawl your site and fix what's found",
   },
   {
-    href: '/dashboard/links',
-    label: 'Link map',
-    description: 'Internal links as they are crawled',
-  },
-  {
     href: '/dashboard/receipts',
-    label: 'Receipts',
+    label: 'Fixes',
     description: 'Verified fixes you can share',
-  },
-  {
-    href: '/dashboard/experiments',
-    label: 'Google status',
-    description: 'What Google sees',
-  },
-  {
-    href: '/dashboard/reports',
-    label: 'Reports',
-    description: 'Weekly Search Console summary',
-  },
-  {
-    href: '/dashboard/audit',
-    label: 'Diagnostics',
-    description: 'Indexing and link detail',
-  },
-  {
-    href: '/dashboard/install',
-    label: 'Install',
-    description: 'Add the script to your site',
   },
   {
     href: '/dashboard/billing',
     label: 'Billing',
     description: 'Plan and invoices',
+  },
+  {
+    href: '/dashboard/account',
+    label: 'Settings',
+    description: 'Password and organisation details',
   },
 ] as const
 

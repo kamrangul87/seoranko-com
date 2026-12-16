@@ -177,8 +177,8 @@ describe('audit-sites fixture suite (permanent regression)', () => {
           for (const kind of manifest.expectations.fixAgent!.serverOnlyKinds || []) {
             const issue = issues.find((i) => i.fixMetadata?.kind === kind)
             expect(issue).toBeTruthy()
-            const tag = classifyAuditIssue(issue!, { connectionType: 'universal-tag' })
-            expect(tag.fixability, `${kind} must not auto on universal-tag`).not.toBe('auto')
+            const tag = classifyAuditIssue(issue!, { connectionType: 'none' })
+            expect(tag.fixability, `${kind} must not auto without a server connection`).not.toBe('auto')
           }
         })
       }
@@ -249,7 +249,7 @@ describe('audit-sites fixture suite (permanent regression)', () => {
               const gh = classifyAuditIssue(bulk!, { connectionType: 'github' })
               expect(gh.fixability).toBe('auto')
               expect(gh.autoKind).toBe('rewrite-link-href')
-              const tag = classifyAuditIssue(bulk!, { connectionType: 'universal-tag' })
+              const tag = classifyAuditIssue(bulk!, { connectionType: 'none' })
               expect(tag.fixability).not.toBe('auto')
 
               const homeKey = Object.keys(htmlByUrl).find(

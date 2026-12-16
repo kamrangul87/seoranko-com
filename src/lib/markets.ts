@@ -109,7 +109,7 @@ export function normalizeMarketForAuthority(market: string): string {
   return key
 }
 
-/** Build rank-tracker LOCATION_CODES entries from MARKETS (for dataforseo.ts sync). */
+/** Build rank-tracker LOCATION_CODES entries from MARKETS. */
 export function marketsToLocationCodes(): Record<string, { code: number; name: string; flag: string }> {
   const out: Record<string, { code: number; name: string; flag: string }> = {}
   for (const m of MARKETS) {

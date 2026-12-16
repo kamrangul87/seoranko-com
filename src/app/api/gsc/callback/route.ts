@@ -22,7 +22,7 @@ function appOrigin(req: NextRequest): string {
  * Google OAuth redirect target.
  * Account mode → store token on gsc_accounts → pick properties checklist.
  * Site mode → store token on gsc_connections → pick one property for that site
- *   (or return to Experiments when the property mapping is already known).
+ *   (or return to Sites → Search Console when the property mapping is already known).
  */
 export async function GET(req: NextRequest) {
   const origin = appOrigin(req)
@@ -33,13 +33,13 @@ export async function GET(req: NextRequest) {
   if (oauthError) {
     const desc = req.nextUrl.searchParams.get('error_description') || oauthError
     return NextResponse.redirect(
-      `${origin}/dashboard/experiments?gsc_error=${encodeURIComponent(desc)}`,
+      `${origin}/dashboard/settings/search-console?gsc_error=${encodeURIComponent(desc)}`,
     )
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${origin}/dashboard/experiments?gsc_error=${encodeURIComponent('Missing OAuth code or state')}`,
+      `${origin}/dashboard/settings/search-console?gsc_error=${encodeURIComponent('Missing OAuth code or state')}`,
     )
   }
 
@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
 
       if (decision.action === 'reject') {
         return NextResponse.redirect(
-          `${origin}/dashboard/experiments?gsc_error=${encodeURIComponent(decision.message)}`,
+          `${origin}/dashboard/settings/search-console?gsc_error=${encodeURIComponent(decision.message)}`,
         )
       }
 
@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
           .eq('id', existing.id)
       }
 
-      return NextResponse.redirect(`${origin}/dashboard/experiments?gsc=pick_properties`)
+      return NextResponse.redirect(`${origin}/dashboard/settings/search-console?gsc=pick_properties`)
     }
 
     // Site mode (reconnect / attach to one existing connected_sites row)
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
 
     if (decision.action === 'reject') {
       return NextResponse.redirect(
-        `${origin}/dashboard/experiments?siteId=${encodeURIComponent(siteId)}&gsc_error=${encodeURIComponent(
+        `${origin}/dashboard/settings/search-console?siteId=${encodeURIComponent(siteId)}&gsc_error=${encodeURIComponent(
           decision.message,
         )}`,
       )
@@ -143,18 +143,18 @@ export async function GET(req: NextRequest) {
 
     if (existingPropertyUrl) {
       return NextResponse.redirect(
-        `${origin}/dashboard/experiments?siteId=${encodeURIComponent(siteId)}&gsc=reconnected`,
+        `${origin}/dashboard/settings/search-console?siteId=${encodeURIComponent(siteId)}&gsc=reconnected`,
       )
     }
 
     return NextResponse.redirect(
-      `${origin}/dashboard/experiments?siteId=${encodeURIComponent(siteId)}&gsc=pick_property`,
+      `${origin}/dashboard/settings/search-console?siteId=${encodeURIComponent(siteId)}&gsc=pick_property`,
     )
   } catch (err) {
     const message = err instanceof Error ? err.message : 'GSC OAuth failed'
     console.error('[gsc/callback]', message)
     return NextResponse.redirect(
-      `${origin}/dashboard/experiments?gsc_error=${encodeURIComponent(message)}`,
+      `${origin}/dashboard/settings/search-console?gsc_error=${encodeURIComponent(message)}`,
     )
   }
 }

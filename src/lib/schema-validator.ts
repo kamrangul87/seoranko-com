@@ -54,7 +54,7 @@ export interface SchemaValidationOptions {
 // states there are **no required properties** — every Google-supported property
 // is recommended. Do not invent required fields here; do not treat `image` as
 // required. Stale "1200px wide" / "800,000 pixels" thresholds live nowhere in
-// this validator — area checks (50K width×height) are in article-quality-gate.
+// this validator.
 const SCHEMA_RULES: Record<string, { required: string[]; recommended: string[] }> = {
   Article:        { required: [], recommended: ['headline', 'author', 'datePublished', 'dateModified', 'image', 'publisher', 'inLanguage'] },
   BlogPosting:    { required: [], recommended: ['headline', 'author', 'datePublished', 'dateModified', 'image', 'publisher', 'inLanguage'] },

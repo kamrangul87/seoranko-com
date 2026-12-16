@@ -28,8 +28,6 @@ export const REGRESSION_FIXTURES_IN_CI = [
   // 7 Canonical normalization
   'src/lib/gsc/index-insights.test.ts',
   // 8 Domain period regex
-  'src/lib/domain-period-regex.regression.test.ts',
-  'src/lib/sentence-boundaries.test.ts',
   // 9 Duplicate batch upserts
   'src/lib/gsc/dedupe-metrics.test.ts',
   // 10 Low-volume discontinuity

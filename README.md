@@ -37,9 +37,6 @@ Vercel `vercel.json` defines once‑daily/weekly crons (Hobby‑safe):
 - `/api/cron/fix-agent-e2e` — end‑to‑end fixture run monitor
 - `/api/cron/fix-failure-digest` — summarize fix‑run failures
 - `/api/cron/scheduled-recrawl` — weekly scheduled recrawl (Change Monitoring)
-- `/api/cron/weekly-jobs` — weekly maintenance jobs
-- `/api/cron/verify-liveness` — daily liveness and health
-- `/api/cron/verify-publications` — daily publication verification
 - `/api/cron/gsc-sync` — daily Google Search Console sync
 
 All `/api/cron/*` routes require `Authorization: Bearer ${CRON_SECRET}`. Some jobs (e.g. scheduled recrawl, GSC sync) use `SUPABASE_SERVICE_ROLE_KEY` from server routes.

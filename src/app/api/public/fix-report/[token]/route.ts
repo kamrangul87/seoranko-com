@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 /**
  * GET /api/public/fix-report/[token]?from=&to=&format=json|text
  * No login. Keyed by connected_sites.report_share_token — never the raw
- * site UUID (same pattern as /api/universal-tag/[siteToken]). Exposes
+ * site UUID. Exposes
  * only that one site's findings/fix data, nothing else about the account.
  * Revoking is the owner nulling the token (see /api/fix-strategies/reports/token).
  */
