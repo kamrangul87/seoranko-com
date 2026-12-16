@@ -9,7 +9,6 @@ const EXPECTED_HREFS = [
   '/dashboard/links',
   '/dashboard/receipts',
   '/dashboard/experiments',
-  '/dashboard/reports',
   '/dashboard/audit',
   '/dashboard/billing',
 ] as const
@@ -21,7 +20,6 @@ const EXPECTED_LABELS = [
   'Link map',
   'Receipts',
   'Google status',
-  'Reports',
   'Diagnostics',
   'Billing',
 ] as const
