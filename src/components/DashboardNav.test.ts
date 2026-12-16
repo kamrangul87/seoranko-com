@@ -73,8 +73,8 @@ describe('dashboard route classes', () => {
   it('owner-only and removed paths are not login-redirected by middleware', () => {
     expect(isSignedInDashboardPath('/dashboard/audit')).toBe(false)
     expect(isSignedInDashboardPath('/dashboard/experiments')).toBe(false)
-    expect(isSignedInDashboardPath('/dashboard/links')).toBe(false)
-    expect(isSignedInDashboardPath('/dashboard/write')).toBe(false)
+    expect(isSignedInDashboardPath('/dashboard/not-a-page')).toBe(false)
+    expect(isSignedInDashboardPath('/dashboard/removed/nested')).toBe(false)
     expect(isSignedInDashboardPath('/dashboard')).toBe(true)
     expect(isSignedInDashboardPath('/dashboard/settings/search-console')).toBe(true)
     expect(isSignedInDashboardPath('/dashboard/findings/abc/fix')).toBe(true)
