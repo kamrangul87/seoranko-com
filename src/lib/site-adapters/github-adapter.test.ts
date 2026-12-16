@@ -415,23 +415,24 @@ describe('GitHub writeStaticFile direct-push only', () => {
 })
 
 describe('Settings multi-CMS connect UI', () => {
-  it('ConnectSiteModal exposes every supported platform', () => {
+  it('ConnectSiteModal uses the single detector and has no credential fields', () => {
     const src = readFileSync(join(__dirname, '../../components/ConnectSiteModal.tsx'), 'utf8')
-    expect(src).toMatch(/github/)
-    expect(src).toMatch(/wordpress/)
-    expect(src).toMatch(/shopify/)
-    expect(src).toMatch(/webflow/)
-    expect(src).toMatch(/Connection type/)
-    expect(src).toMatch(/Change connection|Switch to/)
+    expect(src).toMatch(/\/api\/detect-platform/)
+    expect(src).not.toMatch(/\/api\/ranko\//)
+    expect(src).not.toMatch(/type=\{?['"]password/)
+    expect(src).not.toMatch(/method: 'POST'/)
+    expect(src).toMatch(/are not available yet/)
+    expect(src).not.toMatch(/No WordPress/)
     // No silent autodun-specific defaults in placeholders
     expect(src).not.toMatch(/placeholder: 'autodun/)
   })
 
-  it('SitesManager wires Change connection with current cms_type', () => {
+  it('SitesManager opens the connect modal with the current cms_type and no preset brands', () => {
     const src = readFileSync(join(__dirname, '../../components/SitesManager.tsx'), 'utf8')
-    expect(src).toMatch(/Change connection/)
     expect(src).toMatch(/currentCmsType/)
     expect(src).toMatch(/ConnectSiteModal/)
+    expect(src).not.toMatch(/BRAND_OPTIONS/)
+    expect(src).not.toMatch(/'autodun'|'fitford'/)
   })
 
   it('site-adapters registry includes the four write platforms and no silent fallback', () => {

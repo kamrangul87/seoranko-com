@@ -6,11 +6,9 @@ import { GithubAppConnect } from '@/components/GithubAppConnect'
 import { PrivacyNoticeAssembler } from '@/components/PrivacyNoticeAssembler'
 import {
   getConnectedSites, addConnectedSite, setPrimarySite, removeConnectedSite,
-  ConnectedSite
+  normaliseDomain, ConnectedSite
 } from '@/lib/connected-sites'
 import { SITE_JURISDICTION_OPTIONS } from '@/lib/compliance/jurisdiction'
-
-const BRAND_OPTIONS = ['autodun', 'seoranko', 'fitford', 'other']
 
 // Only the non-secret columns — wp_app_password is REVOKEd from the browser
 // role at the database level, so selecting it here would error.
@@ -111,7 +109,9 @@ export function SitesManager() {
       return
     }
 
-    const result = await addConnectedSite(supabase, session.user.id, domain, brand)
+    // No preset brand list: the owner's own label, or the domain itself.
+    const label = brand.trim() || normaliseDomain(domain)
+    const result = await addConnectedSite(supabase, session.user.id, domain, label)
     if (!result.success) {
       setError(result.error || 'Failed to add site')
       setSaving(false)
@@ -119,6 +119,7 @@ export function SitesManager() {
     }
 
     setDomain('')
+    setBrand('')
     setShowForm(false)
     setSaving(false)
     load()
@@ -170,9 +171,9 @@ export function SitesManager() {
         <div>
           <h3 className="text-base font-semibold text-gray-900">Your Sites</h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            Prefer Experiments → Connect Google Search Console to discover and track multiple
-            properties at once. Use Add site here for hosts without a Google property. Connect
-            GitHub/WordPress/Shopify per site separately.
+            Add each host you want audited. Connecting Search Console (below) can also add
+            every property on your Google account at once. Use Connect on a site to see which
+            platform it runs and whether automatic fixes are available for it.
           </p>
         </div>
         <button
@@ -194,19 +195,13 @@ export function SitesManager() {
             onKeyDown={e => { if (e.key === 'Enter' && domain) handleAdd() }}
             className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400"
           />
-          <div className="flex gap-2 flex-wrap">
-            {BRAND_OPTIONS.map(b => (
-              <button
-                key={b}
-                onClick={() => setBrand(b)}
-                className={`text-xs px-3 py-1.5 rounded-lg border capitalize transition-colors ${
-                  brand === b ? 'bg-orange-500 text-white border-orange-500' : 'border-gray-200 text-gray-600 hover:border-gray-300'
-                }`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
+          <input
+            type="text"
+            placeholder="Site name (optional)"
+            value={brand}
+            onChange={e => setBrand(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400"
+          />
           {error && <p className="text-xs text-red-600">{error}</p>}
           <button
             onClick={handleAdd}
@@ -225,7 +220,7 @@ export function SitesManager() {
           <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-xl">
             <IconGlobe className="w-8 h-8 text-gray-300 mx-auto mb-2" />
             <p className="text-sm text-gray-400">No sites connected yet</p>
-            <p className="text-xs text-gray-400 mt-1">Add your domain so RANKO analyses your real site.</p>
+            <p className="text-xs text-gray-400 mt-1">Add your domain so the audit runs against your real site.</p>
           </div>
         ) : sites.map(site => (
           <div key={site.id} className="p-3 bg-white border border-gray-200 rounded-lg space-y-2">
@@ -248,8 +243,8 @@ export function SitesManager() {
                     : 'text-blue-600 hover:text-blue-700'}`}
                 >
                   {connections[site.id]
-                    ? `✓ ${connections[site.id].cms_type} · Change connection`
-                    : 'Connect site'}
+                    ? `✓ ${connections[site.id].cms_type} · Platform and fixes`
+                    : 'Connect'}
                 </button>
                 {!site.isPrimary && (
                   <button
@@ -381,11 +376,9 @@ export function SitesManager() {
 
       {connectTarget && (
         <ConnectSiteModal
-          siteId={connectTarget.id}
           domain={connectTarget.domain}
           currentCmsType={connections[connectTarget.id]?.cms_type || null}
           onClose={() => setConnectTarget(null)}
-          onConnected={load}
         />
       )}
     </div>

@@ -7,7 +7,7 @@ import { webflowAdapter } from './webflow-adapter'
 import { githubAdapter } from './github-adapter'
 
 export { detectCMS } from './detect-cms'
-export type { DetectedCMS } from './detect-cms'
+export type { DetectCmsResult, DetectedPlatform } from './detect-cms'
 export type { CMSAdapter, SiteCredentials, PageContent, FixApplyResult } from './types'
 
 export const SUPPORTED_PLATFORMS = ['wordpress', 'shopify', 'webflow', 'github'] as const
