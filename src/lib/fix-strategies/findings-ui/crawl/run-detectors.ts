@@ -103,7 +103,7 @@ import {
   CHUNK_LOOP_TOPIC_IDS,
   POST_CRAWL_TOPIC_IDS,
 } from '@/lib/fix-strategies/detector-scope'
-import { classifyVerdictBucket, classifySurfaceClass } from '../buckets'
+import { classifyVerdictBucket, classifySurfaceClass, logUnrecognisedVerdicts } from '../buckets'
 import { isTransformRegistered } from '../fix-run/apply-registry'
 import { sourcesForDossier } from '../sources'
 import { dossierSlugForTopic } from '../topic-registry'
@@ -1635,10 +1635,15 @@ export type RolledPersistCandidate = {
   sourceRows: unknown[]
 }
 
-export function rollupAndClassify(emits: DetectorEmit[]): {
+export function rollupAndClassify(
+  emits: DetectorEmit[],
+  opts?: { runId?: string | null },
+): {
   findings: RolledPersistCandidate[]
   internalEvidence: DetectorEmit[]
 } {
+  // One warning per (run, kind, verdict) that no bucket rule recognises.
+  logUnrecognisedVerdicts(emits, opts?.runId)
   const internalEvidence = emits.filter((e) => e.bucket === 'internal')
   const surface = emits.filter((e) => e.bucket !== 'internal')
 
