@@ -52,7 +52,6 @@ const nextConfig = {
       '/dashboard/site-audit',
       '/dashboard/site-audit/repair-order',
       '/dashboard/articles',
-      '/dashboard/humanize',
       '/dashboard/improve-article',
       '/dashboard/nlp-analyser',
       '/dashboard/roi',
