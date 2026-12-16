@@ -32,15 +32,12 @@ const nextConfig = {
     // Do not delete the page files in this pass.
     const legacyToOverview = [
       '/dashboard/write',
-      '/dashboard/keywords',
       '/dashboard/sitemap',
       '/dashboard/content',
       '/dashboard/content-roi',
       '/dashboard/improve',
       '/dashboard/nlp',
       '/dashboard/optimise',
-      '/dashboard/research',
-      '/dashboard/discovery',
       '/dashboard/articles',
       '/dashboard/improve-article',
       '/dashboard/nlp-analyser',

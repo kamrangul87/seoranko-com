@@ -5,15 +5,12 @@
  */
 export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/write',
-  '/dashboard/keywords',
   '/dashboard/sitemap',
   '/dashboard/content',
   '/dashboard/content-roi',
   '/dashboard/improve',
   '/dashboard/nlp',
   '/dashboard/optimise',
-  '/dashboard/research',
-  '/dashboard/discovery',
   // Old hub aliases that previously chained into the routes above
   '/dashboard/articles',
   '/dashboard/improve-article',
@@ -28,7 +25,7 @@ export function isLegacyDashboardPath(pathname: string): boolean {
   const path = pathname.replace(/\/$/, '') || '/'
   return LEGACY_DASHBOARD_ROUTES.some((route) => {
     if (path === route) return true
-    // Nested legacy screens (e.g. /dashboard/keywords/serp-intent)
+    // Nested legacy screens (e.g. /dashboard/sitemap/preview)
     if (path.startsWith(`${route}/`)) return true
     return false
   })
