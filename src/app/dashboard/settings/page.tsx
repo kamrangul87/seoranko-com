@@ -1,67 +1,10 @@
 'use client'
-import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { DashboardNav } from '@/components/DashboardNav'
 import { BetaOnboardingChecklist } from '@/components/BetaOnboardingChecklist'
-import { OrganisationSchemaSettings } from '@/components/OrganisationSchemaSettings'
-import { BrandLogoManager } from '@/components/BrandLogoManager'
 import { SitesManager } from '@/components/SitesManager'
-import { ChangePasswordPanel } from '@/components/ChangePasswordPanel'
-import { createClient } from '@/lib/supabase/client'
-import type { User } from '@supabase/supabase-js'
 
-interface OrgSettings {
-  org_name: string
-  org_url: string
-  org_description: string
-  org_linkedin: string
-  org_twitter: string
-  org_github: string
-  org_address_country: string
-  org_founding_year: string
-}
-
-export default function SettingsPage() {
-  const [orgInitial, setOrgInitial] = useState<Partial<OrgSettings>>({})
-  const [loading, setLoading] = useState(true)
-  const [userId, setUserId] = useState<string | null>(null)
-
-  useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data: { user } }: { data: { user: User | null } }) => {
-      if (!user) { setLoading(false); return }
-      setUserId(user.id)
-      const { data } = await supabase.from('user_profiles').select('*').eq('id', user.id).single()
-      if (data) {
-        setOrgInitial({
-          org_name: data.org_name || '',
-          org_url: data.org_url || data.website_url || '',
-          org_description: data.org_description || '',
-          org_linkedin: data.org_linkedin || '',
-          org_twitter: data.org_twitter || '',
-          org_github: data.org_github || '',
-          org_address_country: data.org_address_country || '',
-          org_founding_year: data.org_founding_year ? String(data.org_founding_year) : '',
-        })
-      }
-      setLoading(false)
-    })
-  }, [])
-
-  async function handleSaveOrg(data: OrgSettings) {
-    if (!userId) return
-    const supabase = createClient()
-    await supabase.from('user_profiles').update({
-      org_name: data.org_name,
-      org_url: data.org_url,
-      org_description: data.org_description,
-      org_linkedin: data.org_linkedin,
-      org_twitter: data.org_twitter,
-      org_github: data.org_github,
-      org_address_country: data.org_address_country,
-      org_founding_year: data.org_founding_year ? parseInt(data.org_founding_year) : null,
-    }).eq('id', userId)
-  }
-
+export default function SitesPage() {
   return (
     <div className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F] overflow-hidden" style={{ fontFamily: "'Outfit', sans-serif", fontSize: '15px' }}>
       <DashboardNav />
@@ -70,8 +13,8 @@ export default function SettingsPage() {
           <div className="mb-8">
             <h1 className="text-2xl font-bold mb-1">Sites</h1>
             <p className="text-[#6B6B6B] text-sm">
-              Connect domains and GitHub write access. WordPress / Shopify / Webflow remain
-              experimental until credential-proven.
+              Add your domains, connect GitHub for automatic fixes, and connect Google Search
+              Console to see what Google last recorded for each URL.
             </p>
           </div>
 
@@ -79,32 +22,24 @@ export default function SettingsPage() {
             <BetaOnboardingChecklist />
           </div>
 
-          {loading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="h-24 bg-white border border-[#E8E8E4] rounded-[10px] animate-pulse" />
-              ))}
+          <div className="space-y-6">
+            <div id="sites" className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
+              <SitesManager />
             </div>
-          ) : (
-            <div className="space-y-6">
-              <div
-                id="account"
-                className="bg-white border border-[#E8E8E4] rounded-[10px] p-6"
+            <div id="search-console" className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
+              <h3 className="text-base font-semibold text-gray-900">Google Search Console</h3>
+              <p className="text-xs text-gray-500 mt-0.5 mb-3">
+                Connect your Google account, choose which properties to track, and run URL
+                Inspection to compare Google&apos;s view with the crawler&apos;s.
+              </p>
+              <Link
+                href="/dashboard/settings/search-console"
+                className="inline-flex items-center text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-lg"
               >
-                <ChangePasswordPanel />
-              </div>
-              {/* Connected sites — every diagnostic tool runs against these */}
-              <div id="sites" className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <SitesManager />
-              </div>
-              <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <OrganisationSchemaSettings initial={orgInitial} onSave={handleSaveOrg} />
-              </div>
-              <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <BrandLogoManager />
-              </div>
+                Open Search Console
+              </Link>
             </div>
-          )}
+          </div>
         </div>
       </main>
     </div>

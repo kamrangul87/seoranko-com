@@ -214,12 +214,12 @@ describe('dashboard-focus claim discipline', () => {
     }
     const joined = strings.join(' ')
     expect(joined).not.toMatch(/\b(Write|Keywords|Rankings|Briefs|AI Visibility|Sitemap|Home|Articles)\b/)
-    expect(joined).toMatch(/Overview/)
     expect(joined).toMatch(/Sites/)
     expect(joined).toMatch(/Audit/)
-    expect(joined).toMatch(/Diagnostics/)
-    expect(joined).toMatch(/Receipts/)
+    expect(joined).toMatch(/Fixes/)
     expect(joined).toMatch(/Billing/)
+    expect(joined).toMatch(/Settings/)
+    expect(joined).not.toMatch(/Diagnostics|Experiments|Google status/)
     expect(joined).not.toMatch(/\bFindings\b/)
   })
 

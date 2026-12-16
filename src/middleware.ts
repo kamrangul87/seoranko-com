@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isLegacyDashboardPath } from '@/lib/legacy-dashboard-routes'
+import { isAdminOnlyDashboardPath, isSignedInDashboardPath } from '@/lib/dashboard-routes'
+import { adminRouteNotFound, isOwnerRequest } from '@/lib/auth/admin-route-middleware'
 import { redirectAuthCodeIfNeeded } from '@/lib/auth/auth-callback-middleware'
 
 // Public routes — never require auth
@@ -52,13 +54,21 @@ export async function middleware(request: NextRequest) {
     (c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'),
   )
 
-  // Protect dashboard — redirect unauthenticated users to login
-  if (!isAuthenticated && pathname.startsWith('/dashboard')) {
+  // Owner-only pages (Diagnostics, Experiments): real 404 for anyone else.
+  if (isAdminOnlyDashboardPath(pathname)) {
+    if (!isAuthenticated) return adminRouteNotFound(request, 'no-session')
+    if (!(await isOwnerRequest(request))) return adminRouteNotFound(request, 'not-owner')
+    return NextResponse.next()
+  }
+
+  // Protect dashboard — redirect unauthenticated users to login, but only for
+  // real signed-in pages. Owner-only pages decide on the server (404 for
+  // anyone else) and unknown /dashboard paths fall through to Next's 404.
+  if (!isAuthenticated && isSignedInDashboardPath(pathname)) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  // Legacy content/keyword/ranking surfaces → Overview (temporary 307).
-  // Page files stay in the tree; only the URL becomes unreachable.
+  // Legacy surfaces kept in the tree → Overview (temporary 307).
   if (isAuthenticated && isLegacyDashboardPath(pathname)) {
     return NextResponse.redirect(new URL('/dashboard', request.url), 307)
   }
