@@ -7,7 +7,6 @@ export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/write',
   '/dashboard/keywords',
   '/dashboard/rankings',
-  '/dashboard/briefs',
   '/dashboard/ai-visibility',
   '/dashboard/sitemap',
   '/dashboard/content',

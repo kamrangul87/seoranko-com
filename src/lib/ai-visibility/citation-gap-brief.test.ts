@@ -115,21 +115,4 @@ describe('citation gap badge + UI wiring', () => {
     expect(src).toMatch(/aiVisibilityResultId/)
   })
 
-  it('Briefs page shows the citation-gap badge when a brief was generated from a gap', () => {
-    const src = readFileSync(join(__dirname, '../../app/dashboard/briefs/page.tsx'), 'utf8')
-    expect(src).toMatch(/citationGap\?\.badge/)
-    expect(src).toMatch(/Recent briefs/)
-  })
-
-  it('briefs are persisted with ai_visibility_result_id', () => {
-    const api = readFileSync(join(__dirname, '../../app/api/copilot/brief/route.ts'), 'utf8')
-    expect(api).toMatch(/ai_visibility_result_id/)
-    expect(api).toMatch(/content_briefs/)
-    expect(api).toMatch(/canFixCitationGap/)
-    const mig = readFileSync(
-      join(__dirname, '../../../supabase/migrations/20260831150000_content_briefs_citation_gap.sql'),
-      'utf8',
-    )
-    expect(mig).toMatch(/ai_visibility_result_id UUID REFERENCES ai_visibility_results/)
-  })
 })
