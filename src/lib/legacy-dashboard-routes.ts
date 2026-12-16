@@ -1,21 +1,9 @@
 /**
- * Legacy content / keyword / ranking dashboard surfaces.
- * Kept in the tree but unreachable — temporary 307 → /dashboard.
- * Do not delete page files in the dashboard-focus pass.
+ * Dashboard surfaces kept in the tree but unreachable — temporary 307 →
+ * /dashboard. Removed products were deleted outright in Phase 1 (404).
  */
 export const LEGACY_DASHBOARD_ROUTES = [
-  '/dashboard/write',
   '/dashboard/sitemap',
-  '/dashboard/content',
-  '/dashboard/content-roi',
-  '/dashboard/improve',
-  '/dashboard/nlp',
-  '/dashboard/optimise',
-  // Old hub aliases that previously chained into the routes above
-  '/dashboard/articles',
-  '/dashboard/improve-article',
-  '/dashboard/nlp-analyser',
-  '/dashboard/roi',
 ] as const
 
 export type LegacyDashboardRoute = (typeof LEGACY_DASHBOARD_ROUTES)[number]

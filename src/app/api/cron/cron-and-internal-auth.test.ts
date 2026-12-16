@@ -29,24 +29,9 @@ const ROUTES: Array<{
     load: async () => import('./gsc-sync/route'),
   },
   {
-    name: 'cron/repair-articles',
-    method: 'GET',
-    load: async () => import('./repair-articles/route'),
-  },
-  {
     name: 'cron/scheduled-recrawl',
     method: 'GET',
     load: async () => import('./scheduled-recrawl/route'),
-  },
-  {
-    name: 'cron/verify-liveness',
-    method: 'GET',
-    load: async () => import('./verify-liveness/route'),
-  },
-  {
-    name: 'cron/verify-publications',
-    method: 'GET',
-    load: async () => import('./verify-publications/route'),
   },
   {
     name: 'internal/heartbeat',

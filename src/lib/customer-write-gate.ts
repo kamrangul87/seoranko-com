@@ -153,14 +153,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     purpose: 'legacy-direct-push' as const,
     finalState: 'disabled-behind-flag',
   },
-  {
-    id: 'publisher-adapters',
-    path: 'src/lib/publisher-adapters/* + article-publisher.publishArticle',
-    stack: 'legacy',
-    writes: 'Live CMS publish / GitHub main Contents PUT',
-    purpose: 'legacy-cms-publish' as const,
-    finalState: 'disabled-behind-flag',
-  },
 ] as const
 
 /** Low-level writer symbols that MUST call requireActiveCustomerWriteGate. */
@@ -171,11 +163,6 @@ export const CUSTOMER_WRITE_LOW_LEVEL_WRITERS = [
   'webflow-adapter.publishSite',
   'webflow-adapter.writeBody',
   'wordpress-connector.updateContent',
-  'github-publisher.publish',
-  'wordpress-publisher.publish',
-  'shopify-publisher.publish',
-  'webflow-publisher.publish',
-  'universal-tag-publisher.publish',
   'findings.commitFileViaPullRequest',
   'findings.mergePullRequest',
   'findings.openRevertPullRequest',

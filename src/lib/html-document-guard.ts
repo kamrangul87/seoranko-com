@@ -1,17 +1,7 @@
 // src/lib/html-document-guard.ts
-// articles.content is a BODY-ONLY FRAGMENT by design: the real <head>/<body>
-// for the live public page is built by
-// app/(public)/blog/[brand]/[slug]/page.tsx's own generateMetadata + root
-// layout, not by re-parsing this fragment (see content-render.ts's own
-// comment on this). The model occasionally wraps its draft in a full
-// <!DOCTYPE html><html><head>...</head> document skeleton anyway — when it
-// does, everything the pipeline appends afterward (canonical link, OG/
-// Twitter meta, JSON-LD schema) lands AFTER the model's own </html>, and the
-// draft itself is missing a real <body> tag. This is a genuine structural
-// defect wherever the raw fragment is consumed directly: the article-
-// download export route, and the public page's extractRenderableBody, which
-// only strips <meta>/<script>/<link rel="canonical"> children — not the
-// <html>/<head>/<body> container tags themselves.
+// Strips stray document-wrapper tags (<!DOCTYPE>, <html>, <head>, <body>)
+// from an HTML body fragment so later mutations do not land outside the
+// real document. Used by fix-agent-html-mutations.
 
 export interface DocumentGuardResult {
   html: string

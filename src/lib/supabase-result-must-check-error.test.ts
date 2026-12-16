@@ -2,7 +2,7 @@
  * Static guard: supabase-js `data` must not be treated as an empty success
  * without checking `error` in the same destructure.
  *
- * Scans API routes + cron + verification/freshness libs — the surfaces where
+ * Scans cron, heartbeat, GSC and findings API routes — the surfaces where
  * this bug class has shipped as `{ success: true, sent: 0 }` / verified.
  */
 import { describe, expect, it } from 'vitest'
@@ -13,10 +13,9 @@ const ROOT = path.join(__dirname, '..', '..')
 
 const SCAN_DIRS = [
   'src/app/api/cron',
-  'src/lib/drift-tracker.ts',
-  'src/lib/publisher-verification-runner.ts',
-  'src/lib/publish-verification.ts',
-  'src/app/api/publish/verify/route.ts',
+  'src/app/api/internal',
+  'src/app/api/gsc',
+  'src/app/api/fix-strategies',
 ]
 
 const ASSIGN =

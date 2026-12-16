@@ -126,13 +126,6 @@ describe('customer write gate', () => {
       'webflow-adapter.publishSite': 'src/lib/site-adapters/webflow-adapter.ts',
       'webflow-adapter.writeBody': 'src/lib/site-adapters/webflow-adapter.ts',
       'wordpress-connector.updateContent': 'src/lib/wordpress-connector.ts',
-      'github-publisher.publish': 'src/lib/publisher-adapters/github-publisher.ts',
-      'wordpress-publisher.publish':
-        'src/lib/publisher-adapters/wordpress-publisher.ts',
-      'shopify-publisher.publish': 'src/lib/publisher-adapters/shopify-publisher.ts',
-      'webflow-publisher.publish': 'src/lib/publisher-adapters/webflow-publisher.ts',
-      'universal-tag-publisher.publish':
-        'src/lib/publisher-adapters/universal-tag-publisher.ts',
       'findings.commitFileViaPullRequest':
         'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-commit.ts',
       'findings.mergePullRequest':
