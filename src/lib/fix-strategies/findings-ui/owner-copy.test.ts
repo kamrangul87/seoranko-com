@@ -206,8 +206,9 @@ describe('homepage claim discipline (docs/POSITIONING.md)', () => {
 describe('dashboard-focus claim discipline', () => {
   it('NAV_ITEMS labels and descriptions avoid banned claim words and legacy content labels', () => {
     const strings = NAV_ITEMS.flatMap((i) => [i.label, i.description])
-    // 10 nav items × (label + description)
-    expect(strings.length).toBe(20)
+    // every nav item has a label and a description
+    expect(strings.length).toBe(NAV_ITEMS.length * 2)
+    expect(strings.every((x) => typeof x === 'string' && x.length > 0)).toBe(true)
     for (const s of strings) {
       expect(s).not.toMatch(BANNED_CLAIM_WORDS_RE)
     }
