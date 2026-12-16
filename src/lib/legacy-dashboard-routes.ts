@@ -7,7 +7,6 @@ export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/write',
   '/dashboard/keywords',
   '/dashboard/rankings',
-  '/dashboard/ai-visibility',
   '/dashboard/sitemap',
   '/dashboard/content',
   '/dashboard/content-roi',
@@ -20,7 +19,6 @@ export const LEGACY_DASHBOARD_ROUTES = [
   '/dashboard/performance',
   '/dashboard/ranking-agent',
   '/dashboard/site-audit',
-  '/dashboard/site-audit/repair-order',
   // Old hub aliases that previously chained into the routes above
   '/dashboard/articles',
   '/dashboard/improve-article',
