@@ -439,6 +439,51 @@ describe('fix-run fixture acceptance (3 defects → 1 PR)', () => {
     return last
   }
 
+  it.each([
+    // Partial recrawl (another URL failed) still confirms findings whose own
+    // page was re-fetched and no longer shows the finding.
+    ['partial', () => true, 'recrawl_confirmed', 'finding_absent_after_recrawl'],
+    // The recrawl never fetched the page: not re-observed proves nothing.
+    ['partial', () => false, 'recrawl_not_confirmed', 'page_not_refetched'],
+    ['failed', () => true, 'recrawl_not_confirmed', 'recrawl_failed'],
+  ] as const)(
+    'recrawl %s, source re-read=%s → outcome %s (%s), per finding',
+    async (crawlStatus, refetched, step, reason) => {
+      await seedThreeFindings()
+      const repo = createFixtureGithubRepo({
+        'public/a.html': '<html><body>A</body></html>',
+        'public/b.html': '<html><body>B</body></html>',
+        'public/c.html': '<html><body>C</body></html>',
+      })
+      const started = await startFixRun({
+        userId: 'user-fix',
+        siteId: 'site-fix',
+        siteDomain: 'fixture.example',
+        githubConnected: true,
+      })
+      if (!started.ok) throw new Error('start failed')
+      const deps: TickDeps = {
+        ...buildDeps(repo),
+        recrawl: fakeRecrawlOps({ status: crawlStatus, sourceRefetched: refetched }),
+      }
+      let state = await drain(started.run.id, deps)
+      await approveFixRun({ runId: started.run.id, userId: 'user-fix' })
+      for (let i = 0; i < 20 && state.run.phase !== 'done'; i++) {
+        state = await tickFixRun({ runId: started.run.id, userId: 'user-fix', deps })
+      }
+      expect(state.run.phase).toBe('done')
+      const outcomes = memoryOutcomeRows.filter((r) => r.run_id === state.run.id)
+      expect(outcomes).toHaveLength(3)
+      for (const o of outcomes) {
+        expect(o.terminal_step).toBe(step)
+        expect(o.reason).toBe(reason)
+        expect(o.deployment_id).toMatch(/^fixture-deploy-/)
+        expect(o.recrawl_result?.crawlStatus).toBe(crawlStatus)
+        expect(o.recrawl_result?.sourceRefetched).toBe(refetched())
+      }
+    },
+  )
+
   it('one run = one branch = one PR; each item preview-verified via re-fetch; approve → verified live', async () => {
     await seedThreeFindings()
     const repo = createFixtureGithubRepo({

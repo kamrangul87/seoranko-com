@@ -5,7 +5,12 @@
 import type { RecrawlOps } from './recrawl'
 
 export function fakeRecrawlOps(
-  opts: { observed?: (findingId: string) => boolean; status?: string } = {},
+  opts: {
+    observed?: (findingId: string) => boolean
+    status?: string
+    /** Default: every finding's evidence source was re-read. */
+    sourceRefetched?: (findingId: string) => boolean
+  } = {},
 ): RecrawlOps & { started: string[] } {
   const started: string[] = []
   return {
@@ -20,6 +25,16 @@ export function fakeRecrawlOps(
     },
     async observed(findingId) {
       return opts.observed ? opts.observed(findingId) : false
+    },
+    async sourceCheck(findingId) {
+      const refetched = opts.sourceRefetched ? opts.sourceRefetched(findingId) : true
+      return {
+        source: 'page' as const,
+        sourceUrl: null,
+        refetched,
+        httpStatus: refetched ? 200 : null,
+        detail: refetched ? 'page re-fetched by the recrawl' : 'page not fetched by the recrawl',
+      }
     },
   }
 }
