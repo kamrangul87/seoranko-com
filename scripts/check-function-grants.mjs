@@ -57,7 +57,7 @@ async function main() {
       select
         p.proname as function_name,
         pg_get_function_identity_arguments(p.oid) as args,
-        (select array_agg(r.rolname order by r.rolname) from pg_roles r
+        (select array_agg(r.rolname::text order by r.rolname) from pg_roles r
          where has_function_privilege(r.oid, p.oid, 'EXECUTE')
            and r.rolname in ('anon', 'authenticated')) as anon_or_auth_grants
       from pg_proc p
