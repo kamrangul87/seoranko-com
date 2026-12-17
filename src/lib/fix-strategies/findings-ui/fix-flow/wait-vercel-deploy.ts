@@ -775,7 +775,13 @@ export function previewPageUrl(previewOrigin: string, productionPageUrl: string)
 }
 
 export type ProductionDeployWaitResult =
-  | { ok: true; detail: string; source: 'github_deployment' | 'commit_status' }
+  | {
+      ok: true
+      detail: string
+      source: 'github_deployment' | 'commit_status'
+      /** GitHub deployment id when READY came from a deployment status. */
+      deploymentId?: string
+    }
   | { ok: false; error: string; pending?: boolean }
 
 function isProductionEnvironment(d: GhDeployment): boolean {
@@ -828,6 +834,7 @@ export async function checkProductionDeployOnce(input: {
           ok: true,
           detail: `Production deployment ${d.id} ready for ${sha.slice(0, 7)}`,
           source: 'github_deployment',
+          deploymentId: String(d.id),
         }
       }
       if (

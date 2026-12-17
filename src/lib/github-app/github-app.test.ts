@@ -74,11 +74,12 @@ describe('buildSeorankoGithubAppManifest', () => {
       contents: 'write',
       pull_requests: 'write',
       statuses: 'write',
+      deployments: 'read',
       metadata: 'read',
     })
     // installation / installation_repositories are auto-delivered and rejected
     // if listed ("Default events unsupported").
-    expect(m.default_events).toEqual([])
+    expect(m.default_events).toEqual(['pull_request', 'deployment_status'])
     for (const ev of GITHUB_APP_MANIFEST_UNSUPPORTED_EVENTS) {
       expect(m.default_events as string[]).not.toContain(ev)
     }

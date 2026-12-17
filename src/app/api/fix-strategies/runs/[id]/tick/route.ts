@@ -14,11 +14,7 @@ import {
   type GithubPrCreds,
 } from '@/lib/fix-strategies/findings-ui/fix-run'
 import { resolveGithubAppRepoCreds } from '@/lib/github-app/resolve-repo-creds'
-import { startCrawlRun } from '@/lib/fix-strategies/findings-ui/crawl/orchestrator'
-import { drainCrawlRunToTerminal } from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl'
-import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import { requireMasterUser } from '@/lib/github-app/require-master'
-import { planLimitsForUser } from '@/lib/stripe/entitlements'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -216,28 +212,6 @@ export async function POST(
         ops: createLiveGithubOps(),
         creds,
         siteOrigin: `https://${site.domain}`,
-        startRecrawl: async (siteId) => {
-          // Must drain — startCrawlRun alone leaves status=queued and findings stay open.
-          // Plan page cap applies to the post-fix recrawl like any other crawl.
-          const limits = await planLimitsForUser({ userId: user.id, email: user.email })
-          const started = await startCrawlRun({
-            siteId,
-            userId: user.id,
-            origin: `https://${site.domain}`,
-            maxUrls: limits.crawlPagesPerRun,
-            planPageLimit: { planLabel: limits.planLabel },
-          })
-          const drained = await drainCrawlRunToTerminal(
-            started.runId,
-            getFindingsStore(),
-          )
-          console.info('[fix-strategies/runs/tick] post-run recrawl drained', {
-            runId: started.runId,
-            status: drained.status,
-            done: drained.done,
-            finishedAt: drained.finishedAt,
-          })
-        },
       }),
     })
 

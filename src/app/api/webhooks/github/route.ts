@@ -5,12 +5,19 @@ import {
   upsertInstallation,
 } from '@/lib/github-app/store'
 import { verifyGithubWebhookSignature } from '@/lib/github-app/webhook'
+import {
+  createSupabaseFixRunEventDeps,
+  handleFixRunEvent,
+  parseFixRunEvent,
+} from '@/lib/github-app/fix-run-events'
+import { waitUntil } from '@vercel/functions'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * POST /api/webhooks/github
- * Verifies X-Hub-Signature-256, handles installation / installation_repositories.
+ * Verifies X-Hub-Signature-256, handles installation / installation_repositories,
+ * and advances matching fix runs on pull_request / deployment_status.
  */
 export async function POST(req: NextRequest) {
   const rawBody = await req.text()
@@ -23,6 +30,10 @@ export async function POST(req: NextRequest) {
   }
 
   if (!verifyGithubWebhookSignature(rawBody, signature, app.webhookSecret)) {
+    console.warn('[github-webhook] signature rejected', {
+      event,
+      deliveryId: req.headers.get('x-github-delivery'),
+    })
     return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
   }
 
@@ -85,6 +96,26 @@ export async function POST(req: NextRequest) {
       raw: payload,
     })
     return NextResponse.json({ ok: true, handled: 'installation_repositories' })
+  }
+
+  // Fix runs: a PR / deployment event triggers a lease-guarded tick of the
+  // matching run. Ack now (GitHub's delivery timeout is 10 s); the tick runs
+  // after the response.
+  const fixEvent = parseFixRunEvent(
+    event,
+    payload,
+    req.headers.get('x-github-delivery'),
+  )
+  if (fixEvent) {
+    waitUntil(
+      handleFixRunEvent(fixEvent, createSupabaseFixRunEventDeps()).catch((err) => {
+        console.error('[github-webhook] fix run event failed', {
+          event,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }),
+    )
+    return NextResponse.json({ ok: true, handled: `${event}:fix_run` })
   }
 
   // Acknowledge other events without failing delivery.

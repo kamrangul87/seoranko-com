@@ -3,6 +3,7 @@
  * Guards the saveRun-touch-all-items + cursor re-entry loop class.
  */
 
+import { fakeRecrawlOps } from './fake-recrawl'
 import { describe, expect, it, beforeEach } from 'vitest'
 import {
   resetMemoryFindingsStore,
@@ -144,7 +145,7 @@ describe('7-item apply → preview (exactly once each)', () => {
           repo.productionContent.get(file) || repo.production.get(file) || ''
         return { ok: !!body, body, status: body ? 200 : 404 }
       },
-      startRecrawl: async () => {},
+      recrawl: fakeRecrawlOps(),
     }
 
     let last = await tickFixRun({

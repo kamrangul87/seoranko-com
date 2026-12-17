@@ -109,7 +109,7 @@ export type GithubOps = {
     creds: GithubPrCreds
     mergeSha: string
   }): Promise<
-    | { ok: true; detail: string }
+    | { ok: true; detail: string; deploymentId?: string }
     | { ok: false; error: string; pending?: boolean }
   >
 }
@@ -478,7 +478,9 @@ export function createLiveGithubOps(): GithubOps {
         accessToken: creds.accessToken,
         fetchImpl: fetch,
       })
-      if (once.ok) return { ok: true, detail: once.detail }
+      if (once.ok) {
+        return { ok: true, detail: once.detail, deploymentId: once.deploymentId }
+      }
       return {
         ok: false,
         pending: once.pending !== false,

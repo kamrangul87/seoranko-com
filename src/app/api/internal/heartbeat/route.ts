@@ -13,6 +13,7 @@ import {
   runHeartbeat,
 } from '@/lib/run-heartbeat'
 import { recoverStaleFixReceipts } from '@/lib/fix-strategies/findings-ui/fix-run/recover-stale-prs'
+import { reconcileMissingOutcomes } from '@/lib/fix-strategies/findings-ui/fix-run/outcomes'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -31,10 +32,17 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error('[internal/heartbeat] recover stale PRs', err)
     }
+    let outcomes: Awaited<ReturnType<typeof reconcileMissingOutcomes>> | null = null
+    try {
+      outcomes = await reconcileMissingOutcomes({ limit: 5 })
+    } catch (err) {
+      console.error('[internal/heartbeat] reconcile outcomes', err)
+    }
     return NextResponse.json({
       ok: true,
       ...result,
       receiptRecovery: receipts,
+      outcomeReconcile: outcomes,
     })
   } catch (err) {
     console.error('[internal/heartbeat]', err)

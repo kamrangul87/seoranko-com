@@ -249,3 +249,69 @@ describe('runHeartbeat', () => {
     expect(progress[0]).toMatch(/^crawl-post-1:/)
   })
 })
+
+describe('fix-run 24 h attention rule + external-wait watchdog exemption', () => {
+  const DAY = 24 * 60 * 60_000
+
+  it('flags a fix run non-terminal for more than 24 h, once, with a reason', async () => {
+    const flags: Array<{ id: string; reason: string }> = []
+    const old = baseRun({
+      kind: 'fix',
+      id: 'fix-old',
+      phase: 'await_approval',
+      createdAt: new Date(Date.now() - DAY - 60_000).toISOString(),
+    })
+    const deps = makeDeps({
+      listUnfinished: async () => [old],
+      flagNeedsHumanAttention: async (run, reason) => {
+        flags.push({ id: run.id, reason })
+      },
+    })
+    const r = await runHeartbeat(deps)
+    expect(flags).toEqual([
+      { id: 'fix-old', reason: expect.stringMatching(/^awaiting_owner_merge/) },
+    ])
+    expect(r.flagged).toHaveLength(1)
+    // Already flagged → not flagged again.
+    const again = await runHeartbeat(
+      makeDeps({
+        listUnfinished: async () => [{ ...old, needsHumanAttention: true }],
+        flagNeedsHumanAttention: async (run, reason) => {
+          flags.push({ id: run.id, reason })
+        },
+      }),
+    )
+    expect(again.flagged).toHaveLength(0)
+    expect(flags).toHaveLength(1)
+  })
+
+  it('does not flag a fix run younger than 24 h', async () => {
+    const flag = vi.fn()
+    const r = await runHeartbeat(
+      makeDeps({
+        listUnfinished: async () => [
+          baseRun({ kind: 'fix', id: 'f', createdAt: new Date(Date.now() - DAY + 60_000).toISOString() }),
+        ],
+        flagNeedsHumanAttention: flag,
+      }),
+    )
+    expect(flag).not.toHaveBeenCalled()
+    expect(r.flagged).toHaveLength(0)
+  })
+
+  it('a fix run waiting on its recrawl is not failed by the 15 min watchdog', async () => {
+    const deps = makeDeps({
+      listUnfinished: async () => [
+        baseRun({
+          kind: 'fix',
+          id: 'fix-recrawl',
+          phase: 'recrawl',
+          lastProgressAt: new Date(Date.now() - WATCHDOG_NO_PROGRESS_MS - 60_000).toISOString(),
+        }),
+      ],
+    })
+    const r = await runHeartbeat(deps)
+    expect(r.failed).toHaveLength(0)
+    expect(deps.ticks).toEqual([{ kind: 'fix', id: 'fix-recrawl' }])
+  })
+})

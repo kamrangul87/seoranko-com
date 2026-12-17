@@ -1,3 +1,4 @@
+import { fakeRecrawlOps } from './fake-recrawl'
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   resetMemoryFindingsStore,
@@ -114,7 +115,7 @@ describe('verify_production_next fallback without GitHub creds', () => {
         const body = ok ? '<html><body><!-- data-seoranko-fix="marker" --></body></html>' : ''
         return { ok, status: ok ? 200 : 404, body }
       },
-      startRecrawl: async () => {},
+      recrawl: fakeRecrawlOps(),
     }
 
     // First tick should assume production READY by timeout and verify the item.

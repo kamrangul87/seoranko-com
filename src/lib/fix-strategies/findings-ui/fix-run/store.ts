@@ -12,6 +12,7 @@ import type {
   FixRunSummary,
 } from './types'
 import { computeSummary } from './phases'
+import { assertRunTransition, FixRunCasConflictError } from './transitions'
 
 function nowIso() {
   return new Date().toISOString()
@@ -141,6 +142,11 @@ export type FixRunStore = {
   listActiveForSite(siteId: string, userId: string): Promise<FixRun | null>
 }
 
+async function recordOutcomesOnDone(run: FixRun): Promise<void> {
+  const { recordOutcomesForFinishedRun } = await import('./outcomes')
+  await recordOutcomesForFinishedRun(run)
+}
+
 // ── Memory ──────────────────────────────────────────────────────────
 
 const memoryRuns = new Map<string, FixRun>()
@@ -210,6 +216,12 @@ export function createMemoryFixRunStore(): FixRunStore {
     async saveRun(run, opts) {
       void opts
       const existing = memoryRuns.get(run.id)
+      if (existing) {
+        assertRunTransition(run.id, existing.phase, run.phase, {
+          mergeSha: run.mergeSha,
+          mergedAt: run.mergedAt ?? null,
+        })
+      }
       const safeCursor = Math.max(
         run.itemCursor,
         existing?.itemCursor ?? 0,
@@ -222,6 +234,9 @@ export function createMemoryFixRunStore(): FixRunStore {
         updatedAt: nowIso(),
       }
       memoryRuns.set(run.id, next)
+      if (next.phase === 'done' && existing?.phase !== 'done') {
+        await recordOutcomesOnDone(next)
+      }
       return structuredClone(next)
     },
 
@@ -379,6 +394,14 @@ export function createSupabaseFixRunStore(): FixRunStore {
         .eq('user_id', run.userId)
         .maybeSingle()
       const merged = mergeRunForSave(run, freshRow as Record<string, unknown> | null)
+      const dbPhase = (freshRow?.phase as FixRunPhase | undefined) ?? null
+      // State machine guard: only legal transitions from the phase in the DB.
+      if (dbPhase) {
+        assertRunTransition(merged.id, dbPhase, merged.phase, {
+          mergeSha: merged.mergeSha,
+          mergedAt: merged.mergedAt ?? null,
+        })
+      }
 
       // Re-read cursor immediately before write — overlapping ticks must not
       // clobber a higher item_cursor with a stale in-memory 0/1.
@@ -417,14 +440,17 @@ export function createSupabaseFixRunStore(): FixRunStore {
         updated_at: nowIso(),
       }
       // Never lower item_cursor (lost-update guard for overlapping ticks).
+      // Compare-and-set on the phase read above: a concurrent tick (heartbeat,
+      // webhook, browser) that already moved the run makes this write a no-op.
       const attemptUpdate = async (patch: Record<string, unknown>) => {
-        return supabase
+        let q = supabase
           .from('fix_strategies_runs')
           .update(patch)
           .eq('id', merged.id)
           .eq('user_id', merged.userId)
           .lte('item_cursor', merged.itemCursor)
-          .select('id')
+        if (dbPhase) q = q.eq('phase', dbPhase)
+        return q.select('id')
       }
 
       let { data: bumped, error } = await attemptUpdate(runPatch)
@@ -444,23 +470,36 @@ export function createSupabaseFixRunStore(): FixRunStore {
       }
       if (error) throw new Error(String(error.message))
       if (!bumped?.length) {
-        // DB cursor already ahead — still persist other fields, keep DB cursor.
         const { item_cursor: _drop, ...rest } = runPatch
         void _drop
         const { data: latest } = await supabase
           .from('fix_strategies_runs')
-          .select('item_cursor')
+          .select('item_cursor, phase')
           .eq('id', merged.id)
           .maybeSingle()
+        const latestPhase = (latest?.phase as FixRunPhase | undefined) ?? null
+        if (dbPhase && latestPhase !== dbPhase) {
+          console.warn('[fix-run] compare-and-set lost — write dropped', {
+            runId: merged.id,
+            caller,
+            expectedPhase: dbPhase,
+            actualPhase: latestPhase,
+            attemptedPhase: merged.phase,
+          })
+          throw new FixRunCasConflictError(merged.id, dbPhase, latestPhase)
+        }
+        // DB cursor already ahead — still persist other fields, keep DB cursor.
         merged.itemCursor = Math.max(
           merged.itemCursor,
           Number(latest?.item_cursor ?? 0),
         )
-        const { error: e2 } = await supabase
+        let q2 = supabase
           .from('fix_strategies_runs')
           .update(rest)
           .eq('id', merged.id)
           .eq('user_id', merged.userId)
+        if (dbPhase) q2 = q2.eq('phase', dbPhase)
+        const { error: e2 } = await q2
         if (e2) throw new Error(e2.message)
       }
 
@@ -540,11 +579,16 @@ export function createSupabaseFixRunStore(): FixRunStore {
         item.previewVerifiedAt = nextPreviewAt
         item.productionVerifiedAt = nextProdAt
       }
-      return {
+      const saved = {
         ...merged,
         summary: computeSummary(merged.items),
         updatedAt: nowIso(),
       }
+      // Terminal transition → one fix_outcomes row per item (append-only).
+      if (saved.phase === 'done' && dbPhase !== 'done') {
+        await recordOutcomesOnDone(saved)
+      }
+      return saved
     },
 
     async claimItemForApply(itemId, runId) {

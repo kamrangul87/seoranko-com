@@ -38,9 +38,3 @@ export { persistedToUiFinding, aggregateLeftAlone } from './map-persisted'
 export { TOPIC_DOSSIER_SLUG, dossierSlugForTopic } from './topic-registry'
 export { loadSourceRows, sourcesForDossier } from './sources'
 export { buildDemoFindings, DEMO_RUN_META } from './demo-run'
-export {
-  getFixFlow,
-  approveFix,
-  commitFix,
-  verifyFix,
-} from './fix-flow-store'
