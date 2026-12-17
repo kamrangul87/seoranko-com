@@ -93,8 +93,14 @@ export const OUTCOME_TERMINAL_STEPS = [
   'production_verify_failed',
   'merge_blocked',
   'abandoned',
+  // Would have been recrawl_confirmed, but the proof is incomplete (no live
+  // after-evidence, no deployment ID or no recrawl result). Never "verified".
+  'evidence_incomplete',
 ] as const
 export type OutcomeTerminalStep = (typeof OUTCOME_TERMINAL_STEPS)[number]
+
+/** The only terminal step that counts as "verified". */
+export const VERIFIED_TERMINAL_STEP: OutcomeTerminalStep = 'recrawl_confirmed'
 
 /**
  * Terminal step + machine-readable reason for one item of a finished run.
@@ -189,6 +195,72 @@ export function dossierVersion(
   return commitSha ? `${slug}@${commitSha.slice(0, 12)}` : slug
 }
 
+/**
+ * What a verified outcome is missing, as stable field names. Empty = complete.
+ *
+ * A verified outcome must carry:
+ * - after_evidence from the live production fetch: URL, HTTP 2xx status, the
+ *   asserted value (postconditionMet === true with its detail), body SHA-256
+ *   and fetch time;
+ * - deployment_id of the production deployment that served it;
+ * - recrawl_result from a completed recrawl that did not re-observe the finding.
+ */
+export function missingVerifiedEvidence(
+  row: Pick<FixOutcomeRow, 'after_evidence' | 'deployment_id' | 'recrawl_result'>,
+): string[] {
+  const missing: string[] = []
+  const a = row.after_evidence as Partial<LiveEvidence> | null
+  if (!a) {
+    missing.push('after_evidence')
+  } else {
+    if (typeof a.url !== 'string' || !a.url.trim()) missing.push('after_evidence.url')
+    if (typeof a.status !== 'number' || a.status < 200 || a.status > 299) {
+      missing.push('after_evidence.status')
+    }
+    if (a.postconditionMet !== true || typeof a.detail !== 'string' || !a.detail.trim()) {
+      missing.push('after_evidence.value')
+    }
+    if (typeof a.bodySha256 !== 'string' || !/^[0-9a-f]{64}$/.test(a.bodySha256)) {
+      missing.push('after_evidence.bodySha256')
+    }
+    if (typeof a.fetchedAt !== 'string' || !Number.isFinite(Date.parse(a.fetchedAt))) {
+      missing.push('after_evidence.fetchedAt')
+    }
+  }
+  if (typeof row.deployment_id !== 'string' || !row.deployment_id.trim()) {
+    missing.push('deployment_id')
+  }
+  const r = row.recrawl_result as Record<string, unknown> | null
+  if (!r) {
+    missing.push('recrawl_result')
+  } else if (r.crawlStatus !== 'complete' || r.findingObserved !== false || !r.crawlRunId) {
+    missing.push('recrawl_result.confirmed')
+  }
+  return missing
+}
+
+/**
+ * Completeness rule: a row may only be written as verified (recrawl_confirmed)
+ * when missingVerifiedEvidence is empty. Otherwise it becomes the non-verified
+ * terminal step `evidence_incomplete` with the missing fields as the reason.
+ * Pure; the DB has a matching CHECK constraint as a backstop.
+ */
+export function enforceOutcomeCompleteness(row: FixOutcomeRow): FixOutcomeRow {
+  if (row.terminal_step !== VERIFIED_TERMINAL_STEP) return row
+  const missing = missingVerifiedEvidence(row)
+  if (missing.length === 0) return row
+  console.warn('[fix-run] verified outcome downgraded — evidence incomplete', {
+    runId: row.run_id,
+    flowId: row.run_item_id,
+    missing,
+  })
+  return {
+    ...row,
+    terminal_step: 'evidence_incomplete',
+    reason: `missing_evidence:${missing.join(',')}`,
+  }
+}
+
 export function buildOutcomeRows(
   run: FixRun,
   findings: Map<string, PersistedFindingRow>,
@@ -201,7 +273,7 @@ export function buildOutcomeRows(
     const { step, reason } = classifyItemOutcome(run, item, recrawl)
     const before = readEvidence(run, OUTCOME_KEYS.before(item.id))
     const after = readEvidence(run, OUTCOME_KEYS.after(item.id))
-    return {
+    return enforceOutcomeCompleteness({
       run_id: run.id,
       run_item_id: item.id,
       finding_id: item.findingId,
@@ -242,7 +314,7 @@ export function buildOutcomeRows(
             detail: recrawl.detail,
           }
         : null,
-    }
+    })
   })
 }
 

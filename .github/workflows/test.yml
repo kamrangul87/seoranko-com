@@ -80,6 +80,7 @@ jobs:
           src/components/DashboardNav.test.ts
           src/lib/stripe/
           src/lib/require-site-owner.test.ts
+          src/lib/auth/fix-proof-middleware.test.ts
       - name: Tests must not modify tracked files
         run: |
           changes="$(git status --porcelain)"

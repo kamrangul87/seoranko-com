@@ -180,7 +180,11 @@ export function createFixtureGithubRepo(
         return { ok: false, pending: true, error: 'Missing merge SHA' }
       }
       // Fixture merges are instantly "live" on the in-memory production map.
-      return { ok: true, detail: `fixture production ready for ${mergeSha}` }
+      return {
+        ok: true,
+        detail: `fixture production ready for ${mergeSha}`,
+        deploymentId: `fixture-deploy-${mergeSha.slice(0, 7)}`,
+      }
     },
   }
 
