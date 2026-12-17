@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isLegacyDashboardPath } from '@/lib/legacy-dashboard-routes'
 import { isAdminOnlyDashboardPath, isSignedInDashboardPath } from '@/lib/dashboard-routes'
-import { adminRouteNotFound, isOwnerRequest } from '@/lib/auth/admin-route-middleware'
+import {
+  adminRouteNotFound,
+  isOwnerRequest,
+  middlewareNotFound,
+} from '@/lib/auth/admin-route-middleware'
+import { fixProofGate } from '@/lib/auth/fix-proof-middleware'
 import { redirectAuthCodeIfNeeded } from '@/lib/auth/auth-callback-middleware'
 
 // Public routes — never require auth
@@ -60,6 +65,13 @@ export async function middleware(request: NextRequest) {
     if (!(await isOwnerRequest(request))) return adminRouteNotFound(request, 'not-owner')
     return NextResponse.next()
   }
+
+  // Fix proof page: real 404 for a signed-in non-owner or a missing item.
+  const proofDenied = await fixProofGate(request, {
+    isAuthenticated,
+    notFound: middlewareNotFound,
+  })
+  if (proofDenied) return proofDenied
 
   // Protect dashboard — redirect unauthenticated users to login, but only for
   // real signed-in pages. Owner-only pages decide on the server (404 for

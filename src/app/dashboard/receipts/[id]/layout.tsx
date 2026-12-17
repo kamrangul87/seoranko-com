@@ -4,9 +4,12 @@ import { notFound } from 'next/navigation'
 import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { isFixRunItemOwner } from '@/lib/fix-strategies/findings-ui/fix-receipt'
 
-// Proof page for one fix: owner only. Anyone else (signed out is redirected by
-// middleware; any other signed-in user) gets a server-side 404 so the fix's
-// existence is not revealed.
+// Proof page for one fix: owner only. The real HTTP 404 for a signed-in
+// non-owner or a missing item comes from middleware
+// (src/lib/auth/fix-proof-middleware.ts): notFound() here renders the
+// not-found UI but cannot change the status of a streamed response (it stays
+// 200). This layout stays as the second layer so owner data never renders if
+// middleware is bypassed. Signed-out visitors are redirected by middleware.
 export const dynamic = 'force-dynamic'
 
 export default async function FixProofOwnerLayout({

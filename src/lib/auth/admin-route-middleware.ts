@@ -37,9 +37,20 @@ export async function isOwnerRequest(request: NextRequest): Promise<boolean> {
   }
 }
 
-export function adminRouteNotFound(request: NextRequest, reason: string): NextResponse {
-  console.info('[admin-page-gate] 404', { route: request.nextUrl.pathname, reason })
-  // Rewrite to a path no route matches so Next renders its not-found page with
-  // status 404, instead of a bare text body.
+/**
+ * Real HTTP 404 from middleware: rewrite to a path no route matches so Next
+ * renders its not-found page with status 404, instead of a bare text body.
+ * (notFound() inside a streamed layout renders the page but keeps status 200.)
+ */
+export function middlewareNotFound(
+  request: NextRequest,
+  tag: string,
+  reason: string,
+): NextResponse {
+  console.info(`[${tag}] 404`, { route: request.nextUrl.pathname, reason })
   return NextResponse.rewrite(new URL('/__not-found', request.url), { status: 404 })
+}
+
+export function adminRouteNotFound(request: NextRequest, reason: string): NextResponse {
+  return middlewareNotFound(request, 'admin-page-gate', reason)
 }
