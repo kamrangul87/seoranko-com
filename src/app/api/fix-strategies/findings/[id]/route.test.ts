@@ -4,7 +4,7 @@ const getUser = vi.fn()
 const getFinding = vi.fn()
 const listEvidenceForFinding = vi.fn()
 const updateFindingSourceResolution = vi.fn()
-const getFixFlow = vi.fn()
+const latestFixRunItemForFinding = vi.fn()
 const isFixTypePaused = vi.fn()
 
 vi.mock('next/headers', () => ({
@@ -31,8 +31,8 @@ vi.mock('@/lib/fix-strategies/findings-ui/crawl', () => ({
   }),
 }))
 
-vi.mock('@/lib/fix-strategies/findings-ui/fix-flow-store', () => ({
-  getFixFlow: (...args: unknown[]) => getFixFlow(...args),
+vi.mock('@/lib/fix-strategies/findings-ui/fix-run/latest-item', () => ({
+  latestFixRunItemForFinding: (...args: unknown[]) => latestFixRunItemForFinding(...args),
 }))
 
 vi.mock('@/lib/fix-strategies/findings-ui/fix-run/failure-learning', () => ({
@@ -50,12 +50,12 @@ describe('GET /api/fix-strategies/findings/[id]', () => {
     getFinding.mockReset()
     listEvidenceForFinding.mockReset()
     updateFindingSourceResolution.mockReset()
-    getFixFlow.mockReset()
+    latestFixRunItemForFinding.mockReset()
     isFixTypePaused.mockReset()
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon'
     getUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
-    getFixFlow.mockResolvedValue(null)
+    latestFixRunItemForFinding.mockResolvedValue(null)
     isFixTypePaused.mockResolvedValue(false)
     listEvidenceForFinding.mockResolvedValue([])
   })

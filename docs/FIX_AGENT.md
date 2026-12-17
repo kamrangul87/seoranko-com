@@ -1,5 +1,7 @@
 # Fix Agent + Site Connector
 
+> **Retired (Phase 2, Dec 2026).** The Copilot Fix Agent routes and `src/lib/fix-agent.ts` were removed. The single fix pipeline is the fix run (`src/lib/fix-strategies/findings-ui/fix-run/`), with outcomes in the `fix_outcomes` table. This page is kept as history.
+
 ## Permission model
 - **Audit** any public URL → report only
 - **Fix Agent** only when the audited host matches a `connected_sites` row **and** an active `site_connections` credential (WordPress / Shopify / GitHub / Webflow / Universal Tag)

@@ -27,6 +27,49 @@ export type FixReceipt = {
   /** Public path when shareToken is set. */
   sharePath: string | null
   createdAt: string
+  /** fix_outcomes row for this item (owner view only; null until terminal). */
+  outcome?: FixReceiptOutcome | null
+}
+
+export type FixReceiptOutcome = {
+  terminalStep: string
+  reason: string
+  findingCode: string
+  dossierVersion: string | null
+  deploymentId: string | null
+  productionVerifiedAt: string | null
+  beforeEvidence: Record<string, unknown> | null
+  afterEvidence: Record<string, unknown> | null
+  recrawlResult: Record<string, unknown> | null
+  recordedAt: string
+}
+
+async function loadOutcomeForItem(itemId: string): Promise<FixReceiptOutcome | null> {
+  const sb = createServiceRoleClient()
+  const { data, error } = await sb
+    .from('fix_outcomes')
+    .select(
+      'terminal_step, reason, finding_code, dossier_version, deployment_id, production_verified_at, before_evidence, after_evidence, recrawl_result, created_at',
+    )
+    .eq('run_item_id', itemId)
+    .maybeSingle()
+  if (error) {
+    console.error('[fix-receipt] fix_outcomes read failed', { itemId, error: error.message })
+    return null
+  }
+  if (!data) return null
+  return {
+    terminalStep: String(data.terminal_step),
+    reason: String(data.reason),
+    findingCode: String(data.finding_code),
+    dossierVersion: (data.dossier_version as string | null) ?? null,
+    deploymentId: (data.deployment_id as string | null) ?? null,
+    productionVerifiedAt: (data.production_verified_at as string | null) ?? null,
+    beforeEvidence: (data.before_evidence as Record<string, unknown> | null) ?? null,
+    afterEvidence: (data.after_evidence as Record<string, unknown> | null) ?? null,
+    recrawlResult: (data.recrawl_result as Record<string, unknown> | null) ?? null,
+    recordedAt: String(data.created_at),
+  }
 }
 
 type ItemJoinRow = {
@@ -130,7 +173,29 @@ export async function getFixReceiptForOwner(input: {
   if (!data) return null
   const row = data as unknown as ItemJoinRow
   if (row.fix_strategies_runs?.user_id !== input.userId) return null
-  return rowToReceipt(row)
+  const receipt = rowToReceipt(row)
+  if (!receipt) return null
+  return { ...receipt, outcome: await loadOutcomeForItem(row.id) }
+}
+
+/** Owner check only (no joins) — used by the proof page's server-side 404 gate. */
+export async function isFixRunItemOwner(input: {
+  userId: string
+  itemId: string
+}): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(input.itemId)) return false
+  const sb = createServiceRoleClient()
+  const { data, error } = await sb
+    .from('fix_strategies_run_items')
+    .select('id, fix_strategies_runs!inner(user_id)')
+    .eq('id', input.itemId)
+    .eq('fix_strategies_runs.user_id', input.userId)
+    .maybeSingle()
+  if (error) {
+    console.error('[fix-receipt] owner check failed', { itemId: input.itemId, error: error.message })
+    return false
+  }
+  return Boolean(data)
 }
 
 /** Public share — only when share_token is set. */

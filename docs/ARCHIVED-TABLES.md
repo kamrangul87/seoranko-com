@@ -58,3 +58,19 @@ Phase 5. Its public policies were already dropped in Phase 0.
 No code references these either, but they do not belong to a feature cut in
 Phase 1, so they are out of scope here: `fix_mission_items`, `fix_missions`,
 `seo_issue_relationship`.
+
+# Archived tables (Phase 2: one fix pipeline)
+
+Phase 2 kept one fix pipeline: `fix_strategies_runs` / `fix_strategies_run_items`
+(commit → PR → preview verify → merge → production verify → recrawl), with
+outcomes in `fix_outcomes`. The tables below belonged to the retired
+pipelines. **Nothing was dropped and no rows were deleted**; the 14 stuck
+`fix_strategies_fix_flows` rows and 3 non-terminal `fix_agent_attempts` rows
+were moved to terminal states with reasons (see the Phase 2 PR).
+
+| Table | Rows | Last write (UTC) | Retired pipeline | Code refs after Phase 2 |
+|---|---:|---|---|---|
+| `fix_strategies_fix_flows` | 14 | 2026-11-11 08:06 | Per-finding approve/commit/verify flow (`/dashboard/findings/[id]/fix`, `POST /api/fix-strategies/findings/[id]/fix`) — route, page and `fix-flow/orchestrate`/`persist` removed | 0 writers, 0 readers |
+| `fix_agent_attempts` | 86 | 2026-09-16 10:24 | Legacy Copilot Fix Agent (`/api/copilot/fix-agent*`, `src/lib/fix-agent.ts`) — routes and lib removed | 0 writers; health route removed; onboarding checklist now reads `fix_outcomes` |
+| `site_autofix_log` | 15 | 2026-09-09 07:23 | Legacy Copilot Fix Agent (mirror log) | 0 writers; still read by `src/lib/treatment-log.ts` (washout check over historical rows) |
+| `fix_missions` | 1 | 2026-10-08 06:28 | No writer in code since before Phase 1 (also listed above) | 0 |

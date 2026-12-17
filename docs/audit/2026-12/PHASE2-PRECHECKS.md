@@ -108,16 +108,16 @@ All 13 are informational structured-data findings: 9 × topic 39 (`FAQPage` depr
 | 9f2e512b | 35 | uk-vehicle-data-tools | 10-19 08:44, 09:08, 09:18 | no | **flapping** |
 | cd4304fd | 35 | ulez-checker-uk | 10-19 ×3, 11-09 08:45 | no | **flapping** |
 
-**Shared cause (from stored evidence, runs bd55d8 / f0f217 / a10f39 on 9 Nov):**
+**Shared cause (confirmed, fixed in Phase 2):** `listRunEmits`
+(`crawl/supabase-store.ts`) reads a run's detector emits in 1,000-row pages
+ordered by `created_at` only.
 
-- In the gap run f0f217, the flapping pages (`ulez-checker-uk`, `mot-retest-cost-uk-2026`, `electric-car-mot…`, `why-uk-councils…`) were fetched with HTTP 200.
-- The URL/header-level detectors still wrote evidence for them (topics 4–20, 26, 27, 32, 55–59, 73, 74, related).
-- **Every HTML-body detector** wrote **nothing** for them: topics 1, 29, 30, 31, 34, 35, 36, 38, 39, 40, 41, 49.
-- No topic-67 `render_unavailable` row was written either. So this is not the `renderFailed` branch in `run-detectors.ts:770`; the body detectors silently got no usable HTML.
-- The next run gave them HTML again and the findings came back as "regressed". The same pattern shows on other pages in a10f39 (e.g. `electric-car-charger-map-uk`).
-- So "HTML-body detectors produced no output for a fetched page" is treated as "issue absent" → `resolved` → `regressed`.
-- Per-run evidence only exists from 9 Nov; the 10-19 flaps are classified by the no-source-change rule.
-- Planned fix (not implemented): only resolve a body-dependent finding when the body detectors are recorded as having run on that page in that run, with a stored-fixture test. The exact line where the body goes missing is still to be pinned down.
+- One batch insert gives every row the same `created_at`. Run f0f217 has 2,120 emits but only 21 distinct timestamps, and one tie group of 1,876 rows spans both page boundaries (rows 1,000 and 2,000).
+- Postgres may return tied rows in a different order for each `range()` request, so rows near a boundary were read twice and others were skipped.
+- The topic-35/39 emits for the flapping pages **are present** in `fix_strategies_run_emits` for f0f217, inside that tie group, yet those findings were not observed in that run. A skipped emit means the finding is not upserted. The page was crawled (assessed), so the finding is resolved, and the next crawl re-observes it as "regressed".
+- This also explains why a whole block of HTML-body topics went missing for a page in one run: those emits sit together in the batch.
+
+**Fix:** add `ORDER BY id` as a tiebreaker so the order is total. Test: `crawl/run-emits-tie-order.test.ts`, with the stored fixture `crawl/__fixtures__/run-emits-tie-2026-11-09.json` (the real tie structure of f0f217). The test reproduces the skip with created_at-only ordering, and **fails** on the old query.
 
 ## 6. Live-run candidate on autodun.com
 

@@ -20,6 +20,66 @@ type Receipt = {
   sharePath: string | null
   shareToken: string | null
   status: string
+  outcome?: {
+    terminalStep: string
+    reason: string
+    findingCode: string
+    dossierVersion: string | null
+    deploymentId: string | null
+    productionVerifiedAt: string | null
+    beforeEvidence: Evidence | null
+    afterEvidence: Evidence | null
+    recrawlResult: {
+      crawlRunId?: string | null
+      crawlStatus?: string
+      findingObserved?: boolean | null
+      finishedAt?: string | null
+      detail?: string
+    } | null
+    recordedAt: string
+  } | null
+}
+
+type Evidence = {
+  url?: string
+  status?: number | null
+  bodySha256?: string | null
+  postconditionMet?: boolean
+  detail?: string
+  fetchedAt?: string
+  detectedAt?: string | null
+}
+
+function EvidenceBlock({ label, ev }: { label: string; ev: Evidence | null }) {
+  if (!ev) {
+    return (
+      <div>
+        <dt className="text-xs text-[#9B9B9B]">{label}</dt>
+        <dd className="mt-0.5 text-[#6B6B6B]">Not recorded</dd>
+      </div>
+    )
+  }
+  return (
+    <div>
+      <dt className="text-xs text-[#9B9B9B]">{label}</dt>
+      <dd className="mt-0.5 space-y-0.5">
+        <div>
+          {ev.postconditionMet === true
+            ? 'Check passed'
+            : ev.postconditionMet === false
+              ? 'Check not met'
+              : 'Check not run'}
+          {ev.detail ? ` — ${ev.detail}` : ''}
+        </div>
+        {ev.url && <div className="break-all font-mono text-xs">{ev.url}</div>}
+        <div className="text-xs text-[#6B6B6B]">
+          {ev.status != null ? `HTTP ${ev.status}` : 'HTTP —'}
+          {ev.fetchedAt ? ` · fetched ${new Date(ev.fetchedAt).toLocaleString()}` : ''}
+          {ev.bodySha256 ? ` · body sha256 ${ev.bodySha256.slice(0, 12)}…` : ''}
+        </div>
+      </dd>
+    </div>
+  )
 }
 
 export default function FixReceiptDetailPage() {
@@ -187,6 +247,63 @@ export default function FixReceiptDetailPage() {
           </div>
         )}
       </dl>
+
+      {receipt.outcome ? (
+        <dl className="space-y-3 text-sm border border-[#E8E8E4] rounded-lg bg-white p-4">
+          <p className="text-sm font-medium text-[#0F0F0F]">Proof</p>
+          <div>
+            <dt className="text-xs text-[#9B9B9B]">Outcome</dt>
+            <dd className="mt-0.5">
+              {receipt.outcome.terminalStep.replace(/_/g, ' ')} ·{' '}
+              <span className="text-[#6B6B6B]">{receipt.outcome.reason}</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#9B9B9B]">Finding</dt>
+            <dd className="mt-0.5 font-mono text-xs">
+              {receipt.outcome.findingCode}
+              {receipt.outcome.dossierVersion ? ` · ${receipt.outcome.dossierVersion}` : ''}
+            </dd>
+          </div>
+          <EvidenceBlock label="Before the fix (live page)" ev={receipt.outcome.beforeEvidence} />
+          <EvidenceBlock label="After the fix (live page)" ev={receipt.outcome.afterEvidence} />
+          <div>
+            <dt className="text-xs text-[#9B9B9B]">Production deployment</dt>
+            <dd className="mt-0.5 font-mono text-xs">
+              {receipt.outcome.deploymentId ?? 'Not recorded'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#9B9B9B]">Verified live at</dt>
+            <dd className="mt-0.5">
+              {receipt.outcome.productionVerifiedAt
+                ? new Date(receipt.outcome.productionVerifiedAt).toLocaleString()
+                : 'Not verified'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[#9B9B9B]">Recrawl</dt>
+            <dd className="mt-0.5">
+              {receipt.outcome.recrawlResult
+                ? `${receipt.outcome.recrawlResult.crawlStatus ?? 'unknown'}${
+                    receipt.outcome.recrawlResult.findingObserved === false
+                      ? ' — finding no longer detected'
+                      : receipt.outcome.recrawlResult.findingObserved
+                        ? ' — finding still detected'
+                        : ''
+                  }`
+                : 'Not run'}
+              {receipt.outcome.recrawlResult?.finishedAt
+                ? ` · ${new Date(receipt.outcome.recrawlResult.finishedAt).toLocaleString()}`
+                : ''}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="text-xs text-[#6B6B6B]">
+          Proof is recorded when this fix finishes (after the recrawl).
+        </p>
+      )}
 
       {receipt.pageUrl && beforeAfter && (
         <div className="space-y-2 border border-[#E8E8E4] rounded-lg bg-white p-4">

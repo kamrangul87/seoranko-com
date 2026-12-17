@@ -58,9 +58,7 @@ jobs:
           src/lib/audit-persist-migration-ci.contract.test.ts
           src/lib/audit-saved-stale-link-graph.test.ts
           src/lib/finding-status.test.ts
-          src/lib/fix-agent-live-verify.test.ts
           src/lib/fix-agent-strategy-contract.test.ts
-          src/lib/fix-agent-summary.test.ts
           src/lib/site-connection-lookup.test.ts
           src/lib/regression-fixtures-ci.contract.test.ts
           src/lib/public-index-diagnosis/

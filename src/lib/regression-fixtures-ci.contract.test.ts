@@ -18,9 +18,7 @@ export const REGRESSION_FIXTURES_IN_CI = [
   // 3 Migration not applied
   'src/lib/audit-persist-migration-ci.contract.test.ts',
   // 4 False verified llms/security
-  'src/lib/fix-agent-live-verify.test.ts',
   // 5 PR vs direct-write status
-  'src/lib/fix-agent-summary.test.ts',
   'src/lib/finding-status.test.ts',
   // 6 Subdomain connection mismatch
   'src/lib/link-graph/',

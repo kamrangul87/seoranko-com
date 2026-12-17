@@ -527,18 +527,6 @@ describe('Intervention Dataset PR2 — Phase E end-to-end (insufficient_data is 
 })
 
 describe('Intervention Dataset PR2 — Fix Agent verify wiring (Phase D)', () => {
-  it('fix-agent records implemented on apply and promotes on live match', () => {
-    const src = readFileSync(join(root, 'src/lib/fix-agent.ts'), 'utf8')
-    expect(src).toMatch(/recordImplemented/)
-    expect(src).toMatch(/promoteInterventionVerified/)
-    expect(src).toMatch(/Intervention recorded as implemented/)
-    expect(src).toMatch(/Intervention promoted to verified/)
-    expect(src).not.toMatch(/recordInterventionFromVerify/)
-    // Regression: duplicate hostOf import broke the 9539753 Vercel production build.
-    const hostOfImports = src.match(/^import .*hostOf.*$/gm) || []
-    expect(hostOfImports).toHaveLength(1)
-  })
-
   it('verified intervention hashes are immutable (DB trigger)', () => {
     expect(migration).toMatch(/prevent_verified_intervention_mutation/)
     expect(migration).toMatch(/verified intervention hashes and applied_at are immutable/)
