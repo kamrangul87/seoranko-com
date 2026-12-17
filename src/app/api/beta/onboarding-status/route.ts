@@ -64,17 +64,18 @@ export async function GET() {
         .from('index_diagnosis_runs')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id),
+      // Verified fix = a fix_outcomes row with a production verification.
       supabase
-        .from('fix_agent_attempts')
+        .from('fix_outcomes')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id)
-        .eq('status', 'verified'),
+        .not('production_verified_at', 'is', null),
     ])
 
-    // Finding reviewed ≈ any Fix Agent attempt or Link Graph audit for this user
+    // Finding reviewed ≈ any fix run or Link Graph audit for this user
     const [attempts, linkAudits] = await Promise.all([
       supabase
-        .from('fix_agent_attempts')
+        .from('fix_strategies_runs')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id),
       supabase

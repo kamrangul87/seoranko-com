@@ -5,6 +5,8 @@
 
 export const HEARTBEAT_STALE_MS = 60_000
 export const WATCHDOG_NO_PROGRESS_MS = 15 * 60_000
+/** A fix run still non-terminal after this long is flagged needs_human_attention. */
+export const FIX_RUN_ATTENTION_MS = 24 * 60 * 60_000
 /** Default lease for fix ticks (short mechanical steps). */
 export const TICK_LEASE_MS = 55_000
 /**
@@ -35,6 +37,10 @@ export type ScheduledRun = {
   siteId?: string | null
   /** Fix-run phase; used to skip human-wait watchdog. */
   phase?: string | null
+  /** Fix runs: creation time, for the 24 h needs_human_attention rule. */
+  createdAt?: string | null
+  /** Fix runs: already flagged needs_human_attention. */
+  needsHumanAttention?: boolean
   lastProgressAt: string
   leaseUntil: string | null
 }
@@ -49,6 +55,8 @@ export type HeartbeatDeps = {
   tickE2e: (id: string) => Promise<{ advanced: boolean }>
   markProgress: (kind: RunKind, id: string, atIso: string) => Promise<void>
   failStalled: (run: ScheduledRun, reason: string) => Promise<void>
+  /** Flag a fix run older than 24 h (non-terminal) for a human. Optional for older tests. */
+  flagNeedsHumanAttention?: (run: ScheduledRun, reason: string) => Promise<void>
   /** Clear tick_lease_until after the tick (finally). Optional for older tests. */
   releaseRun?: (kind: RunKind, id: string) => Promise<void>
 }
@@ -56,6 +64,7 @@ export type HeartbeatDeps = {
 export type HeartbeatResult = {
   ticked: { kind: RunKind; id: string }[]
   failed: { kind: RunKind; id: string; reason: string }[]
+  flagged: { kind: RunKind; id: string; reason: string }[]
   skipped: number
   errors: { kind: RunKind; id: string; error: string }[]
 }
@@ -66,14 +75,37 @@ function isLeaseActive(run: ScheduledRun, nowMs: number): boolean {
   return Number.isFinite(until) && until > nowMs
 }
 
+/**
+ * Fix phases that wait on something outside the run and are bounded elsewhere:
+ * await_approval (owner merge; 24 h attention rule) and recrawl (the crawl run
+ * has its own watchdog; the tick ends the wait after RECRAWL_TIMEOUT_MS).
+ */
+const FIX_EXTERNAL_WAIT_PHASES = new Set(['await_approval', 'recrawl'])
+
 function isWatchdogCandidate(run: ScheduledRun, nowMs: number): boolean {
-  if (run.kind === 'fix' && run.phase === 'await_approval') return false
+  if (run.kind === 'fix' && FIX_EXTERNAL_WAIT_PHASES.has(String(run.phase))) {
+    return false
+  }
   const progressMs = Date.parse(run.lastProgressAt)
   if (!Number.isFinite(progressMs)) return true
   return nowMs - progressMs >= WATCHDOG_NO_PROGRESS_MS
 }
 
 const STALL_REASON = 'No progress for 15 minutes — failed by heartbeat watchdog'
+
+/** Pure: reason string when a fix run must be flagged, else null. */
+export function fixRunAttentionReason(
+  run: ScheduledRun,
+  nowMs: number,
+): string | null {
+  if (run.kind !== 'fix' || run.needsHumanAttention) return null
+  const created = Date.parse(String(run.createdAt || ''))
+  if (!Number.isFinite(created) || nowMs - created < FIX_RUN_ATTENTION_MS) return null
+  if (run.phase === 'await_approval') {
+    return 'awaiting_owner_merge: PR open for more than 24 h without merge'
+  }
+  return `non_terminal_over_24h: still in phase ${run.phase ?? 'unknown'}`
+}
 
 export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult> {
   const nowMs = deps.nowMs()
@@ -82,10 +114,29 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
   const unfinished = await deps.listUnfinished()
   const ticked: HeartbeatResult['ticked'] = []
   const failed: HeartbeatResult['failed'] = []
+  const flagged: HeartbeatResult['flagged'] = []
   const errors: HeartbeatResult['errors'] = []
   let skipped = 0
 
   for (const run of unfinished) {
+    const attention = fixRunAttentionReason(run, nowMs)
+    if (attention && deps.flagNeedsHumanAttention) {
+      try {
+        await deps.flagNeedsHumanAttention(run, attention)
+        flagged.push({ kind: run.kind, id: run.id, reason: attention })
+        console.warn('[heartbeat] fix run needs human attention', {
+          runId: run.id,
+          phase: run.phase,
+          reason: attention,
+        })
+      } catch (err) {
+        errors.push({
+          kind: run.kind,
+          id: run.id,
+          error: err instanceof Error ? err.message : 'flag failed',
+        })
+      }
+    }
     // Human approval is not heartbeat-driven — leave the run alone.
     if (run.kind === 'fix' && run.phase === 'await_approval') {
       skipped += 1
@@ -97,6 +148,12 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
       try {
         await deps.failStalled(run, reason)
         failed.push({ kind: run.kind, id: run.id, reason })
+        console.warn('[heartbeat] watchdog failed stalled run', {
+          kind: run.kind,
+          runId: run.id,
+          phase: run.phase ?? null,
+          lastProgressAt: run.lastProgressAt,
+        })
       } catch (err) {
         errors.push({
           kind: run.kind,
@@ -168,5 +225,5 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
     }
   }
 
-  return { ticked, failed, skipped, errors }
+  return { ticked, failed, flagged, skipped, errors }
 }

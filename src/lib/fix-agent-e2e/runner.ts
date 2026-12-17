@@ -876,14 +876,6 @@ async function stepApproveMergeVerify(
       creds,
       siteOrigin: E2E_FIXTURE_ORIGIN,
       autoMergeEnabledOverride: false,
-      startRecrawl: async (siteId) => {
-        const started = await startCrawlRun({
-          siteId,
-          userId,
-          origin: E2E_FIXTURE_ORIGIN,
-        })
-        await drainCrawlRunToTerminal(started.runId, getFindingsStore())
-      },
     }),
   })
   fr = (await store.getRun(fr.id, userId))!

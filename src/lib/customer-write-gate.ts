@@ -82,22 +82,6 @@ const LEGACY_PURPOSES = new Set<CustomerWritePurpose>([
  */
 export const CUSTOMER_WRITE_INVENTORY = [
   {
-    id: 'findings-commit-pr',
-    path: 'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-commit.ts#commitFileViaPullRequest',
-    stack: 'fix-strategies',
-    writes: 'GitHub review branch + open PR (never main)',
-    purpose: 'findings-pr-branch' as const,
-    finalState: 'allowed-gated',
-  },
-  {
-    id: 'findings-auto-merge',
-    path: 'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-merge.ts#mergePullRequest',
-    stack: 'fix-strategies',
-    writes: 'Merge PR → default branch',
-    purpose: 'findings-auto-merge' as const,
-    finalState: 'allowed-gated',
-  },
-  {
     id: 'fix-run-pr-branch',
     path: 'src/lib/fix-strategies/findings-ui/fix-run/tick.ts#create_branch+apply+ensure_pr',
     stack: 'fix-strategies',
@@ -112,22 +96,6 @@ export const CUSTOMER_WRITE_INVENTORY = [
     writes: 'Merge fix-run PR → default branch',
     purpose: 'findings-auto-merge' as const,
     finalState: 'allowed-gated',
-  },
-  {
-    id: 'fix-agent',
-    path: 'src/lib/fix-agent.ts#runFixAgent + github-adapter commitFileChange',
-    stack: 'legacy',
-    writes: 'Direct push to default branch / CMS live update',
-    purpose: 'legacy-direct-push' as const,
-    finalState: 'disabled-behind-flag',
-  },
-  {
-    id: 'fix-agent-revert',
-    path: 'src/app/api/copilot/fix-agent/revert/route.ts',
-    stack: 'legacy',
-    writes: 'Overwrite page via adapter (direct)',
-    purpose: 'legacy-direct-push' as const,
-    finalState: 'disabled-behind-flag',
   },
   {
     id: 'csp-ship-headers',
@@ -163,9 +131,6 @@ export const CUSTOMER_WRITE_LOW_LEVEL_WRITERS = [
   'webflow-adapter.publishSite',
   'webflow-adapter.writeBody',
   'wordpress-connector.updateContent',
-  'findings.commitFileViaPullRequest',
-  'findings.mergePullRequest',
-  'findings.openRevertPullRequest',
   'fix-run.createBranch',
   'fix-run.commitFile',
   'fix-run.ensurePullRequest',

@@ -95,9 +95,8 @@ describe('customer write gate', () => {
     const allowed = CUSTOMER_WRITE_INVENTORY.filter(
       (r) => r.finalState === 'allowed-gated',
     )
+    // Phase 2: the fix run is the only allowed customer write path.
     expect(allowed.map((a) => a.id).sort()).toEqual([
-      'findings-auto-merge',
-      'findings-commit-pr',
       'fix-run-merge',
       'fix-run-pr-branch',
     ])
@@ -126,12 +125,6 @@ describe('customer write gate', () => {
       'webflow-adapter.publishSite': 'src/lib/site-adapters/webflow-adapter.ts',
       'webflow-adapter.writeBody': 'src/lib/site-adapters/webflow-adapter.ts',
       'wordpress-connector.updateContent': 'src/lib/wordpress-connector.ts',
-      'findings.commitFileViaPullRequest':
-        'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-commit.ts',
-      'findings.mergePullRequest':
-        'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-merge.ts',
-      'findings.openRevertPullRequest':
-        'src/lib/fix-strategies/findings-ui/fix-flow/github-pr-merge.ts',
       'fix-run.createBranch':
         'src/lib/fix-strategies/findings-ui/fix-run/github-ops.ts',
       'fix-run.commitFile':

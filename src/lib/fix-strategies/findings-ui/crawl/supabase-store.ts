@@ -754,6 +754,14 @@ export function createSupabaseFindingsStore(
     async listRunEmits(runId) {
       // PostgREST defaults to max 1000 rows — autodun-sized crawls emit
       // 1500+ rows and previously truncated full_snapshot topics (43/related).
+      //
+      // Order MUST be total. One batch insert gives every row the same
+      // created_at (run f0f217 on 2026-11-09: 2,120 emits, 21 distinct
+      // timestamps, one tie of 1,876 rows). Ordering by created_at alone let
+      // Postgres return ties in a different order for each range() page, so
+      // rows near a page boundary were read twice or skipped. A skipped emit
+      // meant its finding was not observed, was resolved, and "regressed" on
+      // the next crawl (13 flapping findings on autodun.com). `id` breaks ties.
       const pageSize = 1000
       const out: DetectorEmit[] = []
       for (let from = 0; ; from += pageSize) {
@@ -763,6 +771,7 @@ export function createSupabaseFindingsStore(
           .select('payload')
           .eq('run_id', runId)
           .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
           .range(from, to)
         if (error) throw new Error(error.message)
         const chunk = data ?? []

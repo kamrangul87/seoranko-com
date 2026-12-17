@@ -42,7 +42,17 @@ import { getFixRunStore } from './store'
 import type { FixRun, FixRunPublicState } from './types'
 import type { GithubOps, GithubPrCreds } from './github-ops'
 import { createLiveGithubOps, isPlaceholderPreviewUrl } from './github-ops'
-import { appendOutcomeRecordLocal } from '../fix-flow/outcome-record'
+import {
+  buildLiveEvidence,
+  OUTCOME_KEYS,
+  writeEvidence,
+  type RecrawlResult,
+} from './outcomes'
+import {
+  createDefaultRecrawlOps,
+  RECRAWL_TIMEOUT_MS,
+  type RecrawlOps,
+} from './recrawl'
 import {
   evaluateAutoMergeVerdictGate,
   resolveSiteAutoMergeEnabled,
@@ -80,8 +90,11 @@ export type TickDeps = {
   autoMergeEnabledOverride?: boolean | null
   /** Soft deadline — stop after one micro-step when exceeded (ms). */
   deadlineMs?: number
-  /** Optional recrawl hook after production verify. */
-  startRecrawl?: (siteId: string) => Promise<void>
+  /**
+   * Post-fix recrawl (start + async confirm). Defaults to a real crawl run
+   * drained by the heartbeat; tests inject a fake.
+   */
+  recrawl?: RecrawlOps
   now?: () => string
 }
 
@@ -563,6 +576,46 @@ export async function tickFixRun(input: {
       detail = `item ${next.findingId} noop`
       await save()
       return finish({ advanced, detail })
+    }
+
+    // Pre-fix live evidence: the same postcondition the production verify will
+    // assert, on the production URL, before anything is committed.
+    {
+      const beforeUrl =
+        resolveVerifyUrl(finding, input.deps.siteOrigin) ||
+        productionPageUrl(input.deps.siteOrigin, finding.pageUrl)
+      try {
+        const beforeFetch = await input.deps.fetchPage(beforeUrl)
+        const beforeCheck = beforeFetch.ok
+          ? await verifyBodyForFinding(
+              finding,
+              beforeFetch.body,
+              beforeUrl,
+              'production',
+              fetch,
+              null,
+            )
+          : { ok: false, detail: `pre-fix fetch failed (HTTP ${beforeFetch.status ?? 'n/a'})` }
+        writeEvidence(
+          run,
+          OUTCOME_KEYS.before(next.id),
+          buildLiveEvidence({
+            url: beforeUrl,
+            status: beforeFetch.status,
+            body: beforeFetch.ok ? beforeFetch.body : null,
+            postconditionMet: beforeCheck.ok,
+            detail: beforeCheck.detail,
+            fetchedAt: now,
+          }),
+        )
+      } catch (err) {
+        console.warn('[fix-run] pre-fix evidence fetch failed', {
+          runId: run.id,
+          flowId: next.id,
+          url: beforeUrl,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
     }
 
     const commitBranch = run.branchName!
@@ -1415,6 +1468,9 @@ export async function tickFixRun(input: {
       run.prevContents = {
         ...run.prevContents,
         [PROD_DEPLOY_READY_KEY]: '1',
+        ...(prod.ok && prod.deploymentId
+          ? { [OUTCOME_KEYS.productionDeploymentId]: prod.deploymentId }
+          : {}),
       }
       const readyDetail =
         canPollDeploy && prod.ok ? prod.detail : 'assumed READY by timeout'
@@ -1479,7 +1535,26 @@ export async function tickFixRun(input: {
       run.mergeSha,
     )
     const idx = run.items.findIndex((i) => i.id === next.id)
+    writeEvidence(
+      run,
+      OUTCOME_KEYS.after(next.id),
+      buildLiveEvidence({
+        url,
+        status: fetched.status,
+        body: fetched.body,
+        postconditionMet: verified.ok,
+        detail: verified.detail,
+        fetchedAt: now,
+      }),
+    )
     if (!verified.ok) {
+      console.warn('[fix-run] production verify failed', {
+        runId: run.id,
+        flowId: next.id,
+        findingId: next.findingId,
+        url,
+        detail: verified.detail,
+      })
       run.items[idx] = markItemFailed(next, verified.detail, now)
       noteFail({
         stage: 'production_verify',
@@ -1503,24 +1578,6 @@ export async function tickFixRun(input: {
       updatedAt: now,
     }
 
-    await appendOutcomeRecordLocal({
-      origin: input.deps.siteOrigin,
-      topicId: finding.topicId,
-      verdict: finding.verdict,
-      pageUrl: finding.pageUrl || input.deps.siteOrigin,
-      kind: finding.kind,
-      detectedAt: finding.firstSeenAt || now,
-      fixedAt: now,
-      prUrl: run.prUrl || '',
-      prNumber: run.prNumber || 0,
-      mergeSha: run.mergeSha,
-      autoMerged: !!run.autoMergeAttempted && !run.approvedAt,
-      productionVerify: 'OK',
-      productionVerifyDetail: verified.detail,
-      productionVerifiedAt: now,
-      outcome: 'closed',
-    })
-
     await getFindingsStore().recordSeorankoFix({
       findingId: next.findingId,
       fixedAt: now,
@@ -1540,24 +1597,99 @@ export async function tickFixRun(input: {
   }
 
   // ── recrawl ─────────────────────────────────────────────────────
+  // Start one crawl run, then confirm on later ticks (heartbeat-driven) that
+  // it completed and did not re-observe the fixed findings.
   if (run.phase === 'recrawl') {
-    if (input.deps.startRecrawl) {
+    const recrawlOps = input.deps.recrawl ?? createDefaultRecrawlOps()
+    const fixedIds = run.items
+      .filter((i) => i.status === 'verified_live' || i.status === 'production_verified')
+      .map((i) => i.findingId)
+    const finishRecrawl = async (result: RecrawlResult) => {
+      run!.prevContents = {
+        ...run!.prevContents,
+        [OUTCOME_KEYS.recrawlResult]: JSON.stringify(result),
+      }
+      console.info('[fix-run] recrawl result', {
+        runId: run!.id,
+        crawlRunId: result.crawlRunId,
+        crawlStatus: result.crawlStatus,
+        findingObserved: result.findingObserved,
+      })
+      run!.phase = 'done'
+      run!.status = 'complete'
+      run!.summary = computeSummary(run!.items)
+      await save('tick:recrawl_done')
+      return finish({ advanced: true, detail: `recrawl ${result.crawlStatus}; done` })
+    }
+
+    if (fixedIds.length === 0) {
+      return finishRecrawl({
+        crawlRunId: null,
+        crawlStatus: 'skipped_nothing_verified',
+        findingObserved: {},
+        finishedAt: now,
+        detail: 'No item reached production verification — recrawl not started',
+      })
+    }
+
+    const crawlRunId = run.prevContents[OUTCOME_KEYS.recrawlRunId]
+    if (!crawlRunId) {
       try {
-        await input.deps.startRecrawl(run.siteId)
+        const started = await recrawlOps.start({
+          siteId: run.siteId,
+          userId: run.userId,
+          origin: input.deps.siteOrigin,
+        })
+        run.prevContents = {
+          ...run.prevContents,
+          [OUTCOME_KEYS.recrawlRunId]: started,
+          [OUTCOME_KEYS.recrawlStartedAt]: now,
+        }
+        console.info('[fix-run] recrawl started', { runId: run.id, crawlRunId: started })
+        await save('tick:recrawl_started')
+        return finish({ advanced: true, detail: `recrawl started ${started}` })
       } catch (e) {
-        console.info('[fix-run] recrawl start failed', {
-          runId: run.id,
-          error: e instanceof Error ? e.message : String(e),
+        const msg = e instanceof Error ? e.message : String(e)
+        console.error('[fix-run] recrawl start failed', { runId: run.id, error: msg })
+        return finishRecrawl({
+          crawlRunId: null,
+          crawlStatus: 'start_failed',
+          findingObserved: {},
+          finishedAt: now,
+          detail: msg,
         })
       }
     }
-    run.phase = 'done'
-    run.status = 'complete'
-    run.summary = computeSummary(run.items)
-    advanced = true
-    detail = 'recrawl kicked; done'
-    await save()
-    return finish({ advanced, detail })
+
+    const st = await recrawlOps.status(crawlRunId)
+    if (!st.terminal) {
+      const startedMs = Date.parse(run.prevContents[OUTCOME_KEYS.recrawlStartedAt] || now)
+      if (Date.now() - startedMs >= RECRAWL_TIMEOUT_MS) {
+        return finishRecrawl({
+          crawlRunId,
+          crawlStatus: 'timeout',
+          findingObserved: {},
+          finishedAt: null,
+          detail: `Recrawl still ${st.status} after ${RECRAWL_TIMEOUT_MS / 3_600_000} h`,
+        })
+      }
+      return finish({ advanced: false, detail: `recrawl ${crawlRunId} ${st.status}` })
+    }
+
+    const findingObserved: Record<string, boolean> = {}
+    for (const fid of fixedIds) {
+      findingObserved[fid] = await recrawlOps.observed(fid, crawlRunId)
+    }
+    return finishRecrawl({
+      crawlRunId,
+      crawlStatus: st.status,
+      findingObserved,
+      finishedAt: st.finishedAt,
+      detail:
+        st.status === 'complete'
+          ? `${Object.values(findingObserved).filter((v) => !v).length}/${fixedIds.length} fixed findings absent from the recrawl`
+          : `Recrawl ended ${st.status} — fix not confirmed by crawl`,
+    })
   }
 
   return finish({ advanced: false, detail: 'unknown phase' })
@@ -1688,7 +1820,7 @@ export function defaultTickDeps(partial: Partial<TickDeps> & {
       }),
     autoMergeEnabledOverride: partial.autoMergeEnabledOverride ?? null,
     deadlineMs: partial.deadlineMs,
-    startRecrawl: partial.startRecrawl,
+    recrawl: partial.recrawl,
     now: partial.now,
   }
 }

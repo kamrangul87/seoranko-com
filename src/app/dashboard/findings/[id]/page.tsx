@@ -6,7 +6,6 @@ import { useParams } from 'next/navigation'
 import { DashboardNav } from '@/components/DashboardNav'
 import {
   canOfferFix,
-  type FixFlowState,
   type SourceTier,
   type UiFinding,
 } from '@/lib/fix-strategies/findings-ui/client'
@@ -34,7 +33,11 @@ export default function FindingDetailPage() {
   const params = useParams()
   const id = String(params?.id ?? '')
   const [finding, setFinding] = useState<UiFinding | null>(null)
-  const [fixFlow, setFixFlow] = useState<FixFlowState | null>(null)
+  const [fixRunItem, setFixRunItem] = useState<{
+    itemId: string
+    status: string
+    prUrl: string | null
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [showInternal, setShowInternal] = useState(false)
@@ -53,10 +56,10 @@ export default function FindingDetailPage() {
       }
       const body = (await res.json()) as {
         finding: UiFinding
-        fixFlow: FixFlowState
+        fixRunItem: { itemId: string; status: string; prUrl: string | null } | null
       }
       setFinding(body.finding)
-      setFixFlow(body.fixFlow)
+      setFixRunItem(body.fixRunItem)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load')
       setFinding(null)
@@ -573,10 +576,11 @@ export default function FindingDetailPage() {
               <div className="flex flex-wrap gap-3">
                 {offerFix ? (
                   <Link
-                    href={`/dashboard/findings/${finding.id}/fix`}
+                    href="/dashboard/findings"
                     className="inline-flex items-center px-4 py-2 rounded-md bg-[#FF6B2C] text-white text-sm font-medium hover:opacity-90"
+                    title="Fixes run per site from the Audit page (Fix my site)"
                   >
-                    Fix
+                    Fix from Audit
                   </Link>
                 ) : (
                   <span
@@ -586,9 +590,19 @@ export default function FindingDetailPage() {
                     No auto-fix
                   </span>
                 )}
-                {fixFlow && fixFlow.step !== 'idle' && (
+                {fixRunItem && (
                   <span className="text-sm text-[#6B6B6B] self-center">
-                    Fix flow: {fixFlow.step}
+                    Last fix:{' '}
+                    {fixRunItem.status === 'verified_live' ? (
+                      <Link
+                        href={`/dashboard/receipts/${fixRunItem.itemId}`}
+                        className="underline"
+                      >
+                        verified live — view proof
+                      </Link>
+                    ) : (
+                      fixRunItem.status.replace(/_/g, ' ')
+                    )}
                   </span>
                 )}
               </div>

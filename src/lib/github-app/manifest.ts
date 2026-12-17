@@ -4,22 +4,31 @@
 
 import { GITHUB_APP_URLS } from './urls'
 
-/** Permissions: contents R/W, PRs R/W, commit statuses W, metadata R. */
+/**
+ * Permissions: contents R/W, PRs R/W, commit statuses W, metadata R,
+ * deployments R (production deploy wait + deployment_status events).
+ */
 export const SEORANKO_GITHUB_APP_PERMISSIONS = {
   contents: 'write',
   pull_requests: 'write',
   statuses: 'write',
+  deployments: 'read',
   metadata: 'read',
 } as const
 
 /**
  * Events that GitHub delivers to every App automatically and rejects in
  * `default_events` ("Default events unsupported: installation and
- * installation_repositories"). Keep this empty unless a subscribe-able
- * event is genuinely required. Webhook handlers still process installation
+ * installation_repositories"). Only list subscribe-able events that are
+ * genuinely required. Webhook handlers still process installation
  * deliveries — they arrive regardless of this list.
  */
-export const SEORANKO_GITHUB_APP_EVENTS: readonly string[] = []
+export const SEORANKO_GITHUB_APP_EVENTS: readonly string[] = [
+  // Fix runs advance on these (src/lib/github-app/fix-run-events.ts); the
+  // pg_cron heartbeat remains the fallback if a delivery is missed.
+  'pull_request',
+  'deployment_status',
+]
 
 /** Events GitHub refuses in App Manifest default_events. */
 export const GITHUB_APP_MANIFEST_UNSUPPORTED_EVENTS = [

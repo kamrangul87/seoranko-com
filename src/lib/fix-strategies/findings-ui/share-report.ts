@@ -1,11 +1,12 @@
 /**
  * Item 5 — shareable, read-only, per-site fix report.
  *
- * No new source of truth: reads fix_strategies_findings (via the existing
- * FindingsStore + persistedToUiFinding, same as the findings dashboard),
- * and docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md (same ledger
- * regression-report.ts already cross-references) for the PR/commit/
- * production-verify/timestamp fields a finding's own row doesn't carry.
+ * Reads fix_strategies_findings (via the existing FindingsStore +
+ * persistedToUiFinding, same as the findings dashboard) and the fix_outcomes
+ * ledger (Phase 2: one append-only row per fix-run item terminal state) for the
+ * PR / merge / production-verify / timestamp fields a finding's own row
+ * doesn't carry. The public route resolves the share token first and reads
+ * with the service role; the token is the only key.
  *
  * Wording rules: every finding line here comes from OWNER_PLAIN_ENGLISH /
  * WHY_NOT_FIXED (owner-copy.ts) via persistedToUiFinding — already
@@ -14,9 +15,7 @@
  * share-report.test.ts against the same BANNED_CLAIM_WORDS_RE.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import type { FindingsStore, PersistedFindingRow } from './crawl'
+import type { FindingsStore } from './crawl'
 import { persistedToUiFinding } from './map-persisted'
 import { ownerPlainEnglish } from './owner-copy'
 import type { UiFinding } from './client'
@@ -35,77 +34,60 @@ export type LedgerEntry = {
   outcome: string | null
 }
 
-const FIELD_RE = (label: string) =>
-  new RegExp(`\\|\\s*${label}\\s*\\|\\s*(.+?)\\s*\\|\\s*$`, 'im')
-
-function extractField(section: string, label: string): string | null {
-  const m = section.match(FIELD_RE(label))
-  if (!m) return null
-  const raw = m[1]!.trim()
-  // Ledger values are often backtick-wrapped inline code (`https://…`,
-  // `verdict-slug`) — strip a single matching pair so callers can compare
-  // directly against real URLs/verdicts without backticks.
-  const backtickMatch = raw.match(/^`([^`]*)`$/)
-  return backtickMatch ? backtickMatch[1]! : raw
+/** One fix_outcomes row as the report reads it. */
+export type OutcomeLedgerRow = {
+  finding_id: string | null
+  finding_code: string
+  terminal_step: string
+  pr_url: string | null
+  pr_number: number | null
+  merge_sha: string | null
+  production_verified_at: string | null
+  created_at: string
+  before_evidence: Record<string, unknown> | null
+  after_evidence: Record<string, unknown> | null
 }
 
-/** Parse every "## N." / "### N." entry in the ledger into a LedgerEntry, skipping non-fix entries (no PR — recaps, excluded/guard rows). */
-export function parseOutcomeLedger(markdown: string): LedgerEntry[] {
-  const sections = markdown.split(/^#{2,3}\s+\d+/m).slice(1)
-  const entries: LedgerEntry[] = []
+function str(v: unknown): string | null {
+  return typeof v === 'string' && v.length > 0 ? v : null
+}
 
-  for (const section of sections) {
-    const prField = extractField(section, 'PR')
-    if (!prField) continue // recap / guard / no-fix entries carry no PR row
-
-    const urlMatch = prField.match(/\((https:\/\/github\.com\/[^)]+)\)/)
-    if (!urlMatch) continue
-    const numMatch =
-      prField.match(/#(\d+)/) || prField.match(/pull\/(\d+)/)
-    const shaMatch = prField.match(/merge\s+`([0-9a-f]{6,40})`/i)
-
-    const prodVerify = extractField(section, 'Production verify')
-    const prodVerifyAtMatch = prodVerify?.match(
-      /(\d{4}-\d{2}-\d{2}T[\d:]+Z?)/,
-    )
-
-    entries.push({
-      page: extractField(section, 'Page'),
-      topic: extractField(section, 'Topic'),
-      verdict: extractField(section, 'Verdict')?.replace(/`/g, '') ?? null,
-      fixDetail: extractField(section, 'Fix detail') ?? extractField(section, 'Fix'),
-      prUrl: urlMatch[1]!,
-      prNumber: numMatch ? Number(numMatch[1]) : null,
-      mergeSha: shaMatch ? shaMatch[1]! : null,
-      productionVerifyOk: prodVerify ? /\*\*OK\*\*/i.test(prodVerify) : null,
-      productionVerifyAt: prodVerifyAtMatch ? prodVerifyAtMatch[1]! : null,
-      fixedAt: extractField(section, 'Fixed'),
-      outcome: extractField(section, 'Outcome')?.replace(/\*\*/g, '') ?? null,
-    })
+/** Map a fix_outcomes row onto the report's ledger entry shape. */
+export function outcomeToLedgerEntry(o: OutcomeLedgerRow): LedgerEntry {
+  const before = o.before_evidence || {}
+  const after = o.after_evidence || {}
+  const verifiedLive =
+    o.production_verified_at != null && after.postconditionMet === true
+  return {
+    page: str(after.url) ?? str(before.url),
+    topic: o.finding_code.split('/')[0] || null,
+    verdict: str(before.detectorVerdict),
+    fixDetail: str(after.detail),
+    prUrl: o.pr_url,
+    prNumber: o.pr_number,
+    mergeSha: o.merge_sha,
+    productionVerifyOk: verifiedLive,
+    productionVerifyAt: o.production_verified_at,
+    fixedAt: o.production_verified_at ?? o.created_at,
+    outcome: o.terminal_step,
   }
-  return entries
 }
 
-function loadLedgerMarkdown(repoRoot?: string): string {
-  const path = resolve(
-    repoRoot ?? process.cwd(),
-    'docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md',
-  )
-  if (!existsSync(path)) return ''
-  return readFileSync(path, 'utf8')
-}
+export type LoadSiteOutcomes = (siteId: string) => Promise<OutcomeLedgerRow[]>
 
-function findLedgerEntry(
-  entries: LedgerEntry[],
-  finding: PersistedFindingRow,
-): LedgerEntry | null {
-  return (
-    entries.find(
-      (e) =>
-        e.page === finding.pageUrl &&
-        (e.verdict === finding.verdict || e.topic === finding.topicId),
-    ) ?? null
-  )
+export const loadSiteOutcomesFromSupabase: LoadSiteOutcomes = async (siteId) => {
+  const { createServiceRoleClient } = await import('@/lib/supabase/service-role')
+  const sb = createServiceRoleClient()
+  const { data, error } = await sb
+    .from('fix_outcomes')
+    .select(
+      'finding_id, finding_code, terminal_step, pr_url, pr_number, merge_sha, production_verified_at, created_at, before_evidence, after_evidence',
+    )
+    .eq('site_id', siteId)
+    .order('created_at', { ascending: false })
+    .limit(500)
+  if (error) throw new Error(`fix_outcomes read failed: ${error.message}`)
+  return (data || []) as OutcomeLedgerRow[]
 }
 
 function inRange(iso: string | null, from: string | null, to: string | null): boolean {
@@ -164,7 +146,8 @@ export async function buildShareableReport(input: {
   from?: string | null
   to?: string | null
   store: FindingsStore
-  repoRoot?: string
+  /** Defaults to the service-role fix_outcomes reader. */
+  loadOutcomes?: LoadSiteOutcomes
 }): Promise<ShareableReport> {
   const from = input.from ?? null
   const to = input.to ?? null
@@ -172,7 +155,15 @@ export async function buildShareableReport(input: {
     siteId: input.siteId,
     includeInformational: true,
   })
-  const ledgerEntries = parseOutcomeLedger(loadLedgerMarkdown(input.repoRoot))
+  const outcomes = await (input.loadOutcomes ?? loadSiteOutcomesFromSupabase)(
+    input.siteId,
+  )
+  const byFinding = new Map<string, LedgerEntry>()
+  for (const o of outcomes) {
+    if (o.finding_id && !byFinding.has(o.finding_id)) {
+      byFinding.set(o.finding_id, outcomeToLedgerEntry(o))
+    }
+  }
 
   const detected: ReportFinding[] = []
   const resolved: ReportFinding[] = []
@@ -187,7 +178,7 @@ export async function buildShareableReport(input: {
       if (!resolvedInRange && !regressedInRange && !fixedInRange) continue
     }
 
-    const ledger = findLedgerEntry(ledgerEntries, row)
+    const ledger = byFinding.get(row.id) ?? null
     const uiFinding = persistedToUiFinding(row, [], {
       fixFlow: ledger?.prUrl
         ? { prUrl: ledger.prUrl, prNumber: ledger.prNumber }
@@ -207,8 +198,12 @@ export async function buildShareableReport(input: {
     }
   }
 
-  const fixesApplied: FixAppliedEntry[] = ledgerEntries
-    .filter((e) => isSameOrigin(e.page, input.origin))
+  // Fixes applied = outcomes whose change was verified on the live site.
+  const fixesApplied: FixAppliedEntry[] = outcomes
+    .filter((o) => o.production_verified_at != null)
+    .map(outcomeToLedgerEntry)
+    .filter((e) => e.productionVerifyOk)
+    .filter((e) => !e.page || isSameOrigin(e.page, input.origin))
     .filter((e) => inRange(e.fixedAt, from, to) || (!from && !to))
     .map((ledger) => ({
       page: ledger.page,
@@ -326,13 +321,15 @@ export function renderReportText(report: ShareableReport | PublicShareableReport
 
   lines.push(`## Fixes applied (${report.fixesApplied.length})`)
   for (const { page, plainEnglish, ledger } of report.fixesApplied) {
-    const pr = `PR ${ledger.prUrl}${ledger.mergeSha ? ` (commit ${ledger.mergeSha})` : ''}`
+    const pr = `PR ${ledger.prUrl ?? '(none)'}${ledger.mergeSha ? ` (commit ${ledger.mergeSha})` : ''}`
     const verify = ledger.productionVerifyOk
       ? `production verified${ledger.productionVerifyAt ? ` ${ledger.productionVerifyAt}` : ''}`
       : 'production verification not recorded'
     const fixedAt = ledger.fixedAt ? ` · fixed ${ledger.fixedAt}` : ''
+    const recrawl =
+      ledger.outcome === 'recrawl_confirmed' ? ' · confirmed by recrawl' : ''
     lines.push(`- ${page ?? '(site-level)'}: ${plainEnglish}`)
-    lines.push(`  ${pr} · ${verify}${fixedAt}`)
+    lines.push(`  ${pr} · ${verify}${fixedAt}${recrawl}`)
   }
   lines.push('')
 

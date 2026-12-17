@@ -1,3 +1,4 @@
+import { fakeRecrawlOps } from './fake-recrawl'
 import { describe, it, expect, beforeEach } from 'vitest'
 import {
   resetMemoryFindingsStore,
@@ -37,7 +38,7 @@ function makeDeps(repo: ReturnType<typeof createFixtureGithubRepo>): TickDeps {
         repo.productionContent.get(file) || repo.production.get(file) || ''
       return { ok: !!body, body, status: body ? 200 : 404 }
     },
-    startRecrawl: async () => {},
+    recrawl: fakeRecrawlOps(),
   }
 }
 

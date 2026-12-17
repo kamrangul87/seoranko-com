@@ -2,6 +2,9 @@
  * One-run Fix Agent — phase machine + fixture acceptance tests.
  */
 
+import { fakeRecrawlOps } from './fake-recrawl'
+import { memoryOutcomeRows, recordRunOutcomes } from './outcomes'
+import { getFixRunStore } from './store'
 import { describe, expect, it, beforeEach } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -417,7 +420,7 @@ describe('fix-run fixture acceptance (3 defects → 1 PR)', () => {
         const body = repo.productionContent.get(file) || repo.production.get(file) || ''
         return { ok: !!body, body, status: body ? 200 : 404 }
       },
-      startRecrawl: async () => {},
+      recrawl: fakeRecrawlOps(),
     }
   }
 
@@ -500,6 +503,31 @@ describe('fix-run fixture acceptance (3 defects → 1 PR)', () => {
     expect(
       state.run.items.every((i) => i.productionVerifiedAt != null),
     ).toBe(true)
+
+    // fix_outcomes: exactly one row per item, live before/after evidence,
+    // recrawl confirmed (fake recrawl reports each finding absent).
+    const outcomes = memoryOutcomeRows.filter((r) => r.run_id === state.run.id)
+    expect(outcomes).toHaveLength(state.run.items.length)
+    for (const o of outcomes) {
+      expect(o.terminal_step).toBe('recrawl_confirmed')
+      expect(o.reason).toBe('finding_absent_after_recrawl')
+      expect(o.merge_sha).toBe(state.run.mergeSha)
+      expect(o.pr_url).toBe(state.run.prUrl)
+      expect(o.before_evidence?.postconditionMet).toBe(false)
+      expect(o.after_evidence?.postconditionMet).toBe(true)
+      expect(String(o.after_evidence?.bodySha256)).toMatch(/^[0-9a-f]{64}$/)
+      expect(o.recrawl_result?.crawlStatus).toBe('complete')
+    }
+    // A duplicate terminal save never writes a second row.
+    const again = await recordRunOutcomes(
+      (await getFixRunStore().getRun(state.run.id, 'user-fix'))!,
+      new Map(),
+      null,
+    )
+    expect(again.inserted).toBe(0)
+    expect(memoryOutcomeRows.filter((r) => r.run_id === state.run.id)).toHaveLength(
+      state.run.items.length,
+    )
 
     // Production files contain markers
     expect(repo.production.get('public/a.html')).toMatch(/data-seoranko-fix/)
@@ -587,7 +615,10 @@ describe('fix-run fixture acceptance (3 defects → 1 PR)', () => {
 
     let state = await drain(started.run.id, deps)
     expect(state.run.phase).toBe('await_approval')
-    expect(productionFetches.length).toBe(0)
+    // Only the pre-fix evidence reads (one per item, before each commit) —
+    // never a production verify before merge.
+    expect(productionFetches.length).toBe(state.run.items.length)
+    productionFetches.length = 0
 
     await approveFixRun({ runId: started.run.id, userId: 'user-fix' })
 

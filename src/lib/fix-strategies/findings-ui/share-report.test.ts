@@ -1,7 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { describe, expect, it, beforeEach } from 'vitest'
 import {
   createMemoryFindingsStore,
   resetMemoryFindingsStore,
@@ -10,8 +7,9 @@ import {
 import type { RolledPersistCandidate } from './crawl/run-detectors'
 import {
   buildShareableReport,
-  parseOutcomeLedger,
+  outcomeToLedgerEntry,
   renderReportText,
+  type OutcomeLedgerRow,
   toPublicShareableReport,
 } from './share-report'
 import { BANNED_CLAIM_WORDS_RE } from '@/lib/copy-rules'
@@ -41,89 +39,81 @@ function makeFinding(
   }
 }
 
-const FIXTURE_LEDGER = `# Fix -> verify -> outcome record
+function outcome(overrides: Partial<OutcomeLedgerRow> = {}): OutcomeLedgerRow {
+  return {
+    finding_id: null,
+    finding_code: '49/performance/img-missing-dimensions',
+    terminal_step: 'recrawl_confirmed',
+    pr_url: 'https://github.com/org/repo/pull/34',
+    pr_number: 34,
+    merge_sha: '9ad64e0',
+    production_verified_at: '2026-12-16T06:44:00Z',
+    created_at: '2026-12-16T06:50:00Z',
+    before_evidence: {
+      url: 'https://example.com/page',
+      status: 200,
+      postconditionMet: false,
+      detectorVerdict: 'auto-set-dimensions',
+    },
+    after_evidence: {
+      url: 'https://example.com/page',
+      status: 200,
+      postconditionMet: true,
+      detail: 'every <img> has width and height',
+    },
+    ...overrides,
+  }
+}
 
-## 1. Topic 49 · \`auto-set-dimensions\` · example page
+/** fix_outcomes rows for site "site-empty" / any site in these tests. */
+const OUTCOMES: OutcomeLedgerRow[] = [
+  outcome(),
+  // Failed production verify — never listed as a fix applied.
+  outcome({
+    terminal_step: 'production_verify_failed',
+    pr_number: 35,
+    pr_url: 'https://github.com/org/repo/pull/35',
+    before_evidence: { url: 'https://example.com/other', postconditionMet: false },
+    after_evidence: { url: 'https://example.com/other', postconditionMet: false },
+  }),
+  // Abandoned before merge — no production verification.
+  outcome({
+    terminal_step: 'abandoned',
+    production_verified_at: null,
+    merge_sha: null,
+    before_evidence: { url: 'https://example.com/third' },
+    after_evidence: null,
+  }),
+]
+const loadOutcomes = async () => OUTCOMES
+const noOutcomes = async () => []
 
-| Field | Value |
-|-------|-------|
-| Origin | \`https://example.com\` |
-| Topic | 49 |
-| Verdict | \`auto-set-dimensions\` |
-| Page | \`https://example.com/page\` |
-| Fixed | 2026-09-22T06:41:58Z |
-| PR | [org/repo#34](https://github.com/org/repo/pull/34) — merge \`9ad64e0\` |
-| Production verify | **OK** — 2026-09-22T06:44Z |
-| Outcome | **closed** — production postcondition holds |
-
----
-
-## 2. Topic 34 · \`human-review-missing-lang\` · guard, no fix
-
-| Field | Value |
-|-------|-------|
-| Origin | \`https://example.com\` |
-| Page | \`https://example.com/other\` |
-| Action | **No site change** — left alone per owner |
-| Outcome | **excluded** — not a content fix |
-
----
-
-### 3. \`finding-wrong-ratio\` · sub-heading style entry
-
-| Field | Value |
-|-------|-------|
-| Page | \`https://example.com/third\` |
-| PR | [org/repo#36](https://github.com/org/repo/pull/36) — merge \`b679e9b\` |
-| Production verify | **OK** — 2026-09-22T08:00Z |
-| Outcome | **closed** |
-`
-
-describe('parseOutcomeLedger', () => {
-  it('parses a PR-bearing entry with page, PR url/number, merge sha, and verify status', () => {
-    const entries = parseOutcomeLedger(FIXTURE_LEDGER)
-    const first = entries.find((e) => e.page === 'https://example.com/page')
-    expect(first).toBeTruthy()
-    expect(first!.prUrl).toBe('https://github.com/org/repo/pull/34')
-    expect(first!.prNumber).toBe(34)
-    expect(first!.mergeSha).toBe('9ad64e0')
-    expect(first!.productionVerifyOk).toBe(true)
-    expect(first!.outcome).toMatch(/closed/)
+describe('outcomeToLedgerEntry', () => {
+  it('maps a verified fix_outcomes row onto the report ledger entry', () => {
+    expect(outcomeToLedgerEntry(OUTCOMES[0]!)).toEqual({
+      page: 'https://example.com/page',
+      topic: '49',
+      verdict: 'auto-set-dimensions',
+      fixDetail: 'every <img> has width and height',
+      prUrl: 'https://github.com/org/repo/pull/34',
+      prNumber: 34,
+      mergeSha: '9ad64e0',
+      productionVerifyOk: true,
+      productionVerifyAt: '2026-12-16T06:44:00Z',
+      fixedAt: '2026-12-16T06:44:00Z',
+      outcome: 'recrawl_confirmed',
+    })
   })
 
-  it('skips a no-PR entry (guard / excluded, not a real fix)', () => {
-    const entries = parseOutcomeLedger(FIXTURE_LEDGER)
-    expect(entries.some((e) => e.page === 'https://example.com/other')).toBe(false)
-  })
-
-  it('parses a "### N." sub-heading entry the same as a "## N." one', () => {
-    const entries = parseOutcomeLedger(FIXTURE_LEDGER)
-    const third = entries.find((e) => e.page === 'https://example.com/third')
-    expect(third).toBeTruthy()
-    expect(third!.prNumber).toBe(36)
-  })
-
-  it('returns an empty array for empty/missing markdown', () => {
-    expect(parseOutcomeLedger('')).toEqual([])
+  it('never marks a row verified when the live postcondition failed', () => {
+    expect(outcomeToLedgerEntry(OUTCOMES[1]!).productionVerifyOk).toBe(false)
   })
 })
 
 describe('buildShareableReport', () => {
-  let ledgerRoot: string
-
   beforeEach(() => {
     resetMemoryFindingsStore()
     useMemoryFindingsStore()
-    ledgerRoot = mkdtempSync(join(tmpdir(), 'share-report-test-'))
-    mkdirSync(join(ledgerRoot, 'docs/fix-strategies'), { recursive: true })
-    writeFileSync(
-      join(ledgerRoot, 'docs/fix-strategies/FIX_VERIFY_OUTCOME_RECORD.md'),
-      FIXTURE_LEDGER,
-    )
-  })
-
-  afterEach(() => {
-    rmSync(ledgerRoot, { recursive: true, force: true })
   })
 
   it('lists findings currently in fix_strategies_findings under detected', async () => {
@@ -145,22 +135,22 @@ describe('buildShareableReport', () => {
       siteId: 'site-a',
       origin: 'https://example.com',
       store,
-      repoRoot: ledgerRoot,
+      loadOutcomes,
     })
     expect(report.detected.length).toBe(1)
     expect(report.detected[0]!.finding.pageUrl).toBe('https://example.com/page')
   })
 
-  it('lists a ledger-recorded fix under fixesApplied even with zero matching rows in fix_strategies_findings — the real autodun shape (verified-closed fixes are not still-open rows)', async () => {
+  it('lists a production-verified fix_outcomes row under fixesApplied even with zero matching rows in fix_strategies_findings', async () => {
     const store = createMemoryFindingsStore() // deliberately never seeded — matches production autodun today
     const report = await buildShareableReport({
       siteId: 'site-empty',
       origin: 'https://example.com',
       store,
-      repoRoot: ledgerRoot,
+      loadOutcomes,
     })
     expect(report.detected.length).toBe(0)
-    expect(report.fixesApplied.length).toBe(2) // the fixture's two PR-bearing, example.com-origin entries
+    expect(report.fixesApplied.length).toBe(1) // only the live-verified outcome
     const first = report.fixesApplied.find((f) => f.page === 'https://example.com/page')
     expect(first).toBeTruthy()
     expect(first!.ledger.prUrl).toBe('https://github.com/org/repo/pull/34')
@@ -168,15 +158,16 @@ describe('buildShareableReport', () => {
     expect(first!.plainEnglish).not.toMatch(BANNED_CLAIM_WORDS_RE)
   })
 
-  it('excludes the ledger\'s no-PR (guard/excluded) entry from fixesApplied', async () => {
+  it('excludes failed and abandoned outcomes from fixesApplied', async () => {
     const store = createMemoryFindingsStore()
     const report = await buildShareableReport({
       siteId: 'site-empty',
       origin: 'https://example.com',
       store,
-      repoRoot: ledgerRoot,
+      loadOutcomes,
     })
     expect(report.fixesApplied.some((f) => f.page === 'https://example.com/other')).toBe(false)
+    expect(report.fixesApplied.some((f) => f.page === 'https://example.com/third')).toBe(false)
   })
 
   it('separates resolved from regressed, and both from still-open findings', async () => {
@@ -193,7 +184,7 @@ describe('buildShareableReport', () => {
       assessedPageUrls: ['https://example.com/page'], fullCoverage: true,
     })
 
-    const report = await buildShareableReport({ siteId: 'site-b', origin: 'https://example.com', store, repoRoot: ledgerRoot })
+    const report = await buildShareableReport({ siteId: 'site-b', origin: 'https://example.com', store, loadOutcomes })
     expect(report.resolved.length).toBe(1)
     expect(report.regressed.length).toBe(0)
   })
@@ -214,7 +205,7 @@ describe('buildShareableReport', () => {
       internalEvidence: [],
     })
 
-    const report = await buildShareableReport({ siteId: 'site-c', origin: 'https://example.com', store, repoRoot: ledgerRoot })
+    const report = await buildShareableReport({ siteId: 'site-c', origin: 'https://example.com', store, loadOutcomes })
     expect(report.notFixed.length).toBe(1)
     expect(report.notFixed[0]!.finding.whyNotAutoFixed).toBeTruthy()
   })
@@ -238,7 +229,7 @@ describe('toPublicShareableReport', () => {
       findings: [makeFinding()],
       internalEvidence: [],
     })
-    const raw = await buildShareableReport({ siteId: SITE, origin: 'https://example.com', store })
+    const raw = await buildShareableReport({ siteId: SITE, origin: 'https://example.com', store, loadOutcomes: noOutcomes })
     expect(raw.detected.length).toBe(1)
     // The internal shape does carry the id; the projection is what removes it.
     expect(JSON.stringify(raw)).toContain(SITE)
@@ -264,8 +255,9 @@ describe('renderReportText', () => {
       siteId: 'site-d', userId: 'user-a', runId: run.id,
       findings: [makeFinding()], internalEvidence: [],
     })
-    const report = await buildShareableReport({ siteId: 'site-d', origin: 'https://example.com', store })
+    const report = await buildShareableReport({ siteId: 'site-d', origin: 'https://example.com', store, loadOutcomes })
     const text = renderReportText(report)
+    expect(text).toMatch(/confirmed by recrawl/)
 
     expect(text).toMatch(/Findings detected/)
     expect(text).toMatch(/Fixes applied/)

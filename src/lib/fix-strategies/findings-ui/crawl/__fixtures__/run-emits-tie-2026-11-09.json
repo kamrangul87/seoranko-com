@@ -1,0 +1,33 @@
+{
+  "source": "fix_strategies_run_emits for crawl run f0f217… (autodun.com, 2026-11-09 08:45 UTC): created_at tie groups in insert order, plus the five informational emits whose findings flapped to 'regressed' on the next crawl. Total rows = sum of counts = 2120.",
+  "groups": [
+    { "createdAt": "2026-11-09T08:45:53.958184+00:00", "count": 1876 },
+    { "createdAt": "2026-11-09T08:45:58.58967+00:00", "count": 1 },
+    { "createdAt": "2026-11-09T08:45:58.818742+00:00", "count": 1 },
+    { "createdAt": "2026-11-09T08:45:59.025256+00:00", "count": 1 },
+    { "createdAt": "2026-11-09T08:45:59.258045+00:00", "count": 18 },
+    { "createdAt": "2026-11-09T08:45:59.481926+00:00", "count": 16 },
+    { "createdAt": "2026-11-09T08:45:59.874259+00:00", "count": 18 },
+    { "createdAt": "2026-11-09T08:46:00.262105+00:00", "count": 3 },
+    { "createdAt": "2026-11-09T08:46:00.674754+00:00", "count": 17 },
+    { "createdAt": "2026-11-09T08:46:00.888239+00:00", "count": 17 },
+    { "createdAt": "2026-11-09T08:46:01.47919+00:00", "count": 17 },
+    { "createdAt": "2026-11-09T08:46:01.700858+00:00", "count": 20 },
+    { "createdAt": "2026-11-09T08:46:01.930953+00:00", "count": 14 },
+    { "createdAt": "2026-11-09T08:46:02.432363+00:00", "count": 8 },
+    { "createdAt": "2026-11-09T08:46:10.953236+00:00", "count": 36 },
+    { "createdAt": "2026-11-09T08:46:11.201078+00:00", "count": 18 },
+    { "createdAt": "2026-11-09T08:46:11.407436+00:00", "count": 2 },
+    { "createdAt": "2026-11-09T08:46:11.6258+00:00", "count": 1 },
+    { "createdAt": "2026-11-09T08:46:11.833268+00:00", "count": 18 },
+    { "createdAt": "2026-11-09T08:46:12.052369+00:00", "count": 17 },
+    { "createdAt": "2026-11-09T08:46:12.555396+00:00", "count": 1 }
+  ],
+  "targets": [
+    { "group": 0, "topicId": "39", "kind": "structured-data/deprecated-types", "verdict": "informational-deprecated-type", "pageUrl": "https://autodun.com/blog/electric-car-mot-whats-checked-uk-2026.html" },
+    { "group": 0, "topicId": "39", "kind": "structured-data/deprecated-types", "verdict": "informational-deprecated-type", "pageUrl": "https://autodun.com/blog/mot-retest-cost-uk-2026.html" },
+    { "group": 0, "topicId": "35", "kind": "structured-data/required-properties-absent", "verdict": "informational-recommended-absent", "pageUrl": "https://autodun.com/blog/ulez-checker-uk.html" },
+    { "group": 0, "topicId": "35", "kind": "structured-data/required-properties-absent", "verdict": "informational-recommended-absent", "pageUrl": "https://autodun.com/blog/ulez-checker-uk.html" },
+    { "group": 0, "topicId": "39", "kind": "structured-data/deprecated-types", "verdict": "informational-deprecated-type", "pageUrl": "https://autodun.com/blog/ulez-checker-uk.html" }
+  ]
+}

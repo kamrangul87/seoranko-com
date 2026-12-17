@@ -124,7 +124,7 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
       const { data: fixes } = await sb
         .from('fix_strategies_runs')
         .select(
-          'id, user_id, site_id, status, phase, updated_at, tick_lease_until, last_progress_at',
+          'id, user_id, site_id, status, phase, created_at, updated_at, tick_lease_until, last_progress_at, needs_human_attention',
         )
         .in('status', [...FIX_ACTIVE])
         // Oldest progress first so contradictory phase=done/running rows are not starved.
@@ -137,6 +137,8 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
           userId: r.user_id ? String(r.user_id) : null,
           siteId: r.site_id ? String(r.site_id) : null,
           phase: r.phase ? String(r.phase) : null,
+          createdAt: r.created_at ? String(r.created_at) : null,
+          needsHumanAttention: Boolean(r.needs_human_attention),
           lastProgressAt: String(r.last_progress_at || r.updated_at),
           leaseUntil: r.tick_lease_until ? String(r.tick_lease_until) : null,
         })
@@ -146,7 +148,7 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
       const { data: awaiting } = await sb
         .from('fix_strategies_runs')
         .select(
-          'id, user_id, site_id, status, phase, updated_at, tick_lease_until, last_progress_at',
+          'id, user_id, site_id, status, phase, created_at, updated_at, tick_lease_until, last_progress_at, needs_human_attention',
         )
         .eq('status', 'awaiting_approval')
         .order('last_progress_at', { ascending: true, nullsFirst: true })
@@ -158,6 +160,8 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
           userId: r.user_id ? String(r.user_id) : null,
           siteId: r.site_id ? String(r.site_id) : null,
           phase: 'await_approval',
+          createdAt: r.created_at ? String(r.created_at) : null,
+          needsHumanAttention: Boolean(r.needs_human_attention),
           lastProgressAt: String(r.last_progress_at || r.updated_at),
           leaseUntil: r.tick_lease_until ? String(r.tick_lease_until) : null,
         })
@@ -385,6 +389,32 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
         stage: 'stall',
         reason,
         e2eStep: stepName,
+      })
+    },
+
+    async flagNeedsHumanAttention(run, reason) {
+      if (run.kind !== 'fix') return
+      const sb = createServiceRoleClient()
+      const nowIso = new Date().toISOString()
+      // Compare-and-set: only the first heartbeat flags (and logs) a run.
+      const { error } = await sb
+        .from('fix_strategies_runs')
+        .update({
+          needs_human_attention: true,
+          attention_reason: reason,
+          attention_at: nowIso,
+        })
+        .eq('id', run.id)
+        .eq('needs_human_attention', false)
+      if (error) throw new Error(error.message)
+      recordFixFailureSafe({
+        siteId: run.siteId,
+        runId: run.id,
+        topic: 'fix_run',
+        verdict: run.phase || 'unknown',
+        stage: 'stall',
+        reason,
+        userId: run.userId,
       })
     },
 
