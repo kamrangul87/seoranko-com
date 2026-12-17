@@ -1677,18 +1677,26 @@ export async function tickFixRun(input: {
     }
 
     const findingObserved: Record<string, boolean> = {}
+    const sourceCheck: NonNullable<RecrawlResult['sourceCheck']> = {}
     for (const fid of fixedIds) {
       findingObserved[fid] = await recrawlOps.observed(fid, crawlRunId)
+      sourceCheck[fid] = await recrawlOps.sourceCheck(fid, crawlRunId, st.status)
     }
+    // Per finding: absent from the recrawl AND its evidence source re-read.
+    // A partial crawl (some other URL failed) still confirms those findings.
+    const confirmable = st.status === 'complete' || st.status === 'partial'
+    const confirmedN = fixedIds.filter(
+      (fid) => findingObserved[fid] === false && sourceCheck[fid].refetched,
+    ).length
     return finishRecrawl({
       crawlRunId,
       crawlStatus: st.status,
       findingObserved,
+      sourceCheck,
       finishedAt: st.finishedAt,
-      detail:
-        st.status === 'complete'
-          ? `${Object.values(findingObserved).filter((v) => !v).length}/${fixedIds.length} fixed findings absent from the recrawl`
-          : `Recrawl ended ${st.status} — fix not confirmed by crawl`,
+      detail: confirmable
+        ? `${confirmedN}/${fixedIds.length} fixed findings absent from the recrawl with their page/robots/sitemap re-read (crawl ${st.status})`
+        : `Recrawl ended ${st.status} — fix not confirmed by crawl`,
     })
   }
 

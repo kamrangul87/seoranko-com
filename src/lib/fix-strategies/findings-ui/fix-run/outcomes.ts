@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto'
 import type { PersistedFindingRow } from '../crawl/constants'
 import { dossierSlugForTopic } from '../topic-registry'
 import type { FixRun, FixRunItem } from './types'
+import type { RecrawlSourceCheck } from './recrawl'
 
 /** Keys in run.prevContents (persisted in summary._prevContents). */
 export const OUTCOME_KEYS = {
@@ -80,9 +81,18 @@ export type RecrawlResult = {
   crawlStatus: string
   /** Per finding: was it observed again by the recrawl? */
   findingObserved: Record<string, boolean>
+  /**
+   * Per finding: did the recrawl re-read the finding's evidence source (its
+   * page, robots.txt or the sitemap)? Absent on results recorded before the
+   * per-finding rule; those fall back to requiring a `complete` crawl.
+   */
+  sourceCheck?: Record<string, RecrawlSourceCheck>
   finishedAt: string | null
   detail: string
 }
+
+/** Crawl statuses whose per-page results can confirm a fix. */
+const CONFIRMABLE_CRAWL_STATUSES = new Set(['complete', 'partial'])
 
 export const OUTCOME_TERMINAL_STEPS = [
   'recrawl_confirmed',
@@ -115,20 +125,30 @@ export function classifyItemOutcome(
     if (!recrawl) {
       return { step: 'recrawl_not_confirmed', reason: 'recrawl_not_run' }
     }
-    if (recrawl.crawlStatus !== 'complete') {
+    const sc = recrawl.sourceCheck?.[item.findingId]
+    // Legacy results (no per-finding source check): crawl must be complete.
+    const statusOk = sc
+      ? CONFIRMABLE_CRAWL_STATUSES.has(recrawl.crawlStatus)
+      : recrawl.crawlStatus === 'complete'
+    if (!statusOk) {
       return {
         step: 'recrawl_not_confirmed',
         reason: `recrawl_${recrawl.crawlStatus}`,
       }
     }
     const observed = recrawl.findingObserved[item.findingId]
-    if (observed === false) {
-      return { step: 'recrawl_confirmed', reason: 'finding_absent_after_recrawl' }
+    if (observed === true) {
+      return { step: 'recrawl_not_confirmed', reason: 'finding_still_detected' }
     }
-    return {
-      step: 'recrawl_not_confirmed',
-      reason: observed ? 'finding_still_detected' : 'finding_not_checked',
+    if (observed !== false) {
+      return { step: 'recrawl_not_confirmed', reason: 'finding_not_checked' }
     }
+    // Not re-observed only counts if the recrawl actually re-read the
+    // finding's evidence source (a page it never fetched proves nothing).
+    if (sc && !sc.refetched) {
+      return { step: 'recrawl_not_confirmed', reason: `${sc.source}_not_refetched` }
+    }
+    return { step: 'recrawl_confirmed', reason: 'finding_absent_after_recrawl' }
   }
   if (item.status === 'noop') {
     return { step: 'noop', reason: item.failureReason || 'transform_made_no_change' }
@@ -203,7 +223,9 @@ export function dossierVersion(
  *   asserted value (postconditionMet === true with its detail), body SHA-256
  *   and fetch time;
  * - deployment_id of the production deployment that served it;
- * - recrawl_result from a completed recrawl that did not re-observe the finding.
+ * - recrawl_result from a finished recrawl (complete or partial) that re-read
+ *   the finding's evidence source and did not re-observe the finding (legacy
+ *   results without the per-finding source check need a complete crawl).
  */
 export function missingVerifiedEvidence(
   row: Pick<FixOutcomeRow, 'after_evidence' | 'deployment_id' | 'recrawl_result'>,
@@ -233,8 +255,16 @@ export function missingVerifiedEvidence(
   const r = row.recrawl_result as Record<string, unknown> | null
   if (!r) {
     missing.push('recrawl_result')
-  } else if (r.crawlStatus !== 'complete' || r.findingObserved !== false || !r.crawlRunId) {
-    missing.push('recrawl_result.confirmed')
+  } else {
+    const perFinding = r.sourceRefetched !== undefined && r.sourceRefetched !== null
+    const confirmed =
+      Boolean(r.crawlRunId) &&
+      r.findingObserved === false &&
+      (perFinding
+        ? r.sourceRefetched === true &&
+          CONFIRMABLE_CRAWL_STATUSES.has(String(r.crawlStatus))
+        : r.crawlStatus === 'complete')
+    if (!confirmed) missing.push('recrawl_result.confirmed')
   }
   return missing
 }
@@ -310,6 +340,15 @@ export function buildOutcomeRows(
             crawlRunId: recrawl.crawlRunId,
             crawlStatus: recrawl.crawlStatus,
             findingObserved: recrawl.findingObserved[item.findingId] ?? null,
+            ...(recrawl.sourceCheck?.[item.findingId]
+              ? {
+                  evidenceSource: recrawl.sourceCheck[item.findingId].source,
+                  sourceUrl: recrawl.sourceCheck[item.findingId].sourceUrl,
+                  sourceRefetched: recrawl.sourceCheck[item.findingId].refetched,
+                  sourceHttpStatus: recrawl.sourceCheck[item.findingId].httpStatus,
+                  sourceDetail: recrawl.sourceCheck[item.findingId].detail,
+                }
+              : {}),
             finishedAt: recrawl.finishedAt,
             detail: recrawl.detail,
           }
