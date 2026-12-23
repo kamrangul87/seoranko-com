@@ -17,6 +17,12 @@ import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { PlanLimits } from '@/lib/stripe/plan-limits'
 import { claimTickLease, releaseTickLease } from '@/lib/run-heartbeat'
 import { scheduleCrawlTick } from '@/lib/fix-strategies/findings-ui/crawl/tick-runner'
+import {
+  cancelCrawlRun,
+  keepCancelledRunResults,
+} from '@/lib/fix-strategies/findings-ui/crawl/cancel-crawl'
+import { waitUntil } from '@vercel/functions'
+import type { FindingsStore } from '@/lib/fix-strategies/findings-ui/crawl/store'
 
 export const dynamic = 'force-dynamic'
 /** Hobby Fluid Compute ceiling is 300s; whole-site finalize needs ~2min on small sites. */
@@ -57,6 +63,36 @@ async function resolvePlanLimits(user: { id: string; email?: string | null }): P
   }
 }
 
+/** A new crawl never resumes or overlaps an active one. */
+const ACTIVE_CRAWL_MESSAGE = 'A crawl is already running: cancel it to start again.'
+
+/** Owner-only cancel (ownership of the run/site is checked by the caller). */
+async function handleCancel(store: FindingsStore, runId: string, userId: string) {
+  const r = await cancelCrawlRun({
+    store,
+    runId,
+    userId,
+    releaseLease: (id) => releaseTickLease('crawl', id),
+  })
+  if (!r.ok) {
+    const status = r.reason === 'not_active' ? 409 : 404
+    return NextResponse.json({ error: r.reason === 'not_active' ? 'This crawl is not running' : 'Run not found', reason: r.reason }, { status })
+  }
+  // Keep what was already checked (findings upsert, no resolution).
+  waitUntil(
+    keepCancelledRunResults(store, runId).catch((err) =>
+      console.warn('[crawl-cancel] keep results failed', { runId, error: String(err) }),
+    ),
+  )
+  return NextResponse.json({
+    runId,
+    status: 'cancelled',
+    attempted: r.attempted,
+    discovered: r.discovered,
+    label: r.run.partialReason,
+  })
+}
+
 /**
  * POST /api/fix-strategies/findings/crawl
  *
@@ -77,7 +113,7 @@ export async function POST(request: Request) {
     siteId?: string
     mode?: 'detect' | 'connected'
     url?: string
-    action?: 'start' | 'tick'
+    action?: 'start' | 'tick' | 'cancel'
     runId?: string
     maxUrls?: number
   }
@@ -115,6 +151,16 @@ export async function POST(request: Request) {
           store,
           await store.listRunsForDetectOrigin(user.id, origin),
         )
+        const active = (await store.listRunsForDetectOrigin(user.id, origin)).find(
+          (r) => r.status === 'queued' || r.status === 'running',
+        )
+        if (active) {
+          await releaseCrawlStart(user.id)
+          return NextResponse.json(
+            { error: ACTIVE_CRAWL_MESSAGE, code: 'CRAWL_ACTIVE', runId: active.id },
+            { status: 409 },
+          )
+        }
         ;({ runId, urlsDiscovered, urlsFound } = await startCrawlRun({
           siteId: null,
           userId: user.id,
@@ -141,6 +187,17 @@ export async function POST(request: Request) {
         origin,
         detectOnly: true,
       })
+    }
+
+    if (body.action === 'cancel') {
+      if (!body.runId) {
+        return NextResponse.json({ error: 'runId is required for cancel' }, { status: 400 })
+      }
+      const run = await store.getRun(body.runId)
+      if (!run || run.userId !== user.id || !run.detectOnly) {
+        return NextResponse.json({ error: 'Run not found' }, { status: 404 })
+      }
+      return handleCancel(store, body.runId, user.id)
     }
 
     if (body.action === 'tick') {
@@ -181,7 +238,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { error: "action must be 'start' or 'tick'" },
+      { error: "action must be 'start', 'tick' or 'cancel'" },
       { status: 400 },
     )
   }
@@ -225,6 +282,16 @@ export async function POST(request: Request) {
         store,
         await store.listRunsForSite(siteId),
       )
+      const active = (await store.listRunsForSite(siteId)).find(
+        (r) => r.status === 'queued' || r.status === 'running',
+      )
+      if (active) {
+        await releaseCrawlStart(user.id)
+        return NextResponse.json(
+          { error: ACTIVE_CRAWL_MESSAGE, code: 'CRAWL_ACTIVE', runId: active.id },
+          { status: 409 },
+        )
+      }
       ;({ runId, urlsDiscovered, urlsFound } = await startCrawlRun({
         siteId,
         userId: user.id,
@@ -250,6 +317,19 @@ export async function POST(request: Request) {
       origin,
       detectOnly: false,
     })
+  }
+
+  if (body.action === 'cancel') {
+    if (!body.runId) {
+      return NextResponse.json({ error: 'runId is required for cancel' }, { status: 400 })
+    }
+    // Site owner only: the site row was loaded with user_id = this user above,
+    // and the run must belong to that site and user.
+    const run = await store.getRun(body.runId)
+    if (!run || run.userId !== user.id || run.siteId !== siteId) {
+      return NextResponse.json({ error: 'Run not found' }, { status: 404 })
+    }
+    return handleCancel(store, body.runId, user.id)
   }
 
   if (body.action === 'tick') {
@@ -281,7 +361,7 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json(
-    { error: "action must be 'start' or 'tick'" },
+    { error: "action must be 'start', 'tick' or 'cancel'" },
     { status: 400 },
   )
 }

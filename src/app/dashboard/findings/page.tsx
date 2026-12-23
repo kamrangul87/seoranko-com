@@ -17,6 +17,10 @@ import {
   shouldShowEngineeringCrawlChips,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { CrawlProgressPanel } from '@/components/CrawlProgressPanel'
+import {
+  crawlCounters,
+  crawlCountsLine,
+} from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
 import { shouldShowFixMySiteButton } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
 import {
@@ -101,6 +105,7 @@ export default function FindingsListPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [crawling, setCrawling] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const tickAbort = useRef(false)
   /** Prevents double auto-resume for the same runId. */
   const resumedRunId = useRef<string | null>(null)
@@ -594,10 +599,42 @@ export default function FindingsListPage() {
   const crawlStalled = progressKind === 'stalled'
   const crawlStillWorking = progressKind === 'still_working'
 
+  // A new crawl never overlaps an active one (the server enforces it too).
+  const crawlActive = crawl?.status === 'queued' || crawl?.status === 'running'
   const canRun =
-    mode === 'connected'
+    !crawlActive &&
+    (mode === 'connected'
       ? Boolean(siteId) && !crawling
-      : Boolean(detectUrl.trim()) && !crawling
+      : Boolean(detectUrl.trim()) && !crawling)
+
+  async function cancelCrawl() {
+    const runId = crawl?.runId
+    if (!runId || cancelling) return
+    setCancelling(true)
+    try {
+      const res = await fetch('/api/fix-strategies/findings/crawl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          mode === 'detect'
+            ? { mode: 'detect', action: 'cancel', runId }
+            : { siteId, action: 'cancel', runId },
+        ),
+      })
+      const body = (await res.json()) as { error?: string }
+      if (!res.ok) throw new Error(body.error || 'Could not cancel the crawl')
+      tickAbort.current = true
+      if (mode === 'detect') {
+        if (detectOrigin) await loadDetect(detectOrigin, includeInformational)
+      } else if (siteId) {
+        await loadConnected(siteId, includeInformational)
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not cancel the crawl')
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   return (
     <div
@@ -699,9 +736,22 @@ export default function FindingsListPage() {
             </button>
           </div>
 
-          {crawl && (crawlStillWorking || crawl.partialReason || (crawl.urlsFailed ?? 0) > 0) && (
-            <CrawlProgressPanel crawl={crawl} />
+          {crawlActive && (
+            <p className="mb-2 text-sm text-foreground-secondary">
+              A crawl is already running: cancel it to start again.
+            </p>
           )}
+          {crawl &&
+            (crawlStillWorking ||
+              crawl.status === 'cancelled' ||
+              crawl.partialReason ||
+              (crawl.urlsFailed ?? 0) > 0) && (
+              <CrawlProgressPanel
+                crawl={crawl}
+                onCancel={() => void cancelCrawl()}
+                cancelling={cancelling}
+              />
+            )}
 
           {crawlStalled && crawl?.runId && (
             <div className="mb-4 rounded-md border border-[#E8C4B8] bg-[#FFF6F2] px-3 py-2 text-sm text-[#0F0F0F] flex flex-wrap items-center gap-3">
@@ -750,10 +800,7 @@ export default function FindingsListPage() {
                 )
               })()}
               <span className="px-2.5 py-1 rounded-md bg-white border border-[#E8E8E4]">
-                {crawl.urlsCrawled} crawled · {crawl.urlsFound} found
-                {crawl.urlsDiscovered < crawl.urlsFound
-                  ? ` · ${crawl.urlsDiscovered} enqueued`
-                  : ''}
+                {crawlCountsLine(crawlCounters(crawl))}
               </span>
               {shouldShowEngineeringCrawlChips(data?.canRunFixAgent) && (
                 <>

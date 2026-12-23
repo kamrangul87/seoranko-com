@@ -27,7 +27,10 @@ export type PartialCoverageSummary = {
 }
 
 const LABEL: Record<string, string> = {
+  /** HTTP / network failure only. */
   fetch_failure: 'Fetch failed',
+  /** Fetched, but the page's checks timed out or failed. */
+  detector_failed: 'Not fully checked',
   client_only: 'Client-only / no usable HTML',
   crawler_backoff: 'Crawler backoff (429/5xx from our crawl)',
   stream_incomplete: 'Incomplete response stream',

@@ -223,6 +223,9 @@ export type FindingsListResponse = {
     invariantViolation?: string | null
     /** Pages whose body needed NUL / surrogate stripping before storage. */
     pagesSanitised?: number
+    /** Fetched but not fully checked (checks timed out / failed). Subset of urlsFailed. */
+    urlsDetectorFailed?: number
+    cancelledAt?: string | null
   } | null
   /** Present when the latest run is terminal — CM Stage 4. */
   whatChanged?: WhatChangedDigestUi | null

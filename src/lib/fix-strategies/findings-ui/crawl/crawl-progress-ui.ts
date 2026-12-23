@@ -42,6 +42,7 @@ export function crawlProgressLabel(crawl: CrawlProgressInput): string {
   if (crawl.status === 'partial') return 'Partial coverage'
   if (crawl.status === 'complete') return 'Complete'
   if (crawl.status === 'failed') return 'Failed'
+  if (crawl.status === 'cancelled') return 'Cancelled'
   return crawl.status
 }
 
@@ -76,6 +77,8 @@ export function crawlPhaseLabel(phase: string | null | undefined, status?: strin
       return 'Partial'
     case 'failed':
       return 'Failed'
+    case 'cancelled':
+      return 'Cancelled'
     default:
       if (status === 'queued') return 'Starting'
       if (status === 'running') return 'Crawling pages'
@@ -135,4 +138,66 @@ export function formatEta(minutes: number | null): string | null {
   if (minutes < 1) return 'under a minute'
   if (minutes < 90) return `about ${Math.round(minutes)} min`
   return `about ${Math.round(minutes / 6) / 10} h`
+}
+
+/**
+ * The ONE set of crawl counters every element of the Audit page renders
+ * (progress bar, status chip, labels). Derived only from the run row, which
+ * the tick writes from exact job-row counts after every chunk.
+ * Invariant: crawled + failed + client_only ≤ discovered (discovered is
+ * raised to attempted if a stale row ever disagrees, never the other way).
+ */
+export type CrawlCounters = {
+  /** Same-host URLs this crawl will check (job rows). */
+  discovered: number
+  /** URLs found before any cap (≥ discovered). */
+  found: number
+  /** Fetched and fully checked. */
+  checked: number
+  /** Fetched, but checks timed out / failed (detector_failed). */
+  notFullyChecked: number
+  /** HTTP / network failures only. */
+  fetchFailed: number
+  clientOnly: number
+  /** checked + notFullyChecked + fetchFailed + clientOnly. */
+  attempted: number
+  remaining: number
+}
+
+export function crawlCounters(c: {
+  urlsDiscovered: number
+  urlsFound?: number
+  urlsCrawled: number
+  urlsFailed?: number
+  urlsClientOnly?: number
+  urlsDetectorFailed?: number
+}): CrawlCounters {
+  const checked = Math.max(0, c.urlsCrawled)
+  const failed = Math.max(0, c.urlsFailed ?? 0)
+  const notFullyChecked = Math.min(failed, Math.max(0, c.urlsDetectorFailed ?? 0))
+  const fetchFailed = failed - notFullyChecked
+  const clientOnly = Math.max(0, c.urlsClientOnly ?? 0)
+  const attempted = checked + failed + clientOnly
+  const discovered = Math.max(attempted, Math.max(0, c.urlsDiscovered))
+  const found = Math.max(discovered, c.urlsFound ?? 0)
+  return {
+    discovered,
+    found,
+    checked,
+    notFullyChecked,
+    fetchFailed,
+    clientOnly,
+    attempted,
+    remaining: discovered - attempted,
+  }
+}
+
+/** "75 of 158 pages · 20 checked · 55 not fully checked · 3 fetch failed". */
+export function crawlCountsLine(k: CrawlCounters): string {
+  const parts = [`${k.attempted} of ${k.discovered} pages`, `${k.checked} checked`]
+  if (k.notFullyChecked > 0) parts.push(`${k.notFullyChecked} not fully checked`)
+  if (k.fetchFailed > 0) parts.push(`${k.fetchFailed} fetch failed`)
+  if (k.clientOnly > 0) parts.push(`${k.clientOnly} client-only`)
+  if (k.found > k.discovered) parts.push(`${k.found} found`)
+  return parts.join(' · ')
 }

@@ -195,6 +195,9 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
     pagesSanitised: Number(row.pages_sanitised ?? 0),
     tickCount: Number(row.tick_count ?? 0),
     lastProgressAt: (row.last_progress_at as string | null) ?? null,
+    urlsDetectorFailed: Number(row.urls_detector_failed ?? 0),
+    cancelledAt: (row.cancelled_at as string | null) ?? null,
+    cancelledBy: (row.cancelled_by as string | null) ?? null,
   }
 }
 
@@ -326,6 +329,9 @@ function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
   if (patch.pagesSanitised != null) row.pages_sanitised = patch.pagesSanitised
   if (patch.tickCount != null) row.tick_count = patch.tickCount
   if (patch.lastProgressAt !== undefined) row.last_progress_at = patch.lastProgressAt
+  if (patch.urlsDetectorFailed != null) row.urls_detector_failed = patch.urlsDetectorFailed
+  if (patch.cancelledAt !== undefined) row.cancelled_at = patch.cancelledAt
+  if (patch.cancelledBy !== undefined) row.cancelled_by = patch.cancelledBy
   if (patch.postCrawlPhase !== undefined)
     row.post_crawl_phase = patch.postCrawlPhase
   if (patch.postCrawlCursor !== undefined)
@@ -426,6 +432,17 @@ export function createSupabaseFindingsStore(
         .maybeSingle()
       if (error) throw new Error(error.message)
       return data ? mapRun(data as Record<string, unknown>) : null
+    },
+
+    async countDetectorFailed(runId) {
+      const { count, error } = await db()
+        .from('fix_strategies_crawl_url_jobs')
+        .select('id', { count: 'exact', head: true })
+        .eq('run_id', runId)
+        .eq('status', 'failed')
+        .like('error_detail', 'detector_failed%')
+      if (error) throw new Error(error.message)
+      return count ?? 0
     },
 
     async markJobsCrawled(jobIds) {
