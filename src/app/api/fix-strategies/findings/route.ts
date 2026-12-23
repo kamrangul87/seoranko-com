@@ -16,6 +16,7 @@ import {
   persistedToUiFinding,
 } from '@/lib/fix-strategies/findings-ui/map-persisted'
 import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
+import type { CrawlRunRecord } from '@/lib/fix-strategies/findings-ui/crawl/constants'
 import { canRunFixAgent } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
 import {
   fixTypeKey,
@@ -47,6 +48,36 @@ function authClient() {
  * Optional: informational=1
  * Internal-bucket rows are never returned.
  */
+/** Crawl run → UI payload (both connected and detect-only scopes). */
+function crawlPayload(latest: CrawlRunRecord): NonNullable<FindingsListResponse['crawl']> {
+  return {
+    runId: latest.id,
+    status: latest.status,
+    isPartial: latest.isPartial,
+    coverageNotes: latest.coverageNotes,
+    urlsFound: latest.urlsFound || latest.urlsDiscovered,
+    urlsDiscovered: latest.urlsDiscovered,
+    urlsCrawled: latest.urlsCrawled,
+    urlsFailed: latest.urlsFailed ?? 0,
+    urlsClientOnly: latest.urlsClientOnly ?? 0,
+    urlCap: latest.urlCap ?? null,
+    chunkSize: latest.chunkSize || CRAWL_URL_CHUNK_SIZE,
+    pagesRendered: latest.pagesRendered ?? 0,
+    pagesRenderFailed: latest.pagesRenderFailed ?? 0,
+    totalRenderTimeMs: latest.totalRenderTimeMs ?? 0,
+    updatedAt: latest.updatedAt ?? null,
+    startedAt: latest.startedAt ?? null,
+    finishedAt: latest.finishedAt ?? null,
+    errorDetail: latest.errorDetail ?? null,
+    progressPhase: latest.progressPhase ?? null,
+    urlsQueued: latest.urlsQueued ?? 0,
+    partialReason: latest.partialReason ?? null,
+    lastProgressAt: latest.lastProgressAt ?? null,
+    invariantViolation: latest.invariantViolation ?? null,
+    pagesSanitised: latest.pagesSanitised ?? 0,
+  }
+}
+
 export async function GET(request: Request) {
   const supabase = authClient()
   const {
@@ -116,28 +147,7 @@ export async function GET(request: Request) {
       demo: false,
       siteId: null,
       canRunFixAgent: canRunFixAgent(user.email),
-      crawl: latest
-        ? {
-            runId: latest.id,
-            status: latest.status,
-            isPartial: latest.isPartial,
-            coverageNotes: latest.coverageNotes,
-            urlsFound: latest.urlsFound || latest.urlsDiscovered,
-            urlsDiscovered: latest.urlsDiscovered,
-            urlsCrawled: latest.urlsCrawled,
-            urlsFailed: latest.urlsFailed ?? 0,
-            urlsClientOnly: latest.urlsClientOnly ?? 0,
-            urlCap: latest.urlCap ?? null,
-            chunkSize: latest.chunkSize || CRAWL_URL_CHUNK_SIZE,
-            pagesRendered: latest.pagesRendered ?? 0,
-            pagesRenderFailed: latest.pagesRenderFailed ?? 0,
-            totalRenderTimeMs: latest.totalRenderTimeMs ?? 0,
-            updatedAt: latest.updatedAt ?? null,
-            startedAt: latest.startedAt ?? null,
-            finishedAt: latest.finishedAt ?? null,
-            errorDetail: latest.errorDetail ?? null,
-          }
-        : null,
+      crawl: latest ? crawlPayload(latest) : null,
       whatChanged,
       counts: countsForViewer(
         ownerFacingFindingCounts({ counts, findings: rows }),
@@ -208,28 +218,7 @@ export async function GET(request: Request) {
     demo: false,
     siteId,
     canRunFixAgent: canRunFixAgent(user.email),
-    crawl: latest
-      ? {
-          runId: latest.id,
-          status: latest.status,
-          isPartial: latest.isPartial,
-          coverageNotes: latest.coverageNotes,
-          urlsFound: latest.urlsFound || latest.urlsDiscovered,
-          urlsDiscovered: latest.urlsDiscovered,
-          urlsCrawled: latest.urlsCrawled,
-          urlsFailed: latest.urlsFailed ?? 0,
-          urlsClientOnly: latest.urlsClientOnly ?? 0,
-          urlCap: latest.urlCap ?? null,
-          chunkSize: latest.chunkSize || CRAWL_URL_CHUNK_SIZE,
-          pagesRendered: latest.pagesRendered ?? 0,
-          pagesRenderFailed: latest.pagesRenderFailed ?? 0,
-          totalRenderTimeMs: latest.totalRenderTimeMs ?? 0,
-          updatedAt: latest.updatedAt ?? null,
-          startedAt: latest.startedAt ?? null,
-          finishedAt: latest.finishedAt ?? null,
-          errorDetail: latest.errorDetail ?? null,
-        }
-      : null,
+    crawl: latest ? crawlPayload(latest) : null,
     whatChanged,
     counts: countsForViewer(
       ownerFacingFindingCounts({ counts, findings: rows }),

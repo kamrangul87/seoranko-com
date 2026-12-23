@@ -59,6 +59,12 @@ export type HeartbeatDeps = {
   flagNeedsHumanAttention?: (run: ScheduledRun, reason: string) => Promise<void>
   /** Clear tick_lease_until after the tick (finally). Optional for older tests. */
   releaseRun?: (kind: RunKind, id: string) => Promise<void>
+  /**
+   * Phase 4: hand a crawl run to /api/internal/crawl-tick so each run gets
+   * its own 300 s function (that route claims the lease). `accepted` or
+   * `lease_held` = handled; `failed` = fall back to the inline tick below.
+   */
+  kickCrawl?: (id: string) => Promise<'accepted' | 'lease_held' | 'failed'>
 }
 
 export type HeartbeatResult = {
@@ -167,6 +173,24 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
     if (isLeaseActive(run, nowMs)) {
       skipped += 1
       continue
+    }
+
+    if (run.kind === 'crawl' && deps.kickCrawl) {
+      let kicked: 'accepted' | 'lease_held' | 'failed' = 'failed'
+      try {
+        kicked = await deps.kickCrawl(run.id)
+      } catch {
+        kicked = 'failed'
+      }
+      if (kicked === 'accepted') {
+        ticked.push({ kind: run.kind, id: run.id })
+        continue
+      }
+      if (kicked === 'lease_held') {
+        skipped += 1
+        continue
+      }
+      // failed → inline tick (safety net)
     }
 
     const leaseUntilIso = new Date(

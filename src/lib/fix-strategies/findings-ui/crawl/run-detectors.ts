@@ -762,19 +762,22 @@ export async function runDetectorsOnPages(
       pageUrl,
     )
 
-    // Topic 2b: potential soft 404 — raw
-    takeBuckets(
-      '2b',
-      'indexability/potential-soft-404',
-      detectPotentialSoft404({
+    // Topic 2b: potential soft 404 — raw. A shell whose render failed has no
+    // judgeable content: no soft-404 verdict on a blank shell.
+    if (!(renderFailed && p.renderEvidence?.renderNeeded)) {
+      takeBuckets(
+        '2b',
+        'indexability/potential-soft-404',
+        detectPotentialSoft404({
+          pageUrl,
+          status: p.status,
+          html: pageBodyForTopic('2b', p),
+          contentClientOnly: p.clientOnly,
+        }),
+        out,
         pageUrl,
-        status: p.status,
-        html: pageBodyForTopic('2b', p),
-        contentClientOnly: p.clientOnly,
-      }),
-      out,
-      pageUrl,
-    )
+      )
+    }
 
     // Topic 3: 5xx — only with ≥2 fetch attempts — raw
     if (p.evidence.attempts.length >= 2) {

@@ -16,6 +16,7 @@ import {
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { PlanLimits } from '@/lib/stripe/plan-limits'
 import { claimTickLease, releaseTickLease } from '@/lib/run-heartbeat'
+import { scheduleCrawlTick } from '@/lib/fix-strategies/findings-ui/crawl/tick-runner'
 
 export const dynamic = 'force-dynamic'
 /** Hobby Fluid Compute ceiling is 300s; whole-site finalize needs ~2min on small sites. */
@@ -127,6 +128,8 @@ export async function POST(request: Request) {
         await releaseCrawlStart(user.id)
         throw err
       }
+      // Server-driven: the first tick starts now; each tick chains the next.
+      scheduleCrawlTick(runId)
       return NextResponse.json({
         runId,
         urlsDiscovered,
@@ -234,6 +237,8 @@ export async function POST(request: Request) {
       await releaseCrawlStart(user.id)
       throw err
     }
+    // Server-driven: the first tick starts now; each tick chains the next.
+    scheduleCrawlTick(runId)
     return NextResponse.json({
       runId,
       urlsDiscovered,

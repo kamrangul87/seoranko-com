@@ -4,6 +4,7 @@
  * selection exactly like `open`.
  */
 import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { crawledJobs } from '@/lib/fix-strategies/findings-ui/crawl/test-helpers'
 import {
   createMemoryFindingsStore,
   resetMemoryFindingsStore,
@@ -129,8 +130,8 @@ describe('regressed findings in compare + fix run', () => {
       siteId,
       userId: 'u',
       runId: run2.id,
-      assessedPageUrls: ['https://seoranko-fixture.vercel.app/about.html'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://seoranko-fixture.vercel.app/about.html']),
     })
     const [resolved] = await store.listFindings({ siteId })
     expect(resolved!.status).toBe('resolved')

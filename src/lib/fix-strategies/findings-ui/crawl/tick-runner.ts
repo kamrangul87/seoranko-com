@@ -80,21 +80,33 @@ export async function runLeasedCrawlTick(
   return result
 }
 
-/** Base URL for self-calls: this deployment first, then the public site. */
+/**
+ * Base URL for self-calls. Deployment URLs (VERCEL_URL) sit behind Vercel
+ * SSO protection on this project, so use them only with the automation
+ * bypass secret; otherwise the production custom domain (the same host
+ * pg_cron calls for the heartbeat).
+ */
 export function crawlTickBaseUrl(): string | null {
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim()
-  return site ? site.replace(/\/$/, '') : null
+  if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() && process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`
+  }
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  if (prod && process.env.VERCEL_ENV === 'production') return `https://${prod.replace(/^https?:\/\//, '')}`
+  const site = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || '').trim()
+  if (site) return site.replace(/\/$/, '')
+  return process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null
 }
 
 /**
- * POST /api/internal/crawl-tick for `runId`. Resolves to true when the route
- * accepted the tick (202) or another tick already holds the lease (409).
+ * POST /api/internal/crawl-tick for `runId` and report what happened:
+ * accepted (202), lease_held (409) or failed (anything else / network).
  */
-export async function requestCrawlTick(runId: string): Promise<boolean> {
+export async function requestCrawlTickStatus(
+  runId: string,
+): Promise<'accepted' | 'lease_held' | 'failed'> {
   const base = crawlTickBaseUrl()
   const secret = process.env.CRON_SECRET?.trim()
-  if (!base || !secret) return false
+  if (!base || !secret) return 'failed'
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     'Content-Type': 'application/json',
@@ -108,14 +120,22 @@ export async function requestCrawlTick(runId: string): Promise<boolean> {
       body: JSON.stringify({ runId }),
       signal: AbortSignal.timeout(15_000),
     })
-    return res.status === 202 || res.status === 409
+    if (res.status === 202) return 'accepted'
+    if (res.status === 409) return 'lease_held'
+    console.warn('[crawl-tick] chain request rejected', { runId, status: res.status })
+    return 'failed'
   } catch (err) {
     console.warn('[crawl-tick] chain request failed — heartbeat will resume', {
       runId,
       error: err instanceof Error ? err.message : String(err),
     })
-    return false
+    return 'failed'
   }
+}
+
+/** True when the route accepted the tick or another tick already holds the lease. */
+export async function requestCrawlTick(runId: string): Promise<boolean> {
+  return (await requestCrawlTickStatus(runId)) !== 'failed'
 }
 
 /** Fire-and-forget chain kept alive past the response with waitUntil. */

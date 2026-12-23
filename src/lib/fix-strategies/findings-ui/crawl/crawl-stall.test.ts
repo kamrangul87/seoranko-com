@@ -148,7 +148,7 @@ describe('crawl stall guards', () => {
     expect(jobs.every((j) => j.status !== 'queued')).toBe(true)
   })
 
-  it('advances run counters after each job, not only at tick end', async () => {
+  it('advances run counters after each batch, not only at tick end', async () => {
     const { processCrawlTick } = await import('./orchestrator')
     const store = createMemoryFindingsStore()
     const run = await store.createRun({
@@ -174,11 +174,12 @@ describe('crawl stall guards', () => {
 
     await processCrawlTick(run.id, {
       store,
-      chunkSize: 3,
+      // Batch of 1 → a progress flush after every URL.
+      chunkSize: 1,
       deadlineMs: 10_000,
       stepTimeoutMs: 2_000,
     })
-    // Per-job flushes: 1, then 2, then 3 (before final tick update)
+    // Per-batch flushes: 1, then 2, then 3 (before final tick update)
     expect(seenCrawled).toEqual(expect.arrayContaining([1, 2, 3]))
     expect(seenCrawled.indexOf(1)).toBeLessThan(seenCrawled.indexOf(2))
     expect(seenCrawled.indexOf(2)).toBeLessThan(seenCrawled.indexOf(3))

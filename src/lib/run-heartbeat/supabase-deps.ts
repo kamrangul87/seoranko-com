@@ -101,6 +101,13 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
   return {
     nowMs: () => Date.now(),
 
+    async kickCrawl(id) {
+      const { requestCrawlTickStatus } = await import(
+        '@/lib/fix-strategies/findings-ui/crawl/tick-runner'
+      )
+      return requestCrawlTickStatus(id)
+    },
+
     async listUnfinished() {
       const sb = createServiceRoleClient()
       const out: ScheduledRun[] = []

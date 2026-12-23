@@ -45,6 +45,11 @@ export type WhatChangedDigest = {
   resolvedFindings: WhatChangedFindingRef[]
   regressedFindings: WhatChangedFindingRef[]
   stillOpenCount: number
+  /**
+   * Open findings this run could not re-check (their page / robots.txt /
+   * sitemap was not fetched successfully, or a needed render failed).
+   */
+  notRecheckedCount: number
   summaryLine: string
 }
 
@@ -137,14 +142,23 @@ export function buildWhatChangedDigest(input: {
       ref(f, { fixFlow: input.fixFlowByFindingId?.get(f.id) }),
     )
 
+  // Phase 4: only findings THIS run resolved, with evidence (a successful
+  // re-fetch of their evidence source). Before, every historical resolution
+  // was counted ("28 resolved since the previous crawl" on autodun.com).
   const resolvedFindings = listable
     .filter(
       (f) =>
         f.status === 'resolved' &&
-        f.lastSeenRunId !== input.currentRunId &&
+        f.resolvedByRunId === input.currentRunId &&
         f.resolvedAt != null,
     )
     .map((f) => ref(f))
+  const notRecheckedCount = listable.filter(
+    (f) =>
+      isCurrentlyPresentFindingStatus(f.status) &&
+      f.lastRecheckRunId === input.currentRunId &&
+      f.lastRecheckState === 'not_rechecked',
+  ).length
 
   const regressedFindings = listable
     .filter(
@@ -172,6 +186,8 @@ export function buildWhatChangedDigest(input: {
     parts.push(
       `${regressedFindings.length} regression${regressedFindings.length === 1 ? '' : 's'}`,
     )
+  if (notRecheckedCount)
+    parts.push(`${notRecheckedCount} not re-checked`)
   if (parts.length === 0) {
     parts.push(
       stillOpenCount > 0
@@ -190,6 +206,7 @@ export function buildWhatChangedDigest(input: {
     resolvedFindings,
     regressedFindings,
     stillOpenCount,
+    notRecheckedCount,
     summaryLine: parts.join(' · '),
   }
 }

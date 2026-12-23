@@ -58,3 +58,81 @@ export function shouldShowEngineeringCrawlChips(
 ): boolean {
   return canRunFixAgent === true
 }
+
+/** Owner-facing label for the run's current phase. */
+export function crawlPhaseLabel(phase: string | null | undefined, status?: string | null): string {
+  switch (phase) {
+    case 'discovering':
+      return 'Finding pages'
+    case 'crawling':
+      return 'Crawling pages'
+    case 'post_crawl':
+      return 'Checking the whole site'
+    case 'finishing':
+      return 'Finishing up'
+    case 'complete':
+      return 'Complete'
+    case 'partial':
+      return 'Partial'
+    case 'failed':
+      return 'Failed'
+    default:
+      if (status === 'queued') return 'Starting'
+      if (status === 'running') return 'Crawling pages'
+      return status ? crawlProgressLabel({ status }) : 'No crawl yet'
+  }
+}
+
+export type CrawlProgressView = {
+  /** URLs attempted (crawled + failed + client_only). */
+  attempted: number
+  discovered: number
+  /** 0–100, clamped. */
+  percent: number
+  /** Measured rate from this run (pages / minute), null until measurable. */
+  pagesPerMinute: number | null
+  /** Remaining minutes at the measured rate, null when unknown. */
+  etaMinutes: number | null
+}
+
+/** Do not show an ETA from fewer attempted pages than this (rate too noisy). */
+export const CRAWL_ETA_MIN_SAMPLE_PAGES = 5
+
+/**
+ * Progress bar + ETA from the run's own measured rate: attempted pages over
+ * time since the crawl started. No ETA until the sample is meaningful.
+ */
+export function crawlProgressView(input: {
+  urlsCrawled: number
+  urlsFailed?: number
+  urlsClientOnly?: number
+  urlsDiscovered: number
+  startedAt?: string | null
+  nowMs?: number
+}): CrawlProgressView {
+  const attempted =
+    Math.max(0, input.urlsCrawled) +
+    Math.max(0, input.urlsFailed ?? 0) +
+    Math.max(0, input.urlsClientOnly ?? 0)
+  const discovered = Math.max(attempted, Math.max(0, input.urlsDiscovered))
+  const percent = discovered > 0 ? Math.min(100, Math.round((attempted / discovered) * 100)) : 0
+  const started = input.startedAt ? Date.parse(input.startedAt) : NaN
+  const now = input.nowMs ?? Date.now()
+  const elapsedMin = Number.isFinite(started) ? (now - started) / 60_000 : NaN
+  let pagesPerMinute: number | null = null
+  let etaMinutes: number | null = null
+  if (attempted >= CRAWL_ETA_MIN_SAMPLE_PAGES && Number.isFinite(elapsedMin) && elapsedMin > 0) {
+    pagesPerMinute = attempted / elapsedMin
+    const remaining = discovered - attempted
+    etaMinutes = remaining <= 0 ? 0 : remaining / pagesPerMinute
+  }
+  return { attempted, discovered, percent, pagesPerMinute, etaMinutes }
+}
+
+/** "about 12 min" / "under a minute" — rounded, never false precision. */
+export function formatEta(minutes: number | null): string | null {
+  if (minutes == null || !Number.isFinite(minutes)) return null
+  if (minutes < 1) return 'under a minute'
+  if (minutes < 90) return `about ${Math.round(minutes)} min`
+  return `about ${Math.round(minutes / 6) / 10} h`
+}

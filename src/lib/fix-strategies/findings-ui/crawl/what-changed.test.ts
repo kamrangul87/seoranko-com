@@ -122,6 +122,7 @@ describe('buildWhatChangedDigest', () => {
           lastSeenRunId: 'run-prev',
           status: 'resolved',
           resolvedAt: '2026-09-28T11:00:00.000Z',
+          resolvedByRunId: 'run-cur',
         }),
         finding({
           id: 'f-regressed',
@@ -256,5 +257,21 @@ describe('buildWhatChangedDigest', () => {
       ],
     })
     expect(digest.summaryLine).toBe('No changes — 1 still open')
+  })
+
+  it('Phase 4: counts only findings this run resolved with evidence, and reports not re-checked', () => {
+    const digest = buildWhatChangedDigest({
+      currentRunId: 'run-cur',
+      previousRunId: 'run-prev',
+      findings: [
+        // Resolved long ago (pre-Phase-4, no evidence) — not "since the previous crawl".
+        finding({ id: 'old', status: 'resolved', lastSeenRunId: 'run-0', resolvedAt: '2026-09-01T00:00:00.000Z' }),
+        finding({ id: 'now', status: 'resolved', lastSeenRunId: 'run-prev', resolvedAt: '2026-09-28T11:00:00.000Z', resolvedByRunId: 'run-cur' }),
+        finding({ id: 'nr', status: 'open', lastSeenRunId: 'run-prev', lastRecheckRunId: 'run-cur', lastRecheckState: 'not_rechecked' }),
+      ],
+    })
+    expect(digest.resolvedFindings.map((f) => f.id)).toEqual(['now'])
+    expect(digest.notRecheckedCount).toBe(1)
+    expect(digest.summaryLine).toContain('1 not re-checked')
   })
 })

@@ -4,6 +4,7 @@
  */
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
+import { selectAllKeyset } from '@/lib/supabase/keyset-paging'
 import { chunkArray } from '@/lib/fix-strategies/findings-ui/crawl/batch-insert'
 import { extractCrawlLinkEdges } from './extract-edges'
 import type { SlimCrawlJob } from './load-map'
@@ -164,17 +165,19 @@ export async function listCrawlLinkEdges(runId: string): Promise<CrawlLinkEdge[]
 
   const db = createServiceRoleClient()
   const out: CrawlLinkEdge[] = []
-  const pageSize = 1000
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await db
-      .from('fix_strategies_crawl_link_edges')
-      .select(
-        'source_url, target_url, href_raw, anchor_text, is_nofollow, target_http_status, target_final_url, is_redirect',
-      )
-      .eq('run_id', runId)
-      .range(from, from + pageSize - 1)
-    if (error) throw new Error(error.message)
-    const chunk = data ?? []
+  // Keyset on the unique id (offset range() without ORDER BY repeated/skipped rows).
+  const rows = await selectAllKeyset<Record<string, unknown>>({
+    label: 'listLinkEdges',
+    build: () =>
+      db
+        .from('fix_strategies_crawl_link_edges')
+        .select(
+          'id, source_url, target_url, href_raw, anchor_text, is_nofollow, target_http_status, target_final_url, is_redirect',
+        )
+        .eq('run_id', runId),
+  })
+  {
+    const chunk = rows
     for (const row of chunk) {
       out.push({
         sourceUrl: String(row.source_url),
@@ -187,7 +190,6 @@ export async function listCrawlLinkEdges(runId: string): Promise<CrawlLinkEdge[]
         isRedirect: Boolean(row.is_redirect),
       })
     }
-    if (chunk.length < pageSize) break
   }
   return out
 }
@@ -197,15 +199,16 @@ export async function listSlimCrawlJobs(runId: string): Promise<SlimCrawlJob[]> 
   if (!canUseSupabase()) return []
   const db = createServiceRoleClient()
   const out: SlimCrawlJob[] = []
-  const pageSize = 1000
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await db
-      .from('fix_strategies_crawl_url_jobs')
-      .select('url, status, http_status, final_url')
-      .eq('run_id', runId)
-      .range(from, from + pageSize - 1)
-    if (error) throw new Error(error.message)
-    const chunk = data ?? []
+  const rows = await selectAllKeyset<Record<string, unknown>>({
+    label: 'listSlimCrawlJobs',
+    build: () =>
+      db
+        .from('fix_strategies_crawl_url_jobs')
+        .select('id, url, status, http_status, final_url')
+        .eq('run_id', runId),
+  })
+  {
+    const chunk = rows
     for (const row of chunk) {
       out.push({
         url: String(row.url),
@@ -214,7 +217,6 @@ export async function listSlimCrawlJobs(runId: string): Promise<SlimCrawlJob[]> 
         finalUrl: (row.final_url as string | null) ?? null,
       })
     }
-    if (chunk.length < pageSize) break
   }
   return out
 }
@@ -234,16 +236,19 @@ export async function listCrawlJobsWithHtml(
   const db = createServiceRoleClient()
   const out: HtmlCrawlJob[] = []
   const pageSize = 50
-  for (let from = 0; from < max; from += pageSize) {
+  let afterId: string | null = null
+  while (out.length < max) {
     if (Date.now() > deadline) break
-    const to = Math.min(from + pageSize, max) - 1
-    const { data, error } = await db
+    let q = db
       .from('fix_strategies_crawl_url_jobs')
-      .select('url, status, http_status, final_url, body_html')
+      .select('id, url, status, http_status, final_url, body_html')
       .eq('run_id', runId)
-      .range(from, to)
+      .order('id', { ascending: true })
+    if (afterId) q = q.gt('id', afterId)
+    const { data, error } = await q.limit(Math.min(pageSize, max - out.length))
     if (error) throw new Error(error.message)
     const chunk = data ?? []
+    if (chunk.length > 0) afterId = String(chunk[chunk.length - 1]!.id)
     for (const row of chunk) {
       out.push({
         url: String(row.url),

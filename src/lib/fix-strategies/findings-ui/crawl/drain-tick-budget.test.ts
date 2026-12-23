@@ -114,7 +114,8 @@ describe('drainCrawlRunToTerminal tick budget', () => {
     expect(tick.remainingQueued).toBe(0)
     expect(tick.done).toBe(true)
     expect(['complete', 'partial']).toContain(tick.status)
-    expect(tick.timings?.chunksClaimed).toBeGreaterThanOrEqual(3)
+    // One CRAWL_TICK_BATCH_SIZE batch covers 15 URLs.
+    expect(tick.timings?.chunksClaimed).toBeGreaterThanOrEqual(1)
     expect(tick.timings?.urlFetchMs).toBeGreaterThanOrEqual(0)
   })
 
