@@ -8,6 +8,7 @@
 
 import {
   fetchWithEvidence,
+  type EvidenceResult,
   type FetchDeps,
 } from '@/lib/fix-strategies/fetch'
 import {
@@ -84,6 +85,8 @@ export type DetectTopic42Options = {
    * Override declaration lookup (fixtures). Keyed by href path/token.
    */
   declarationByHref?: Record<string, HrefDeclaration>
+  /** Crawl-wide evidence source shared with topic 1 (see topic-1 evidenceFor). */
+  evidenceFor?: (url: string) => Promise<EvidenceResult>
 }
 
 function artefactFor(page: SourcePage): {
@@ -212,7 +215,9 @@ export async function detectLinksThroughRedirects(
     const { href, targetUrl, page, sourceUrl } = primary
 
     // Topic 68: confirm the first response is a stable redirect (or flip).
-    const evidence = await fetchWithEvidence(targetUrl, options.deps)
+    const evidence = options.evidenceFor
+      ? await options.evidenceFor(targetUrl)
+      : await fetchWithEvidence(targetUrl, options.deps)
     if (!evidence.stable) {
       // Still record the chain for classification when first attempt was 3xx
       const first = evidence.attempts[0]

@@ -65,8 +65,11 @@ describe('detector-scope', () => {
       a.localeCompare(b, undefined, { numeric: true }),
     )
     expect([...WIRED_TOPIC_IDS]).toEqual(shipped)
-    expect(CHUNK_LOOP_TOPIC_IDS).toContain('1')
-    expect(CHUNK_LOOP_TOPIC_IDS).toContain('42')
+    // Phase 4b: link-target status runs once per crawl (post-crawl link_status).
+    expect(POST_CRAWL_TOPIC_IDS).toContain('1')
+    expect(POST_CRAWL_TOPIC_IDS).toContain('42')
+    expect(CHUNK_LOOP_TOPIC_IDS).not.toContain('1')
+    expect(CHUNK_LOOP_TOPIC_IDS).not.toContain('42')
     expect(CHUNK_LOOP_TOPIC_IDS).toContain('49')
     expect(POST_CRAWL_TOPIC_IDS).toContain('8')
     expect(POST_CRAWL_TOPIC_IDS).toContain('15')

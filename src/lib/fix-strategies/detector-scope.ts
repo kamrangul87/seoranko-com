@@ -132,7 +132,6 @@ export const UNSHIPPED_DETECTOR_SCOPE: Readonly<Record<string, DetectorScope>> =
 
 /** Topic ids that may run inside the per-chunk detector loop. */
 export const CHUNK_LOOP_TOPIC_IDS = [
-  '1',
   '2b',
   '3',
   '4',
@@ -160,7 +159,6 @@ export const CHUNK_LOOP_TOPIC_IDS = [
   '39',
   '40',
   '41',
-  '42',
   '49',
   '73',
   '74',
@@ -168,6 +166,9 @@ export const CHUNK_LOOP_TOPIC_IDS = [
 
 /** Topic ids run once when the crawl frontier is exhausted. */
 export const POST_CRAWL_TOPIC_IDS = [
+  // Link-target status (link_status phase, one deduplicated check per URL).
+  '1',
+  '42',
   '8',
   '15',
   '19',

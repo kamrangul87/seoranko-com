@@ -30,5 +30,11 @@ export type {
   HrefDeclaration,
 } from './resolve-declaration'
 
-/** Crawl wiring: 'per-page' = safe in chunk loop; 'whole-site' = post-crawl only. */
-export const DETECTOR_SCOPE = 'per-page' as const
+/**
+ * Crawl wiring: 'per-page' = safe in chunk loop; 'whole-site' = post-crawl only.
+ * Whole-site since Phase 4b (2026-12-23): link-target status is checked once
+ * per URL per crawl in the post-crawl `link_status` pass, answered mostly from
+ * the crawl's own fetches. Per page it made ~40 probes on a WooCommerce shop
+ * and timed the detector batch out.
+ */
+export const DETECTOR_SCOPE = 'whole-site' as const

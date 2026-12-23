@@ -47,6 +47,8 @@ export type Topic49Finding = {
 export type DetectTopic49Result = {
   findings: Topic49Finding[]
   ok: Array<{ src: string; detail: string }>
+  /** Images not measured because the per-page probe cap was reached. */
+  notProbed?: number
 }
 
 export type DetectTopic49Options = {
@@ -59,6 +61,12 @@ export type DetectTopic49Options = {
    * (topic 70). Defaults to generatorPath when fixing a generator.
    */
   declarationSite?: string | null
+  /**
+   * Max image header fetches for this page (srcset candidates included).
+   * Images without declared width/height are measured first; the rest are
+   * reported in `notProbed`, never as findings. Unset = no cap (tests).
+   */
+  maxImageProbes?: number
 }
 
 export async function detectImgMissingDimensions(
@@ -67,10 +75,19 @@ export async function detectImgMissingDimensions(
   options: DetectTopic49Options,
 ): Promise<DetectTopic49Result> {
   const parsed = parseHtml(html)
-  const imgs = [
+  const allImgs = [
     ...parsed.bodyElements('img'),
     ...parsed.headElements('img'),
   ]
+  // Missing a declared dimension first — those are where findings come from.
+  const missingDims = (a: Record<string, string | undefined>) => !a.width || !a.height
+  const imgs = [
+    ...allImgs.filter((i) => missingDims(i.attrs)),
+    ...allImgs.filter((i) => !missingDims(i.attrs)),
+  ]
+  const probeCap = options.maxImageProbes ?? Number.POSITIVE_INFINITY
+  let probes = 0
+  let notProbed = 0
 
   const findings: Topic49Finding[] = []
   const ok: DetectTopic49Result['ok'] = []
@@ -98,6 +115,11 @@ export async function detectImgMissingDimensions(
     const css = inspectImgCss(html, img.attrs)
     const declared = parseDeclaredDims(img.attrs)
 
+    if (probes >= probeCap) {
+      notProbed++
+      continue
+    }
+    probes++
     const header = await fetchImageHeaderBytes(absoluteSrc, options.fetch)
     const isSvg = isSvgWithViewBox(img.attrs, header.contentType, header.bytes)
 
@@ -120,6 +142,9 @@ export async function detectImgMissingDimensions(
       const urls = parseSrcsetUrls(srcset, pageUrl)
       const ratios: number[] = []
       for (const u of urls) {
+        // Cap reached: stop comparing candidates (no verdict from a partial set).
+        if (probes >= probeCap) break
+        probes++
         const h = await fetchImageHeaderBytes(u, options.fetch)
         if (!h.bytes) {
           unreadable = true
@@ -172,5 +197,5 @@ export async function detectImgMissingDimensions(
     })
   }
 
-  return { findings, ok }
+  return { findings, ok, notProbed }
 }
