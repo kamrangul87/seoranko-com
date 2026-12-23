@@ -90,6 +90,11 @@ export type FixRun = {
   summary: FixRunSummary | null
   /** Path contents before each item's commit — for partial-failure revert. */
   prevContents: Record<string, string>
+  /**
+   * Production deployment recorded from the deployment_status webhook for the
+   * merge SHA (own columns, never overwritten by a tick's save).
+   */
+  productionDeployment?: { id: string; sha: string; readyAt: string | null } | null
   createdAt: string
   updatedAt: string
   items: FixRunItem[]

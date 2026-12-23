@@ -477,6 +477,7 @@ export function createLiveGithubOps(): GithubOps {
         mergeSha,
         accessToken: creds.accessToken,
         fetchImpl: fetch,
+        requireDeploymentId: true,
       })
       if (once.ok) {
         return { ok: true, detail: once.detail, deploymentId: once.deploymentId }

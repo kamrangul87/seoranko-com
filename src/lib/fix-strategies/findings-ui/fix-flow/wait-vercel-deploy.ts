@@ -800,6 +800,14 @@ export async function checkProductionDeployOnce(input: {
   mergeSha: string
   accessToken: string
   fetchImpl?: typeof fetch
+  /**
+   * Fix-run production verify: READY only from a GitHub deployment for this
+   * exact SHA in Production with a success status — the outcome must carry
+   * its deployment id. Commit-status / check-run success alone stays pending
+   * (on 20 and 22 Dec 2026 that fallback returned READY before GitHub had a
+   * deployment record, so outcomes had no deployment_id).
+   */
+  requireDeploymentId?: boolean
 }): Promise<ProductionDeployWaitResult> {
   const fetchImpl = input.fetchImpl ?? fetch
   const { owner, repo, mergeSha, accessToken } = input
@@ -859,6 +867,16 @@ export async function checkProductionDeployOnce(input: {
     }
   } else if (!depBySha.ok) {
     // 403 common on private repos without deployments permission — fall through
+  }
+
+  if (input.requireDeploymentId) {
+    return {
+      ok: false,
+      pending: true,
+      error: depBySha.ok
+        ? 'No Production GitHub deployment with a success status for the merge SHA yet'
+        : `deployments_by_sha HTTP ${depBySha.status}; waiting for the deployment_status webhook`,
+    }
   }
 
   const vercelReady = await vercelCommitStatusReady(

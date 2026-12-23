@@ -100,6 +100,17 @@ export type FixRunEventDeps = {
     prNumber: number | null
   }): Promise<MatchedRun[]>
   claim(runId: string): Promise<boolean>
+  /**
+   * Store a successful Production deployment for the run's merge SHA in its
+   * own columns, before the lease check: a tick already holding the lease
+   * must not make us drop the deployment id (that dropped event is why 20 and
+   * 22 Dec outcomes had no deployment_id). Optional for older tests.
+   */
+  recordProductionDeployment?(input: {
+    runId: string
+    sha: string
+    deploymentId: string
+  }): Promise<boolean>
   release(runId: string): Promise<void>
   tick(runId: string, userId: string): Promise<{ advanced: boolean; detail?: string }>
 }
@@ -146,6 +157,32 @@ export async function handleFixRunEvent(
     return result
   }
   for (const run of runs) {
+    if (
+      ev.kind === 'deployment_status' &&
+      ev.state === 'success' &&
+      ev.deploymentId &&
+      /^production$/i.test(ev.environment || '') &&
+      deps.recordProductionDeployment
+    ) {
+      try {
+        const recorded = await deps.recordProductionDeployment({
+          runId: run.id,
+          sha: ev.sha,
+          deploymentId: ev.deploymentId,
+        })
+        console.info('[github-webhook] production deployment recorded', {
+          runId: run.id,
+          sha: ev.sha,
+          deploymentId: ev.deploymentId,
+          recorded,
+        })
+      } catch (err) {
+        console.error('[github-webhook] record production deployment failed', {
+          runId: run.id,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+    }
     const claimed = await deps.claim(run.id)
     if (!claimed) {
       console.info('[github-webhook] fix run tick already in progress — event skipped', {
@@ -220,6 +257,23 @@ export function createSupabaseFixRunEventDeps(): FixRunEventDeps {
         add(data as Array<Record<string, unknown>> | null)
       }
       return [...out.values()]
+    },
+    async recordProductionDeployment({ runId, sha, deploymentId }) {
+      const { createServiceRoleClient } = await import('@/lib/supabase/service-role')
+      const sb = createServiceRoleClient()
+      // Only for this exact merge SHA.
+      const { data, error } = await sb
+        .from('fix_strategies_runs')
+        .update({
+          production_deployment_id: deploymentId,
+          production_deployment_sha: sha,
+          production_deployment_ready_at: new Date().toISOString(),
+        })
+        .eq('id', runId)
+        .eq('merge_sha', sha)
+        .select('id')
+      if (error) throw new Error(error.message)
+      return (data ?? []).length > 0
     },
     async claim(runId) {
       const { claimTickLease } = await import('@/lib/run-heartbeat/claim-tick-lease')

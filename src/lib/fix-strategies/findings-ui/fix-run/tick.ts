@@ -181,6 +181,15 @@ const PROD_DEPLOY_WAIT_STARTED_KEY = '__productionDeployWaitStartedAt'
 const PROD_DEPLOY_READY_KEY = '__productionDeployReady'
 /** Same bound as preview wait — fail remaining prod verifies if exceeded. */
 const PROD_DEPLOY_WAIT_TIMEOUT_MS = 15 * 60 * 1000
+/** When the production deployment for the merge SHA was confirmed READY (ISO). */
+const PROD_DEPLOY_READY_AT_KEY = '__productionDeployReadyAt'
+/**
+ * After READY, the production alias can serve the previous build for a short
+ * time (20 Dec 2026: about.html checked 3 s after READY still had the old
+ * HTML). A failed live check inside this window is retried on the next tick;
+ * after it, the failure stands.
+ */
+export const PROD_LIVE_PROPAGATION_GRACE_MS = 3 * 60 * 1000
 
 function previewWaitStartedAt(run: FixRun): number | null {
   const raw = run.prevContents[PREVIEW_WAIT_STARTED_KEY]
@@ -1393,8 +1402,20 @@ export async function tickFixRun(input: {
       }
       const waitForProd = ops.waitForProductionDeploy
       const canPollDeploy = typeof waitForProd === 'function'
-      const prod =
-        canPollDeploy
+      // The deployment_status webhook for this exact merge SHA may already
+      // have recorded the Production deployment (even while a tick held the
+      // lease) — that is a READY signal with its id.
+      const fromWebhook =
+        run.productionDeployment && run.productionDeployment.sha === run.mergeSha
+          ? run.productionDeployment
+          : null
+      const prod = fromWebhook
+        ? ({
+            ok: true,
+            detail: `Production deployment ${fromWebhook.id} ready for ${run.mergeSha.slice(0, 7)} (deployment_status webhook)`,
+            deploymentId: fromWebhook.id,
+          } as const)
+        : canPollDeploy
           ? await waitForProd({
               creds,
               mergeSha: run.mergeSha,
@@ -1468,6 +1489,7 @@ export async function tickFixRun(input: {
       run.prevContents = {
         ...run.prevContents,
         [PROD_DEPLOY_READY_KEY]: '1',
+        [PROD_DEPLOY_READY_AT_KEY]: now,
         ...(prod.ok && prod.deploymentId
           ? { [OUTCOME_KEYS.productionDeploymentId]: prod.deploymentId }
           : {}),
@@ -1496,6 +1518,16 @@ export async function tickFixRun(input: {
       resolveVerifyUrl(finding, input.deps.siteOrigin) ||
       productionPageUrl(input.deps.siteOrigin, finding.pageUrl)
     const fetched = await input.deps.fetchPage(url)
+    if (!fetched.ok && withinLivePropagationGrace(run.prevContents, now)) {
+      console.info('[fix-run] production re-fetch failed right after READY — retrying', {
+        runId: run.id,
+        findingId: next.findingId,
+        url,
+        status: fetched.status,
+      })
+      await save()
+      return finish({ advanced: false, detail: `prod fetch retry ${next.findingId}` })
+    }
     if (!fetched.ok) {
       const idx = run.items.findIndex((i) => i.id === next.id)
       const prodFail = fetched.redirectFailure
@@ -1547,6 +1579,17 @@ export async function tickFixRun(input: {
         fetchedAt: now,
       }),
     )
+    if (!verified.ok && withinLivePropagationGrace(run.prevContents, now)) {
+      // The alias may still serve the previous build right after READY.
+      console.info('[fix-run] production verify not yet live — retrying after propagation', {
+        runId: run.id,
+        findingId: next.findingId,
+        url,
+        detail: verified.detail,
+      })
+      await save()
+      return finish({ advanced: false, detail: `prod not yet live ${next.findingId}; retry` })
+    }
     if (!verified.ok) {
       console.warn('[fix-run] production verify failed', {
         runId: run.id,
@@ -1831,4 +1874,15 @@ export function defaultTickDeps(partial: Partial<TickDeps> & {
     recrawl: partial.recrawl,
     now: partial.now,
   }
+}
+
+/** True while a failed live check may still be the previous build being served. */
+export function withinLivePropagationGrace(
+  prevContents: Record<string, string>,
+  nowIso: string,
+): boolean {
+  const readyAt = Date.parse(prevContents[PROD_DEPLOY_READY_AT_KEY] || '')
+  const now = Date.parse(nowIso)
+  if (!Number.isFinite(readyAt) || !Number.isFinite(now)) return false
+  return now - readyAt < PROD_LIVE_PROPAGATION_GRACE_MS
 }
