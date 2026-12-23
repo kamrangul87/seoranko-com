@@ -23,6 +23,9 @@ import {
   type InternalLinkGraph,
 } from '@/lib/fix-strategies/shared'
 import { detectTrailingSlashDuplicates, detectIndexHtmlDuplicates } from '@/lib/fix-strategies/topic-8'
+import { createCrawlEvidenceSource } from './crawl-evidence-source'
+import { detectorStatsTable, type DetectorStats } from './detector-stats'
+import type { RobotsRules } from './crawler-identity'
 import { resolveDuplicateUrlArtefactPath } from '@/lib/fix-strategies/duplicate-url'
 import { detectCanonicalPointsToNoindexed } from '@/lib/fix-strategies/topic-15'
 import { detectNoindexShouldIndex } from '@/lib/fix-strategies/topic-19'
@@ -63,9 +66,11 @@ import {
 import { POST_CRAWL_TOPIC_IDS } from '@/lib/fix-strategies/detector-scope'
 import {
   CRAWL_POST_CRAWL_DEADLINE_MS,
+  CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN,
   CRAWL_TOPIC26_LOC_CHUNK,
   POST_CRAWL_PHASE_IDS,
   type CoverageNote,
+  type CrawlJobSummary,
   type CrawlRunRecord,
   type CrawlUrlJob,
   type PostCrawlCursor,
@@ -82,6 +87,8 @@ import {
   hopDepsFromFetch,
   makeGapFetchDeps,
   rollupAndClassify,
+  runLinkStatusDetectorsTopic1,
+  runLinkStatusDetectorsTopic42,
   takeBuckets,
   type DetectorEmit,
   type WholeSitePageInput,
@@ -163,6 +170,8 @@ type PhaseCtx = {
   deadlineAt: number
   cursor: PostCrawlCursor
   priorEmits: DetectorEmit[]
+  jobs: CrawlJobSummary[]
+  robotsRules: RobotsRules
 }
 
 export type PostCrawlAdvanceResult = {
@@ -203,6 +212,10 @@ export async function advancePostCrawlPhases(
     sharedTickWithUrlWork?: boolean
     /** Prior run emits (for topic 57 independent-findings linkage). */
     priorEmits?: DetectorEmit[]
+    /** Every job of the run (no bodies) — link_status evidence source. */
+    jobs?: CrawlJobSummary[]
+    /** Never probe robots-disallowed link targets. */
+    robotsRules?: RobotsRules
   },
 ): Promise<PostCrawlAdvanceResult> {
   const deadlineAt =
@@ -234,7 +247,7 @@ export async function advancePostCrawlPhases(
   }
 
   const usableHtml = usableHtmlPages(input.pages)
-  const fetchDeps = makeGapFetchDeps()
+  const fetchDeps = makeGapFetchDeps({ robotsRules: input.robotsRules })
 
   const ctxBase = (): PhaseCtx => ({
     origin: input.origin,
@@ -247,6 +260,8 @@ export async function advancePostCrawlPhases(
     deadlineAt,
     cursor,
     priorEmits: input.priorEmits ?? [],
+    jobs: input.jobs ?? [],
+    robotsRules: input.robotsRules ?? { disallows: [], allows: [] },
   })
 
   while (phase !== 'done' && Date.now() < deadlineAt) {
@@ -440,6 +455,10 @@ async function runDetectorPhase(
     return runTopic15Chunk(ctx)
   }
 
+  if (phase === 'link_status') {
+    return runLinkStatusChunk(ctx)
+  }
+
   if (phase === 'topic_19') {
     const out: DetectorEmit[] = []
     if (ctx.usableHtml.length > 0) {
@@ -615,6 +634,70 @@ async function runTopic26Chunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
   return {
     topicEmits,
     cursor: phaseComplete ? {} : { locIndex },
+    phaseComplete,
+  }
+}
+
+/**
+ * Topics 1 + 42 once per crawl. Topic 1 per page (cursor pageIndex), then
+ * topic 42 over all pages (it groups shared-nav targets site-wide). Target
+ * status comes from the crawl's own fetches; uncrawled targets are probed
+ * once each within CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN (count persisted in
+ * the cursor); robots-disallowed targets are never probed.
+ */
+async function runLinkStatusChunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
+  const topicEmits: PostCrawlAdvanceResult['topicEmits'] = []
+  const source = createCrawlEvidenceSource({
+    pages: ctx.pages.filter((p) => !p.clientOnly),
+    jobs: ctx.jobs,
+    robotsRules: ctx.robotsRules,
+    deps: ctx.fetchDeps,
+    maxProbes: CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN,
+    probesUsedBefore: ctx.cursor.linkProbesUsed ?? 0,
+  })
+  const stats: DetectorStats = new Map()
+  let pageIndex = ctx.cursor.pageIndex ?? 0
+  if (pageIndex === 0) topicEmits.push({ topicId: '1', emits: [], mode: 'replace' })
+  const out1: DetectorEmit[] = []
+  while (pageIndex < ctx.usableHtml.length && Date.now() < ctx.deadlineAt) {
+    const p = ctx.usableHtml[pageIndex]!
+    out1.push(
+      ...(await runLinkStatusDetectorsTopic1({
+        page: { url: p.url, html: p.html },
+        evidenceFor: source.evidenceFor,
+        deps: ctx.fetchDeps,
+        stats,
+      })),
+    )
+    pageIndex++
+  }
+  topicEmits.push({ topicId: '1', emits: out1, mode: 'append' })
+  let notChecked = (ctx.cursor.linkTargetsNotChecked ?? 0) + source.notChecked()
+  let phaseComplete = false
+  if (pageIndex >= ctx.usableHtml.length && Date.now() < ctx.deadlineAt) {
+    const before = source.notChecked()
+    const out42 = await runLinkStatusDetectorsTopic42({
+      pages: ctx.usableHtml.map((p) => ({ url: p.url, html: p.html })),
+      evidenceFor: source.evidenceFor,
+      deps: ctx.fetchDeps,
+      stats,
+    })
+    notChecked += source.notChecked() - before
+    topicEmits.push({ topicId: '42', emits: out42, mode: 'replace' })
+    phaseComplete = true
+  }
+  console.info('[detector-stats] link_status', {
+    pagesDone: pageIndex,
+    pages: ctx.usableHtml.length,
+    probesUsed: source.probesUsed(),
+    targetsNotChecked: notChecked,
+    table: detectorStatsTable(stats),
+  })
+  return {
+    topicEmits,
+    cursor: phaseComplete
+      ? { linkProbesUsed: source.probesUsed(), linkTargetsNotChecked: notChecked }
+      : { pageIndex, linkProbesUsed: source.probesUsed(), linkTargetsNotChecked: notChecked },
     phaseComplete,
   }
 }
@@ -1257,6 +1340,9 @@ export type ApplyPostCrawlTickInput = {
   pages: WholeSitePageInput[]
   sharedTickWithUrlWork?: boolean
   deadlineAt?: number
+  /** Every job of the run (no bodies) — link_status evidence source. */
+  jobs?: CrawlJobSummary[]
+  robotsRules?: RobotsRules
 }
 
 /**
@@ -1280,6 +1366,8 @@ export async function applyPostCrawlTick(
     deadlineAt: input.deadlineAt,
     sharedTickWithUrlWork: input.sharedTickWithUrlWork,
     priorEmits,
+    jobs: input.jobs,
+    robotsRules: input.robotsRules,
   })
 
   await persistPostCrawlTopicEmits(store, run.id, adv.topicEmits)

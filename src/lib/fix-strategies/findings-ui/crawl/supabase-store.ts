@@ -5,7 +5,11 @@
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CRAWL_UPSERT_CONCURRENCY, CRAWL_URL_CHUNK_SIZE } from './constants'
+import {
+  CRAWL_MAX_JOB_ATTEMPTS,
+  CRAWL_UPSERT_CONCURRENCY,
+  CRAWL_URL_CHUNK_SIZE,
+} from './constants'
 import type {
   CoverageNote,
   CrawlRunRecord,
@@ -218,6 +222,7 @@ function mapJob(row: Record<string, unknown>): CrawlUrlJob {
     verdictSource:
       (row.verdict_source as CrawlUrlJob['verdictSource']) ?? null,
     createdAt: row.created_at == null ? undefined : String(row.created_at),
+    attemptCount: Number(row.attempt_count ?? 0),
   }
 }
 
@@ -291,6 +296,49 @@ function mapEvidence(row: Record<string, unknown>): PersistedEvidenceRow {
   }
 }
 
+function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
+  const row: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  if (patch.status != null) row.status = patch.status
+  if (patch.chunkSize != null) row.chunk_size = patch.chunkSize
+  if (patch.urlsFound != null) row.urls_found = patch.urlsFound
+  if (patch.urlsDiscovered != null) row.urls_discovered = patch.urlsDiscovered
+  if (patch.urlsCrawled != null) row.urls_crawled = patch.urlsCrawled
+  if (patch.urlsFailed != null) row.urls_failed = patch.urlsFailed
+  if (patch.urlsClientOnly != null) row.urls_client_only = patch.urlsClientOnly
+  if (patch.urlsSkippedOffHost != null)
+    row.urls_skipped_off_host = patch.urlsSkippedOffHost
+  if (patch.urlCap !== undefined) row.url_cap = patch.urlCap
+  if (patch.pagesRendered != null) row.pages_rendered = patch.pagesRendered
+  if (patch.pagesRenderFailed != null)
+    row.pages_render_failed = patch.pagesRenderFailed
+  if (patch.totalRenderTimeMs != null)
+    row.total_render_time_ms = patch.totalRenderTimeMs
+  if (patch.discoverySeeds !== undefined)
+    row.discovery_seeds = patch.discoverySeeds
+  if (patch.coverageNotes != null) row.coverage_notes = pgJson(patch.coverageNotes)
+  if (patch.isPartial != null) row.is_partial = patch.isPartial
+  if (patch.errorDetail !== undefined) row.error_detail = pgText(patch.errorDetail)
+  if (patch.urlsQueued != null) row.urls_queued = patch.urlsQueued
+  if (patch.progressPhase !== undefined) row.progress_phase = patch.progressPhase
+  if (patch.partialReason !== undefined) row.partial_reason = pgText(patch.partialReason)
+  if (patch.invariantViolation !== undefined)
+    row.invariant_violation = pgText(patch.invariantViolation)
+  if (patch.pagesSanitised != null) row.pages_sanitised = patch.pagesSanitised
+  if (patch.tickCount != null) row.tick_count = patch.tickCount
+  if (patch.lastProgressAt !== undefined) row.last_progress_at = patch.lastProgressAt
+  if (patch.postCrawlPhase !== undefined)
+    row.post_crawl_phase = patch.postCrawlPhase
+  if (patch.postCrawlCursor !== undefined)
+    row.post_crawl_cursor = patch.postCrawlCursor
+  if (patch.sitemapInspection !== undefined)
+    row.sitemap_inspection = pgJson(patch.sitemapInspection)
+  if (patch.linkGraph !== undefined) row.link_graph = pgJson(patch.linkGraph)
+  if (patch.startedAt !== undefined) row.started_at = patch.startedAt
+  if (patch.finishedAt !== undefined) row.finished_at = patch.finishedAt
+
+  return row
+}
+
 export function createSupabaseFindingsStore(
   client?: SupabaseClient,
 ): FindingsStore {
@@ -357,45 +405,7 @@ export function createSupabaseFindingsStore(
     },
 
     async updateRun(runId, patch) {
-      const row: Record<string, unknown> = { updated_at: new Date().toISOString() }
-      if (patch.status != null) row.status = patch.status
-      if (patch.chunkSize != null) row.chunk_size = patch.chunkSize
-      if (patch.urlsFound != null) row.urls_found = patch.urlsFound
-      if (patch.urlsDiscovered != null) row.urls_discovered = patch.urlsDiscovered
-      if (patch.urlsCrawled != null) row.urls_crawled = patch.urlsCrawled
-      if (patch.urlsFailed != null) row.urls_failed = patch.urlsFailed
-      if (patch.urlsClientOnly != null) row.urls_client_only = patch.urlsClientOnly
-      if (patch.urlsSkippedOffHost != null)
-        row.urls_skipped_off_host = patch.urlsSkippedOffHost
-      if (patch.urlCap !== undefined) row.url_cap = patch.urlCap
-      if (patch.pagesRendered != null) row.pages_rendered = patch.pagesRendered
-      if (patch.pagesRenderFailed != null)
-        row.pages_render_failed = patch.pagesRenderFailed
-      if (patch.totalRenderTimeMs != null)
-        row.total_render_time_ms = patch.totalRenderTimeMs
-      if (patch.discoverySeeds !== undefined)
-        row.discovery_seeds = patch.discoverySeeds
-      if (patch.coverageNotes != null) row.coverage_notes = pgJson(patch.coverageNotes)
-      if (patch.isPartial != null) row.is_partial = patch.isPartial
-      if (patch.errorDetail !== undefined) row.error_detail = pgText(patch.errorDetail)
-      if (patch.urlsQueued != null) row.urls_queued = patch.urlsQueued
-      if (patch.progressPhase !== undefined) row.progress_phase = patch.progressPhase
-      if (patch.partialReason !== undefined) row.partial_reason = pgText(patch.partialReason)
-      if (patch.invariantViolation !== undefined)
-        row.invariant_violation = pgText(patch.invariantViolation)
-      if (patch.pagesSanitised != null) row.pages_sanitised = patch.pagesSanitised
-      if (patch.tickCount != null) row.tick_count = patch.tickCount
-      if (patch.lastProgressAt !== undefined) row.last_progress_at = patch.lastProgressAt
-      if (patch.postCrawlPhase !== undefined)
-        row.post_crawl_phase = patch.postCrawlPhase
-      if (patch.postCrawlCursor !== undefined)
-        row.post_crawl_cursor = patch.postCrawlCursor
-      if (patch.sitemapInspection !== undefined)
-        row.sitemap_inspection = pgJson(patch.sitemapInspection)
-      if (patch.linkGraph !== undefined) row.link_graph = pgJson(patch.linkGraph)
-      if (patch.startedAt !== undefined) row.started_at = patch.startedAt
-      if (patch.finishedAt !== undefined) row.finished_at = patch.finishedAt
-
+      const row = runPatchRow(patch)
       const { data, error } = await db()
         .from('fix_strategies_crawl_runs')
         .update(row)
@@ -404,6 +414,33 @@ export function createSupabaseFindingsStore(
         .single()
       if (error || !data) throw new Error(error?.message ?? 'updateRun failed')
       return mapRun(data as Record<string, unknown>)
+    },
+
+    async updateActiveRun(runId, patch) {
+      const { data, error } = await db()
+        .from('fix_strategies_crawl_runs')
+        .update(runPatchRow(patch))
+        .eq('id', runId)
+        .in('status', ['queued', 'running'])
+        .select('*')
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? mapRun(data as Record<string, unknown>) : null
+    },
+
+    async markJobsCrawled(jobIds) {
+      let n = 0
+      const now = new Date().toISOString()
+      for (const part of chunked(jobIds, IN_FILTER_CHUNK)) {
+        const { count, error } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .update({ status: 'crawled', processed_at: now }, { count: 'exact' })
+          .in('id', part)
+          .eq('status', 'running')
+        if (error) throw new Error(error.message)
+        n += count ?? 0
+      }
+      return n
     },
 
     async enqueueUrls(runId, urls) {
@@ -453,13 +490,44 @@ export function createSupabaseFindingsStore(
         .select('id')
       if (updErr) throw new Error(updErr.message)
       const claimedIds = new Set((claimed ?? []).map((r) => String(r.id)))
-
-      return jobs
-        .filter((j) => claimedIds.has(String(j.id)))
-        .map((j) => mapJob({ ...(j as Record<string, unknown>), status: 'running' }))
+      const mine = jobs.filter((j) => claimedIds.has(String(j.id)))
+      // attempt_count += 1 (grouped by current value — usually one group).
+      const byCount = new Map<number, string[]>()
+      for (const j of mine) {
+        const c = Number(j.attempt_count ?? 0)
+        byCount.set(c, [...(byCount.get(c) ?? []), String(j.id)])
+      }
+      for (const [c, idsAtCount] of byCount) {
+        const { error: aErr } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .update({ attempt_count: c + 1 })
+          .in('id', idsAtCount)
+        if (aErr) throw new Error(aErr.message)
+      }
+      return mine.map((j) =>
+        mapJob({
+          ...(j as Record<string, unknown>),
+          status: 'running',
+          attempt_count: Number(j.attempt_count ?? 0) + 1,
+        }),
+      )
     },
 
     async requeueOrphanedRunningJobs(runId) {
+      // A job already fetched CRAWL_MAX_JOB_ATTEMPTS times whose tick died
+      // before its detectors finished is recorded failed — never looped.
+      const { error: failErr } = await db()
+        .from('fix_strategies_crawl_url_jobs')
+        .update({
+          status: 'failed',
+          body_html: null,
+          error_detail: `detector_failed: tick ended before detectors finished (${CRAWL_MAX_JOB_ATTEMPTS} attempts)`,
+          processed_at: new Date().toISOString(),
+        })
+        .eq('run_id', runId)
+        .eq('status', 'running')
+        .gte('attempt_count', CRAWL_MAX_JOB_ATTEMPTS)
+      if (failErr) throw new Error(failErr.message)
       const { count, error } = await db()
         .from('fix_strategies_crawl_url_jobs')
         .update({ status: 'queued' }, { count: 'exact' })

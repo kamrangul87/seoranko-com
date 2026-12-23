@@ -84,7 +84,8 @@ describe('Phase 4 crawl tick', () => {
     const realUpdate = store.updateUrlJob.bind(store)
     let thrown = false
     store.updateUrlJob = async (id, patch) => {
-      if (patch.status === 'crawled' && !thrown) {
+      // The body is stored while the job is still claimed (running).
+      if (patch.status === 'running' && patch.html !== undefined && !thrown) {
         thrown = true
         throw new Error('unsupported Unicode escape sequence')
       }

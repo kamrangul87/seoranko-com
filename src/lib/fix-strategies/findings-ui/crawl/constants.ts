@@ -133,6 +133,51 @@ export const CRAWL_ROLLUP_RESERVE_MS = 150_000
 /** Findings upserted in parallel (each is a few small round trips). */
 export const CRAWL_UPSERT_CONCURRENCY = 8
 
+/**
+ * A URL job is fetched at most this many times. A job claimed by a tick that
+ * died before its detectors finished is re-queued once; after that it is
+ * recorded `failed` with `detector_failed: …` instead of looping.
+ */
+export const CRAWL_MAX_JOB_ATTEMPTS = 2
+
+// ── Phase 4b detector budget (2026-12-23) ───────────────────────────────
+// Measured on three stored minsofurniture.co.uk product pages before this
+// change: 125.7 s and 303 outbound requests for 3 pages (topic 42: 112 req /
+// 63 s, topic 1: 78 / 42 s, topic 49: 95 / 11 s) — ~100 requests per page,
+// serialised by the 2 req/s politeness limit, so a 20-page batch needed
+// ~1,000 s and every batch hit step_timeout:detectors.
+
+/**
+ * Wall-time budget for one batch's per-page detectors (ms). Batch size adapts
+ * so the measured detector time per page fits it; on overrun, in-flight
+ * probes are aborted and the batch's pages are recorded detector_failed.
+ */
+export const CRAWL_DETECTOR_BATCH_BUDGET_MS = 60_000
+
+/** First batch of a tick, before detector time per page is measured. */
+export const CRAWL_TICK_FIRST_BATCH_SIZE = 5
+
+/**
+ * Topic 49: image header fetches per page (srcset candidates included).
+ * Images missing a declared width/height go first; the rest are counted as
+ * not measured, never reported as findings.
+ */
+export const CRAWL_IMAGE_PROBES_PER_PAGE = 3
+
+/**
+ * Topics 9/10 probe the http:// and www. variant of a page. Redirect config
+ * is host-wide, so a sample of pages per batch answers it.
+ */
+export const CRAWL_URL_VARIANT_PROBE_PAGES_PER_BATCH = 2
+
+/**
+ * Post-crawl link_status pass (topics 1 + 42): network probes per crawl for
+ * internal link targets the crawl itself did not fetch (deduplicated; robots-
+ * disallowed targets are never probed). Beyond it, targets are recorded as
+ * not checked. 150 × 0.5 s ≈ 75 s at the default politeness.
+ */
+export const CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN = 150
+
 /** The heartbeat's watchdog must see progress at least this often (ms). */
 export const CRAWL_PROGRESS_WRITE_MAX_GAP_MS = 60_000
 
@@ -153,6 +198,8 @@ export const CRAWL_MAX_DISCOVERED = 2000
 export const POST_CRAWL_PHASE_IDS = [
   'persist_inspection',
   'persist_graph',
+  /** Topics 1 + 42 — link-target status, once per URL per crawl (cursor: pageIndex). */
+  'link_status',
   'topic_22',
   'topic_24',
   'topic_25',
@@ -182,6 +229,10 @@ export type PostCrawlCursor = {
   pageIndex?: number
   /** resolve_sources — last finding id processed (resume after budget). */
   resolveAfterFindingId?: string
+  /** link_status — network probes used so far this crawl. */
+  linkProbesUsed?: number
+  /** link_status — link targets not checked (probe cap / robots). */
+  linkTargetsNotChecked?: number
 }
 
 export type CrawlRunStatus =
@@ -414,6 +465,8 @@ export type CrawlUrlJob = {
   verdictSource?: 'raw' | 'rendered' | null
   /** Row creation time — keyset paging key. */
   createdAt?: string
+  /** Times this job was claimed by a tick. */
+  attemptCount?: number
 }
 
 /** A url job without its body — for counts, assessment and resolution. */

@@ -17,7 +17,7 @@ import type {
   PersistedFindingRow,
   PostFixStatus,
 } from './constants'
-import { CRAWL_URL_CHUNK_SIZE } from './constants'
+import { CRAWL_MAX_JOB_ATTEMPTS, CRAWL_URL_CHUNK_SIZE } from './constants'
 import type { RolledPersistCandidate, DetectorEmit } from './run-detectors'
 import type { UrlObservationRecord } from './observation-timeline'
 import {
@@ -51,6 +51,17 @@ export type FindingsStore = {
     runId: string,
     patch: Partial<CrawlRunRecord>,
   ): Promise<CrawlRunRecord>
+  /**
+   * Same as updateRun, but only while the run is still queued/running
+   * (compare-and-set). Returns null when the run was finished or stopped
+   * meanwhile — the tick must then stop instead of writing `running` back.
+   */
+  updateActiveRun(
+    runId: string,
+    patch: Partial<CrawlRunRecord>,
+  ): Promise<CrawlRunRecord | null>
+  /** Flip a batch's jobs from running → crawled once its detectors finished. */
+  markJobsCrawled(jobIds: string[]): Promise<number>
   enqueueUrls(runId: string, urls: string[]): Promise<void>
   /** How many newly enqueued (not already present). */
   enqueueUrlsReturningNew(
@@ -326,6 +337,12 @@ export function createMemoryFindingsStore(): FindingsStore {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     },
 
+    async updateActiveRun(runId, patch) {
+      const cur = state().runs.get(runId)
+      if (!cur || (cur.status !== 'queued' && cur.status !== 'running')) return null
+      return this.updateRun(runId, patch)
+    },
+
     async updateRun(runId, patch) {
       const cur = state().runs.get(runId)
       if (!cur) throw new Error(`run not found: ${runId}`)
@@ -402,17 +419,38 @@ export function createMemoryFindingsStore(): FindingsStore {
         .slice(0, limit)
       for (const j of queued) {
         j.status = 'running'
+        j.attemptCount = (j.attemptCount ?? 0) + 1
         state().jobs.set(j.id, j)
       }
-      return queued
+      return queued.map((j) => ({ ...j }))
     },
 
     async requeueOrphanedRunningJobs(runId) {
       let n = 0
       for (const j of state().jobs.values()) {
         if (j.runId !== runId || j.status !== 'running') continue
-        j.status = 'queued'
+        if ((j.attemptCount ?? 0) >= CRAWL_MAX_JOB_ATTEMPTS) {
+          j.status = 'failed'
+          j.html = null
+          j.errorDetail = `detector_failed: tick ended before detectors finished (${j.attemptCount} attempts)`
+          j.processedAt = new Date().toISOString()
+        } else {
+          j.status = 'queued'
+          n++
+        }
         state().jobs.set(j.id, j)
+      }
+      return n
+    },
+
+    async markJobsCrawled(jobIds) {
+      let n = 0
+      const now = new Date().toISOString()
+      for (const id of jobIds) {
+        const j = state().jobs.get(id)
+        if (!j || j.status !== 'running') continue
+        j.status = 'crawled'
+        j.processedAt = now
         n++
       }
       return n

@@ -110,7 +110,6 @@ import { dossierSlugForTopic } from '../topic-registry'
 import type { CrawledPage } from './fetch-page'
 import { htmlForTopic } from '@/lib/crawl-render'
 import {
-  isRenderDependentTopicUnavailable,
   renderUnavailableEmit,
   RENDER_DEPENDENT_CHUNK_TOPIC_IDS,
 } from '@/lib/crawl-render/render-fail-policy'
@@ -121,6 +120,13 @@ import type {
   FetchOutcome,
 } from '@/lib/fix-strategies/fetch/types'
 import { acquireHostFetchSlot } from './rate-limit'
+import { TRANSPORT_FAILURE_STATUS } from '@/lib/fix-strategies/shared/safe-secondary-fetch'
+import { isDisallowedByRobots, type RobotsRules } from './crawler-identity'
+import {
+  CRAWL_IMAGE_PROBES_PER_PAGE,
+  CRAWL_URL_VARIANT_PROBE_PAGES_PER_BATCH,
+} from './constants'
+import { noteDetectorRequest, timedDetector, type DetectorStats } from './detector-stats'
 
 /** HTML body for a detector per its declared representation (raw / rendered / both). */
 function pageBodyForTopic(topicId: string, p: CrawledPage): string {
@@ -151,20 +157,32 @@ assertChunkLoopTopics(CHUNK_LOOP_TOPIC_IDS)
 assertPostCrawlTopics(POST_CRAWL_TOPIC_IDS)
 assertAllShippedTopicsWired()
 
-export function makeGapFetchDeps(): FetchDeps {
+export function makeGapFetchDeps(opts?: {
+  /** Aborted when the batch's detector budget is spent — no zombie probes. */
+  signal?: AbortSignal
+  /** Never probe robots-disallowed URLs (e.g. WooCommerce `?add-to-cart=`). */
+  robotsRules?: RobotsRules
+}): FetchDeps {
   let lastAt = 0
   const baseFetch = globalThis.fetch.bind(globalThis)
   // Never throw on TLS/DNS/timeout — secondary probes must not kill a tick.
   const safeFetch = neverThrowFetch(async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input)
+    if (opts?.signal?.aborted) throw new Error('detector_budget_spent')
+    if (opts?.robotsRules && isDisallowedByRobots(url, opts.robotsRules)) {
+      throw new Error('robots_disallowed_not_probed')
+    }
     // Every request to the crawled host — page fetch or detector probe —
     // shares one per-host politeness slot (rate-limit.ts).
-    const release = await acquireHostFetchSlot(String(input), { kind: 'probe' })
+    const release = await acquireHostFetchSlot(url, { kind: 'probe' })
     try {
+      if (opts?.signal?.aborted) throw new Error('detector_budget_spent')
+      noteDetectorRequest(url)
       const timeout = AbortSignal.timeout(8_000)
-      const signal =
-        init?.signal != null
-          ? AbortSignal.any([init.signal, timeout])
-          : timeout
+      const signals = [timeout, init?.signal, opts?.signal].filter(
+        (x): x is AbortSignal => x != null,
+      )
+      const signal = AbortSignal.any(signals)
       return await baseFetch(input, { ...init, signal })
     } finally {
       release()
@@ -180,6 +198,49 @@ export function makeGapFetchDeps(): FetchDeps {
       lastAt = Date.now()
     },
   }
+}
+
+/**
+ * Answer GET/HEAD probes for this batch's own pages from their crawl
+ * responses (topics 4–7 / 14 re-requested the page under test), and repeat
+ * probes of the same URL from the first response. Only < 400 responses are
+ * reused, so topic 68's confirming re-fetch of a 4xx still hits the network.
+ */
+export function withBatchResponseMemo(
+  deps: FetchDeps,
+  pages: Array<Pick<CrawledPage, 'requestedUrl' | 'finalUrl' | 'status' | 'rawHtml' | 'headers'>>,
+): FetchDeps {
+  type Memo = { status: number; headers: [string, string][]; body: string }
+  const memo = new Map<string, Memo>()
+  const key = (u: string) => u.split('#')[0]!
+  for (const p of pages) {
+    if (p.status == null || p.status < 200 || p.status >= 300 || !p.headers) continue
+    const m: Memo = { status: p.status, headers: [...p.headers.entries()], body: p.rawHtml ?? '' }
+    memo.set(key(p.requestedUrl), m)
+    if (p.finalUrl) memo.set(key(p.finalUrl), m)
+  }
+  const replay = (m: Memo, method: string) =>
+    new Response(method === 'HEAD' || m.status === 204 || m.status === 304 ? null : m.body, {
+      status: m.status,
+      headers: m.headers,
+    })
+  const fetchMemo: typeof fetch = async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input)
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+    if (method !== 'GET' && method !== 'HEAD') return deps.fetch(input, init)
+    const hit = memo.get(key(url))
+    if (hit) {
+      noteDetectorRequest(url, { cacheHit: true })
+      return replay(hit, method)
+    }
+    const res = await deps.fetch(input, init)
+    if (res.status < 400 && res.status !== TRANSPORT_FAILURE_STATUS && method === 'GET') {
+      const body = await res.clone().text().catch(() => '')
+      memo.set(key(url), { status: res.status, headers: [...res.headers.entries()], body })
+    }
+    return res
+  }
+  return { ...deps, fetch: fetchMemo }
 }
 
 export function hopDepsFromFetch(deps: FetchDeps): HopRecordingDeps {
@@ -511,20 +572,16 @@ export async function runDetectorsOnPages(
   pages: CrawledPage[],
   priorFiveXXByUrl?: Map<string, PriorFiveXXObservation>,
   opts?: {
-    /** Tick-scoped probe cache shared across batches (topic 1 link targets). */
-    evidenceCache?: Map<string, Promise<EvidenceResult>>
+    /** Per-detector wall time + outbound requests (detector-stats.ts). */
+    stats?: DetectorStats
+    /** Aborts every probe when the batch's detector budget is spent. */
+    signal?: AbortSignal
+    robotsRules?: RobotsRules
   },
 ): Promise<DetectorEmit[]> {
   const out: DetectorEmit[] = []
-  // A page crawled in this tick already has its fetchWithEvidence result —
-  // reuse it instead of re-probing the same URL as a link target.
-  const evidenceCache =
-    opts?.evidenceCache ?? new Map<string, Promise<EvidenceResult>>()
-  for (const p of pages) {
-    if (!evidenceCache.has(p.requestedUrl)) {
-      evidenceCache.set(p.requestedUrl, Promise.resolve(p.evidence))
-    }
-  }
+  const stats = opts?.stats
+
   // urlset/sitemapindex bodies are sitemap detector INPUT (24–28), not HTML
   // pages — exclude from every HTML per-page detector (2b, 30, 34, …).
   // Content detectors inspect document HTML — only confirmed 200 responses.
@@ -554,18 +611,26 @@ export async function runDetectorsOnPages(
   // HTML (e.g. autodun blog pages) is page-local — each URL is its own
   // declaration site. Faking a site-wide generator collapses all pages that
   // share a verdict into one finding and hides actionable per-page work.
-  const fetchDeps = makeGapFetchDeps()
+  const fetchDeps = withBatchResponseMemo(
+    makeGapFetchDeps({ signal: opts?.signal, robotsRules: opts?.robotsRules }),
+    pages,
+  )
   const hopDeps = hopDepsFromFetch(fetchDeps)
   const dupPages = usable.map((p) => ({ url: p.finalUrl, body: p.html }))
+  // Topics 9/10: http:// and www. variant redirects are host-wide config —
+  // a sample of pages per batch answers them (CRAWL_URL_VARIANT_PROBE_PAGES_PER_BATCH).
+  const variantPages = dupPages.slice(0, CRAWL_URL_VARIANT_PROBE_PAGES_PER_BATCH)
 
   // Batch-style PER-PAGE detectors — each page is independent;
   // running on a chunk does not invent cross-URL false positives.
   if (redirectSeeds.length > 0) {
     // Topics 4–7: one redirect walk, four topic emits
     {
-      const { findings } = await detectRedirectTopics(
-        redirectSeeds.map((p) => ({ url: p.finalUrl || p.requestedUrl })),
-        { deps: hopDeps },
+      const { findings } = await timedDetector(stats, '4-7 redirects', () =>
+        detectRedirectTopics(
+          redirectSeeds.map((p) => ({ url: p.finalUrl || p.requestedUrl })),
+          { deps: hopDeps },
+        ),
       )
       for (const f of findings) {
         for (const [id, kind, part] of [
@@ -591,25 +656,33 @@ export async function runDetectorsOnPages(
     takeBuckets(
       '9',
       'duplicate-url/http-https',
-      await detectHttpHttpsDuplicates(dupPages, { deps: hopDeps }),
+      await timedDetector(stats, '9 HttpHttpsDuplicates', () =>
+        detectHttpHttpsDuplicates(variantPages, { deps: hopDeps }),
+      ),
       out,
     )
     takeBuckets(
       '10',
       'duplicate-url/www-non-www',
-      await detectWwwNonWwwDuplicates(dupPages, { deps: hopDeps }),
+      await timedDetector(stats, '10 WwwNonWwwDuplicates', () =>
+        detectWwwNonWwwDuplicates(variantPages, { deps: hopDeps }),
+      ),
       out,
     )
     takeBuckets(
       '11',
       'duplicate-url/path-case',
-      await detectPathCaseDuplicates(dupPages, { deps: hopDeps }),
+      await timedDetector(stats, '11 PathCaseDuplicates', () =>
+        detectPathCaseDuplicates(dupPages, { deps: hopDeps }),
+      ),
       out,
     )
     takeBuckets(
       '12',
       'duplicate-url/query-params',
-      await detectQueryParamDuplicates(dupPages, { deps: hopDeps }),
+      await timedDetector(stats, '12 QueryParamDuplicates', () =>
+        detectQueryParamDuplicates(dupPages, { deps: hopDeps }),
+      ),
       out,
     )
 
@@ -629,14 +702,16 @@ export async function runDetectorsOnPages(
     takeBuckets(
       '14',
       'canonical/target-not-200',
-      await detectCanonicalTargetNot200(
-        usable.map((p) => ({
-          url: p.finalUrl,
-          body: p.html,
-          headers: p.headers,
-          pageReturns200: p.status === 200,
-        })),
-        { deps: hopDeps },
+      await timedDetector(stats, '14 CanonicalTargetNot200', () =>
+        detectCanonicalTargetNot200(
+          usable.map((p) => ({
+            url: p.finalUrl,
+            body: p.html,
+            headers: p.headers,
+            pageReturns200: p.status === 200,
+          })),
+          { deps: hopDeps },
+        ),
       ),
       out,
     )
@@ -676,25 +751,8 @@ export async function runDetectorsOnPages(
       ),
       out,
     )
-    // Topic 42 is render-dependent — exclude render_failed pages (shell would
-    // invent empty-link graphs). Those pages get render_unavailable below.
-    const usableFor42 = usable.filter(
-      (p) => !isRenderDependentTopicUnavailable('42', p.renderMode),
-    )
-    if (usableFor42.length > 0) {
-      takeBuckets(
-        '42',
-        'internal-links/through-redirects',
-        await detectLinksThroughRedirects(
-          usableFor42.map((p) => ({
-            url: p.finalUrl,
-            html: pageBodyForTopic('42', p),
-          })),
-          { deps: fetchDeps },
-        ),
-        out,
-      )
-    }
+    // Topics 1 + 42 (link-target status) run once per crawl in the
+    // post-crawl link_status pass — see runLinkStatusDetectors.
   }
 
   // Topic 73/74: include client-only SPA shells (raw HTML is the signal).
@@ -749,18 +807,6 @@ export async function runDetectorsOnPages(
   for (const p of usable) {
     const pageUrl = p.finalUrl
     const renderFailed = p.renderMode === 'render_failed'
-
-    // Topic 1: broken internal links (network) — raw
-    takeBuckets(
-      '1',
-      'internal-links/broken',
-      await detectBrokenInternalLinks(pageBodyForTopic('1', p), p.finalUrl, {
-        deps: fetchDeps,
-        evidenceCache,
-      }),
-      out,
-      pageUrl,
-    )
 
     // Topic 2b: potential soft 404 — raw. A shell whose render failed has no
     // judgeable content: no soft-404 verdict on a blank shell.
@@ -961,17 +1007,68 @@ export async function runDetectorsOnPages(
       )
     }
 
-    const img = await detectImgMissingDimensions(
+    const img = await timedDetector(stats, '49 ImgMissingDimensions', () => detectImgMissingDimensions(
       pageBodyForTopic('49', p),
       pageUrl,
       {
-      fetch,
+      fetch: fetchDeps.fetch,
+      maxImageProbes: CRAWL_IMAGE_PROBES_PER_PAGE,
       // Page-local HTML file / route — not a shared image generator.
       declarationSite: pageUrl,
-    })
+    }))
     takeBuckets('49', 'performance/img-missing-dimensions', img, out, pageUrl)
   }
 
+  return out
+}
+
+/**
+ * Topics 1 + 42 — link-target status, run once per crawl over crawled pages
+ * (post-crawl link_status phase). Target status comes from `evidenceFor`
+ * (crawl-evidence-source.ts): the crawl's own fetches first, then at most one
+ * capped probe per uncrawled URL; robots-disallowed targets are never probed.
+ */
+export async function runLinkStatusDetectorsTopic1(input: {
+  page: { url: string; html: string }
+  evidenceFor: (url: string) => Promise<EvidenceResult>
+  deps: FetchDeps
+  stats?: DetectorStats
+}): Promise<DetectorEmit[]> {
+  const out: DetectorEmit[] = []
+  takeBuckets(
+    '1',
+    'internal-links/broken',
+    await timedDetector(input.stats, '1 BrokenInternalLinks', () =>
+      detectBrokenInternalLinks(input.page.html, input.page.url, {
+        deps: input.deps,
+        evidenceFor: input.evidenceFor,
+      }),
+    ),
+    out,
+    input.page.url,
+  )
+  return out
+}
+
+export async function runLinkStatusDetectorsTopic42(input: {
+  pages: Array<{ url: string; html: string }>
+  evidenceFor: (url: string) => Promise<EvidenceResult>
+  deps: FetchDeps
+  stats?: DetectorStats
+}): Promise<DetectorEmit[]> {
+  const out: DetectorEmit[] = []
+  if (input.pages.length === 0) return out
+  takeBuckets(
+    '42',
+    'internal-links/through-redirects',
+    await timedDetector(input.stats, '42 LinksThroughRedirects', () =>
+      detectLinksThroughRedirects(input.pages, {
+        deps: input.deps,
+        evidenceFor: input.evidenceFor,
+      }),
+    ),
+    out,
+  )
   return out
 }
 

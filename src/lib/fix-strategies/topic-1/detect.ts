@@ -107,6 +107,13 @@ export type DetectTopic1Options = {
    * Seeded with the tick's own crawled pages (same fetchWithEvidence result).
    */
   evidenceCache?: Map<string, Promise<EvidenceResult>>
+  /**
+   * Crawl-wide evidence source (post-crawl link-status pass): answers from
+   * the crawl's own fetches, probes the rest once per crawl within a budget,
+   * and never probes robots-disallowed targets. Takes precedence over
+   * evidenceCache / deps.
+   */
+  evidenceFor?: (url: string) => Promise<EvidenceResult>
 }
 
 function appDirFor(
@@ -233,7 +240,9 @@ export async function detectBrokenInternalLinks(
     if (seen.has(targetUrl)) continue
     seen.add(targetUrl)
 
-    let pending = options.evidenceCache?.get(targetUrl)
+    let pending = options.evidenceFor
+      ? options.evidenceFor(targetUrl)
+      : options.evidenceCache?.get(targetUrl)
     if (!pending) {
       pending = fetchWithEvidence(targetUrl, options.deps)
       options.evidenceCache?.set(targetUrl, pending)
