@@ -4,6 +4,10 @@
  */
 
 import { detectRenderNeeded } from './detect'
+import {
+  SHELL_MISMATCH_MIN_EXTRA_WORDS,
+  buildShellEvidence,
+} from './shell'
 import type { PageRenderEvidence } from './types'
 
 function bodyWords(html: string): number {
@@ -45,6 +49,15 @@ export type RawRenderMismatchFinding = {
     rawHtmlHash: string
     renderedHtmlHash: string | null
     renderMode: string
+    /** Shell signal (dossier topic 67): raw HTML lacks what the rendered DOM has. */
+    spaShell: boolean
+    mountNode: string | null
+    rawVisibleWords: number
+    renderedVisibleWords: number | null
+    rawTitle: string | null
+    renderedTitle: string | null
+    rawH1: string | null
+    renderedH1: string | null
   }
 }
 
@@ -68,9 +81,20 @@ export function buildRawRenderMismatch(input: {
 
   const thinOnlyInRaw = rawWords < 50 && renderedWords >= 100
   const orphansOnlyInRaw = rawLinks === 0 && renderedLinks > 0
-  if (!thinOnlyInRaw && !orphansOnlyInRaw) return null
+  const shell = evidence.shell ?? buildShellEvidence(evidence.rawHtml, evidence.renderedHtml)
+  const renderedVisible = shell.rendered?.visibleWords ?? null
+  const shellContentOnlyAfterRender =
+    shell.raw.isShell &&
+    renderedVisible != null &&
+    renderedVisible - shell.raw.visibleWords >= SHELL_MISMATCH_MIN_EXTRA_WORDS
+  if (!thinOnlyInRaw && !orphansOnlyInRaw && !shellContentOnlyAfterRender) return null
 
   const parts: string[] = []
+  if (shellContentOnlyAfterRender) {
+    parts.push(
+      `app shell (#${shell.raw.mountNode}) serves ${shell.raw.visibleWords} visible words; rendered DOM has ${renderedVisible}`,
+    )
+  }
   if (thinOnlyInRaw) {
     parts.push(`raw body ${rawWords} words vs rendered ${renderedWords} words`)
   }
@@ -92,6 +116,14 @@ export function buildRawRenderMismatch(input: {
       rawHtmlHash: evidence.rawHtmlHash,
       renderedHtmlHash: evidence.renderedHtmlHash,
       renderMode: evidence.renderMode,
+      spaShell: shell.raw.isShell,
+      mountNode: shell.raw.mountNode,
+      rawVisibleWords: shell.raw.visibleWords,
+      renderedVisibleWords: renderedVisible,
+      rawTitle: shell.raw.title,
+      renderedTitle: shell.rendered?.title ?? null,
+      rawH1: shell.raw.h1,
+      renderedH1: shell.rendered?.h1 ?? null,
     },
   }
 }

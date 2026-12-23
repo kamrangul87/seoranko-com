@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
+import { crawledJobs } from './test-helpers'
 import {
   createMemoryFindingsStore,
   resetMemoryFindingsStore,
@@ -82,8 +83,8 @@ describe('finding resolution lifecycle', () => {
       siteId: 'site-a',
       userId: 'user-a',
       runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: false,
+      crawlStatus: 'partial',
+      jobs: crawledJobs(['https://example.com/page']),
     })
     expect(resolvedCount).toBe(1)
 
@@ -110,8 +111,8 @@ describe('finding resolution lifecycle', () => {
       siteId: 'site-a',
       userId: 'user-a',
       runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://example.com/page']),
     })
     expect(resolvedCount).toBe(1)
 
@@ -185,8 +186,8 @@ describe('finding resolution lifecycle', () => {
       siteId: 'site-a',
       userId: 'user-a',
       runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://example.com/page']),
     })
 
     const [resolved] = await store.listFindings({ siteId: 'site-a', includeInformational: false })
@@ -233,8 +234,8 @@ describe('finding resolution lifecycle', () => {
       siteId: 'site-a',
       userId: 'user-a',
       runId: runA2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://example.com/page']),
     })
     expect(resolvedCount).toBe(1)
 

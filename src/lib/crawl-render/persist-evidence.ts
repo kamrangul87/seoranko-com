@@ -6,6 +6,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import type { CrawledPage } from '@/lib/fix-strategies/findings-ui/crawl/fetch-page'
 import type { CrawlUrlJob } from '@/lib/fix-strategies/findings-ui/crawl/constants'
+import { pgJson, pgText } from '@/lib/fix-strategies/findings-ui/crawl/pg-text'
 
 export async function persistPageRenderEvidenceBatch(input: {
   runId: string
@@ -26,13 +27,17 @@ export async function persistPageRenderEvidenceBatch(input: {
         run_id: input.runId,
         job_id: job?.id ?? null,
         user_id: input.userId,
-        url: p.finalUrl || p.requestedUrl,
+        url: pgText(p.finalUrl || p.requestedUrl),
         render_mode: ev.renderMode,
         raw_html_hash: ev.rawHtmlHash,
         rendered_html_hash: ev.renderedHtmlHash,
         render_needed: ev.renderNeeded,
         render_needed_reasons: ev.renderNeededReasons,
-        render_error: ev.renderError,
+        render_error: pgText(ev.renderError),
+        verdict_source: ev.verdictSource ?? (ev.renderMode === 'rendered' ? 'rendered' : 'raw'),
+        // Raw vs rendered: visible words, mount node, bundles, title, h1.
+        shell_evidence: ev.shell ? pgJson(ev.shell) : null,
+        render_took_ms: ev.renderTookMs,
       }
     })
   if (rows.length === 0) return

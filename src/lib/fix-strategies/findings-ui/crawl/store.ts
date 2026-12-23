@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto'
 import type {
   CoverageNote,
+  CrawlJobSummary,
   CrawlRunRecord,
   CrawlRunStatus,
   CrawlUrlJob,
@@ -28,6 +29,7 @@ import {
   logicalPresentFindingKey,
 } from './dedupe-present-findings'
 import { findingAcceptanceFingerprint } from '../acceptance-fingerprint'
+import { decideFindingResolution } from './resolution'
 
 export type FindingsStore = {
   createRun(input: {
@@ -69,7 +71,10 @@ export type FindingsStore = {
     jobId: string,
     patch: Partial<CrawlUrlJob>,
   ): Promise<void>
+  /** Every job with its body (keyset-paged; post-crawl whole-site phases). */
   listJobsForRun(runId: string): Promise<CrawlUrlJob[]>
+  /** Every job without its body (keyset-paged; resolution, 5xx history, progress). */
+  listJobSummariesForRun(runId: string): Promise<CrawlJobSummary[]>
   countJobsByStatus(
     runId: string,
   ): Promise<Record<CrawlUrlJobStatus, number>>
@@ -82,21 +87,22 @@ export type FindingsStore = {
     internalEvidence: DetectorEmit[]
   }): Promise<void>
   /**
-   * Marks non-internal findings in this scope not touched by `runId` as
-   * resolved, but only when their pageUrl was actually assessed in that run
-   * (`assessedPageUrls`). Call after status reaches `complete` or `partial`.
-   * Findings for URLs the run never crawled are left open.
-   * Site-level findings with no pageUrl resolve only when `fullCoverage`
-   * is true (complete run).
+   * Phase 4 resolution rule (resolution.ts). For each open/regressed finding
+   * in this scope that `runId` did not re-observe: resolved only when this
+   * finished run re-fetched the finding's evidence source successfully
+   * (page 2xx — rendered when needed — robots.txt, a sitemap, or a complete
+   * run for site-level findings). Every other one is marked not_rechecked
+   * and keeps its status. Call once the run is `complete` or `partial`.
    */
   resolveAbsentFindings(input: {
     siteId: string | null
     detectOrigin?: string | null
     userId: string
     runId: string
-    assessedPageUrls: string[]
-    fullCoverage: boolean
-  }): Promise<{ resolvedCount: number }>
+    crawlStatus: 'complete' | 'partial'
+    jobs: CrawlJobSummary[]
+    sitemapInspection?: unknown
+  }): Promise<{ resolvedCount: number; notRecheckedCount: number }>
   /**
    * Stamp SEORANKO-fix timestamps on an existing finding (same row / lifecycle).
    * Called after customer PR merge + verify — not a parallel status machine.
@@ -426,6 +432,15 @@ export function createMemoryFindingsStore(): FindingsStore {
       return Array.from(state().jobs.values()).filter((j) => j.runId === runId)
     },
 
+    async listJobSummariesForRun(runId) {
+      return Array.from(state().jobs.values())
+        .filter((j) => j.runId === runId)
+        .map(({ html: _html, ...rest }) => {
+          void _html
+          return rest
+        })
+    },
+
     async countJobsByStatus(runId) {
       const counts: Record<CrawlUrlJobStatus, number> = {
         queued: 0,
@@ -503,13 +518,18 @@ export function createMemoryFindingsStore(): FindingsStore {
           // Re-observed after resolved → regressed. Re-observed while still
           // regressed (or verified post-fix) also refreshes regression so
           // post_fix_status never stays "verified" on a live defect.
-          const becomingRegressed = existing.status === 'resolved'
+          // Phase 4: regressed only after a verified (evidence-backed)
+          // resolution; a pre-Phase-4 resolution re-detected is open again.
+          const wasResolved = existing.status === 'resolved'
+          const becomingRegressed = wasResolved && existing.resolvedByRunId != null
           const reappearedAfterVerified =
             existing.postFixStatus === 'verified' ||
             (becomingRegressed && existing.fixedAt != null)
           const status: FindingStatus = becomingRegressed
             ? 'regressed'
-            : existing.status
+            : wasResolved
+              ? 'open'
+              : existing.status
           const updated: PersistedFindingRow = {
             ...existing,
             kind: f.kind,
@@ -535,6 +555,8 @@ export function createMemoryFindingsStore(): FindingsStore {
             detectOrigin: originNorm,
             lastSeenRunId: runId,
             lastSeenAt: now,
+            lastRecheckRunId: runId,
+            lastRecheckState: 'present',
             status,
             regressionObservedAt:
               becomingRegressed || reappearedAfterVerified
@@ -670,35 +692,48 @@ export function createMemoryFindingsStore(): FindingsStore {
       detectOrigin,
       userId,
       runId,
-      assessedPageUrls,
-      fullCoverage,
+      crawlStatus,
+      jobs,
+      sitemapInspection,
     }) {
       const originNorm = detectOrigin?.replace(/\/$/, '') ?? null
-      const assessed = new Set(
-        assessedPageUrls.map((u) => normalizeAssessedPageUrl(u)),
-      )
       const now = new Date().toISOString()
       let resolvedCount = 0
+      let notRecheckedCount = 0
       for (const f of state().findings.values()) {
         const sameScope = siteId
           ? f.siteId === siteId
           : f.siteId == null && f.detectOrigin === originNorm && f.userId === userId
         if (!sameScope) continue
         if (f.bucket === 'internal') continue
-        if (f.status === 'resolved' || f.status === 'superseded') continue
+        if (f.status !== 'open' && f.status !== 'regressed') continue
         if (f.lastSeenRunId === runId) continue
-        const page = f.pageUrl?.trim() || ''
-        if (page) {
-          if (!assessed.has(normalizeAssessedPageUrl(page))) continue
-        } else if (!fullCoverage) {
-          // No pageUrl + partial coverage → absence proves nothing.
-          continue
+        const d = decideFindingResolution({
+          finding: {
+            id: f.id,
+            topicId: f.topicId,
+            kind: f.kind,
+            pageUrl: f.pageUrl?.trim() || null,
+          },
+          runId,
+          crawlStatus,
+          jobs,
+          sitemapInspection,
+        })
+        f.lastRecheckRunId = runId
+        if (d.state === 'resolved') {
+          f.status = 'resolved'
+          f.resolvedAt = now
+          f.resolvedByRunId = runId
+          f.resolutionEvidence = d.evidence
+          f.lastRecheckState = 'resolved'
+          resolvedCount += 1
+        } else {
+          f.lastRecheckState = 'not_rechecked'
+          notRecheckedCount += 1
         }
-        f.status = 'resolved'
-        f.resolvedAt = now
-        resolvedCount += 1
       }
-      return { resolvedCount }
+      return { resolvedCount, notRecheckedCount }
     },
 
     async recordSeorankoFix({

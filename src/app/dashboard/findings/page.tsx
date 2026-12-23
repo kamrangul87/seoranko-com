@@ -16,6 +16,7 @@ import {
   crawlProgressLabel,
   shouldShowEngineeringCrawlChips,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
+import { CrawlProgressPanel } from '@/components/CrawlProgressPanel'
 import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
 import { shouldShowFixMySiteButton } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
 import {
@@ -484,9 +485,17 @@ export default function FindingsListPage() {
         if (!tickRes.ok) {
           throw new Error(tickBody.error || 'Crawl tick failed')
         }
-        // Heartbeat holds the tick lease — wait and retry (do not abort).
+        // A server-chained tick holds the lease — the crawl is advancing
+        // without this tab. Wait and refresh; this does not use up the guard.
         if (tickBody.skipped && tickBody.reason === 'lease_held') {
-          await new Promise((r) => setTimeout(r, 2_000))
+          guard--
+          if (opts?.detectOnly) {
+            const origin = tickBody.origin ?? detectOrigin
+            if (origin) await loadDetect(origin, includeInformational, true)
+          } else if (siteId) {
+            await loadConnected(siteId, includeInformational, true)
+          }
+          await new Promise((r) => setTimeout(r, 5_000))
           continue
         }
         if (opts?.detectOnly) {
@@ -690,10 +699,8 @@ export default function FindingsListPage() {
             </button>
           </div>
 
-          {crawlStillWorking && (
-            <div className="mb-4 rounded-md border border-[#E8E8E4] bg-white px-3 py-2 text-sm text-[#6B6B6B]">
-              Still working… crawl progress updates every few seconds.
-            </div>
+          {crawl && (crawlStillWorking || crawl.partialReason || (crawl.urlsFailed ?? 0) > 0) && (
+            <CrawlProgressPanel crawl={crawl} />
           )}
 
           {crawlStalled && crawl?.runId && (

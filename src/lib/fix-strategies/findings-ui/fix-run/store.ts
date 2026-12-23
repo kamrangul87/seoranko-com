@@ -151,6 +151,21 @@ async function recordOutcomesOnDone(run: FixRun): Promise<void> {
 
 const memoryRuns = new Map<string, FixRun>()
 
+/** Memory twin of the webhook's production-deployment write (tests). */
+export function recordMemoryProductionDeployment(input: {
+  runId: string
+  sha: string
+  deploymentId: string
+}): boolean {
+  const r = memoryRuns.get(input.runId)
+  if (!r || r.mergeSha !== input.sha) return false
+  memoryRuns.set(input.runId, {
+    ...r,
+    productionDeployment: { id: input.deploymentId, sha: input.sha, readyAt: nowIso() },
+  })
+  return true
+}
+
 export function resetMemoryFixRunStore() {
   memoryRuns.clear()
   useMemory = true
@@ -231,6 +246,8 @@ export function createMemoryFixRunStore(): FixRunStore {
         itemCursor: safeCursor,
         summary: computeSummary(run.items),
         prevContents: run.prevContents || {},
+        // Own columns in Supabase — a tick's save never overwrites them.
+        productionDeployment: existing?.productionDeployment ?? run.productionDeployment ?? null,
         updatedAt: nowIso(),
       }
       memoryRuns.set(run.id, next)
@@ -318,6 +335,14 @@ function rowToRun(
     prevContents:
       ((row.summary as { _prevContents?: Record<string, string> } | null)
         ?._prevContents as Record<string, string> | undefined) || {},
+    productionDeployment:
+      row.production_deployment_id && row.production_deployment_sha
+        ? {
+            id: String(row.production_deployment_id),
+            sha: String(row.production_deployment_sha),
+            readyAt: (row.production_deployment_ready_at as string | null) ?? null,
+          }
+        : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     items,

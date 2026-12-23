@@ -211,6 +211,18 @@ export type FindingsListResponse = {
     finishedAt?: string | null
     /** Terminal failure detail — used to detect 15m watchdog stalls. */
     errorDetail?: string | null
+    /** Phase 4 progress: discovering / crawling / post_crawl / finishing / terminal. */
+    progressPhase?: string | null
+    /** URLs still waiting (queued or claimed). */
+    urlsQueued?: number
+    /** Why a finished crawl stopped before attempting every URL (partial only). */
+    partialReason?: string | null
+    /** Last time a tick made progress (ISO). */
+    lastProgressAt?: string | null
+    /** Set when crawled + failed > discovered was observed. */
+    invariantViolation?: string | null
+    /** Pages whose body needed NUL / surrogate stripping before storage. */
+    pagesSanitised?: number
   } | null
   /** Present when the latest run is terminal — CM Stage 4. */
   whatChanged?: WhatChangedDigestUi | null

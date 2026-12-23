@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest'
+import { crawledJobs } from './test-helpers'
 import {
   buildRegressionReport,
   createMemoryFindingsStore,
@@ -83,8 +84,8 @@ describe('Change Monitoring 3.2 — regression fields (acceptance)', () => {
       siteId: 'site-reg',
       userId: 'user-a',
       runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://example.com/page']),
     })
     const [resolved] = await store.listFindings({
       siteId: 'site-reg',
@@ -196,8 +197,8 @@ describe('Change Monitoring 3.2 — regression fields (acceptance)', () => {
       siteId: 'site-pr',
       userId: 'user-a',
       runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'],
-      fullCoverage: true,
+      crawlStatus: 'complete',
+      jobs: crawledJobs(['https://example.com/page']),
     })
 
     const run3 = await store.createRun({

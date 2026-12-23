@@ -22,18 +22,28 @@
 
 import {
   CRAWL_ABANDONED_MS,
+  CRAWL_FETCH_CONCURRENCY,
   CRAWL_MAX_DISCOVERED,
+  CRAWL_PROGRESSIVE_UPSERT_MAX_URLS,
+  CRAWL_RENDER_MAX_PER_TICK,
+  CRAWL_ROLLUP_RESERVE_MS,
+  CRAWL_RENDER_WORST_CASE_MS,
   CRAWL_STEP_TIMEOUT_MS,
-  CRAWL_TICK_DEADLINE_MS,
-  CRAWL_URL_CHUNK_SIZE,
+  CRAWL_TICK_BATCH_SIZE,
+  CRAWL_TICK_HARD_DEADLINE_MS,
+  CRAWL_TICK_TIME_BUDGET_MS,
   type CoverageNote,
+  type CrawlProgressPhase,
   type CrawlRunRecord,
+  type CrawlUrlJob,
 } from './constants'
+import type { EvidenceResult } from '@/lib/fix-strategies/fetch/types'
+import { sanitisePgText, sha256OfOriginal } from './pg-text'
+import { setHostCrawlDelay } from './rate-limit'
 import {
   isStepTimeoutError,
   withStepTimeout,
 } from './step-timeout'
-import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 import { discoverSameHostUrls, extractSameHostLinks } from './discover'
 import { crawlOneUrl, type CrawledPage } from './fetch-page'
 import {
@@ -46,11 +56,7 @@ import {
   isPostCrawlComplete,
   wholeSitePagesFromJobs,
 } from './post-crawl'
-import {
-  getFindingsStore,
-  normalizeAssessedPageUrl,
-  type FindingsStore,
-} from './store'
+import { getFindingsStore, type FindingsStore } from './store'
 import { isSafePublicUrl } from '@/lib/fetch-page-content'
 import {
   isDisallowedByRobots,
@@ -136,7 +142,7 @@ export async function buildPriorFiveXXByUrl(
     const priorRun = priorRuns.find((r) => r.id !== run.id)
     if (!priorRun) return byUrl
 
-    const jobs = await store.listJobsForRun(priorRun.id)
+    const jobs = await store.listJobSummariesForRun(priorRun.id)
     for (const job of jobs) {
       if (job.httpStatus == null || job.httpStatus < 500 || job.httpStatus >= 600) continue
       if (!job.processedAt) continue
@@ -230,9 +236,12 @@ export async function startCrawlRun(
     detail: `Seed discovery: robots Sitemap locs=${discovered.seeds.fromRobotsSitemaps}, sitemap fallback=${discovered.seeds.fromSitemapFallback}, homepage=${discovered.seeds.fromHomepage}; link-graph expansion during ticks`,
   })
 
-  await store.enqueueUrls(run.id, urls)
+  const enqueued = await store.enqueueUrlsReturningNew(run.id, urls)
   await store.updateRun(run.id, {
     status: 'queued',
+    progressPhase: 'crawling',
+    urlsQueued: enqueued,
+    lastProgressAt: new Date().toISOString(),
     urlsFound: foundTotal,
     urlsDiscovered: urls.length,
     urlsSkippedOffHost: discovered.skippedOffHost,
@@ -245,6 +254,7 @@ export async function startCrawlRun(
 
   // Keep robots rules for this run in-process for tick politeness.
   rememberRobotsRules(run.id, discovered.robotsRules)
+  applyRobotsCrawlDelay(run.origin, discovered.robotsRules)
 
   return { runId: run.id, urlsDiscovered: urls.length, urlsFound: foundTotal }
 }
@@ -255,9 +265,18 @@ function rememberRobotsRules(runId: string, rules: RobotsRules) {
   robotsByRun.set(runId, rules)
 }
 
+/** Honour the site's robots.txt Crawl-delay when stricter than the default. */
+function applyRobotsCrawlDelay(origin: string, rules: RobotsRules) {
+  const s = rules.crawlDelaySeconds
+  setHostCrawlDelay(origin, s != null && s > 0 ? Math.round(s * 1000) : null)
+}
+
 async function robotsForRun(runId: string, origin: string): Promise<RobotsRules> {
   const cached = robotsByRun.get(runId)
-  if (cached) return cached
+  if (cached) {
+    applyRobotsCrawlDelay(origin, cached)
+    return cached
+  }
   const robotsUrl = `${origin.replace(/\/$/, '')}/robots.txt`
   if (!isSafePublicUrl(robotsUrl)) return { disallows: [], allows: [] }
   const res = await safeCrawlFetch(robotsUrl)
@@ -265,6 +284,7 @@ async function robotsForRun(runId: string, origin: string): Promise<RobotsRules>
     ? parseRobotsForCrawler(res.text)
     : { disallows: [], allows: [] }
   robotsByRun.set(runId, rules)
+  applyRobotsCrawlDelay(origin, rules)
   return rules
 }
 
@@ -287,8 +307,10 @@ export async function failAbandonedCrawlRuns(
     await store.requeueOrphanedRunningJobs(run.id)
     await store.updateRun(run.id, {
       status: 'failed',
+      progressPhase: 'failed',
       finishedAt: new Date(nowMs).toISOString(),
       errorDetail: `Abandoned — no tick for ${Math.round(CRAWL_ABANDONED_MS / 60000)}+ minutes`,
+      partialReason: 'abandoned: ticks stopped reaching the run',
       isPartial: true,
     })
     n++
@@ -300,19 +322,29 @@ export async function processCrawlTick(
   runId: string,
   opts?: {
     store?: FindingsStore
+    /** URL jobs claimed per batch (default CRAWL_TICK_BATCH_SIZE). */
     chunkSize?: number
+    /** Soft budget (ms): stop claiming URL work after this (default CRAWL_TICK_TIME_BUDGET_MS). */
     deadlineMs?: number
     /** Test seam: override "now" for abandon timeout. */
     nowMs?: number
     /** Test seam: override per-step hard timeout (fetch/render/detectors). */
     stepTimeoutMs?: number
+    /** Test seam: pages fetched concurrently (default CRAWL_FETCH_CONCURRENCY). */
+    concurrency?: number
   },
 ): Promise<TickResult> {
   const store = opts?.store ?? getFindingsStore()
-  const chunkSize = opts?.chunkSize ?? CRAWL_URL_CHUNK_SIZE
+  const batchSize = Math.max(1, opts?.chunkSize ?? CRAWL_TICK_BATCH_SIZE)
+  const concurrency = Math.max(1, opts?.concurrency ?? CRAWL_FETCH_CONCURRENCY)
   const stepTimeoutMs = opts?.stepTimeoutMs ?? CRAWL_STEP_TIMEOUT_MS
-  const deadline =
-    Date.now() + (opts?.deadlineMs ?? CRAWL_TICK_DEADLINE_MS)
+  const tickStartedAt = Date.now()
+  const softBudgetMs = opts?.deadlineMs ?? CRAWL_TICK_TIME_BUDGET_MS
+  /** Stop starting new URL work after this. */
+  const deadline = tickStartedAt + softBudgetMs
+  /** Never run work (renders, detectors, post-crawl) past this. */
+  const hardDeadline =
+    tickStartedAt + Math.max(softBudgetMs + 30_000, Math.min(CRAWL_TICK_HARD_DEADLINE_MS, softBudgetMs + 60_000))
   const nowMs = opts?.nowMs ?? Date.now()
 
   const initial = await store.getRun(runId)
@@ -341,8 +373,10 @@ export async function processCrawlTick(
     await store.requeueOrphanedRunningJobs(runId)
     run = await store.updateRun(runId, {
       status: 'failed',
+      progressPhase: 'failed',
       finishedAt: new Date(nowMs).toISOString(),
       errorDetail: `Abandoned — no tick for ${Math.round(CRAWL_ABANDONED_MS / 60000)}+ minutes`,
+      partialReason: 'abandoned: ticks stopped reaching the run',
       isPartial: true,
     })
     return {
@@ -357,25 +391,17 @@ export async function processCrawlTick(
   }
 
   // Reclaim jobs left `running` by a previous killed/crashed tick — otherwise
-  // done never becomes true and finished_at stays null.
+  // done never becomes true and finished_at stays null. Safe because the
+  // tick lease guarantees no other tick is working on this run.
   await store.requeueOrphanedRunningJobs(runId)
 
   run = await store.updateRun(runId, {
     status: 'running',
     startedAt: run.startedAt ?? new Date().toISOString(),
+    progressPhase: run.postCrawlPhase != null ? 'post_crawl' : 'crawling',
+    tickCount: (run.tickCount ?? 0) + 1,
   })
 
-  // Shrink claim size when this run already paid render cost — keeps the
-  // tick inside deadline when headless work is expected.
-  const knownRenderHeavy =
-    (run.pagesRendered ?? 0) + (run.pagesRenderFailed ?? 0) > 0
-  const renderChunk = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderChunkSize
-  const renderMaxPerTick = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderMaxPerTick
-  const adaptiveChunk = knownRenderHeavy
-    ? Math.min(chunkSize, renderChunk)
-    : chunkSize
-
-  const tickStartedAt = Date.now()
   let urlFetchMs = 0
   let detectorsMs = 0
   let postCrawlMs = 0
@@ -383,45 +409,20 @@ export async function processCrawlTick(
   let resolveSourcesMs = 0
   let chunksClaimed = 0
   let processedThisTick = 0
+  let progressMade = false
 
-  let jobs = await store.claimUrlChunk(runId, adaptiveChunk)
-  if (jobs.length === 0) {
-    // Reclaim + retry once — concurrent killed ticks can leave a brief gap.
-    await store.requeueOrphanedRunningJobs(runId)
-    jobs = await store.claimUrlChunk(runId, adaptiveChunk)
-  }
-  if (jobs.length === 0) {
-    const earlyCounts = await store.countJobsByStatus(runId)
-    if (earlyCounts.queued > 0) {
-      run = await store.updateRun(runId, {
-        status: 'failed',
-        finishedAt: new Date().toISOString(),
-        errorDetail: `Crawl stuck: ${earlyCounts.queued} URL(s) queued but tick claimed 0 — failing instead of stalling`,
-        isPartial: true,
-      })
-      return {
-        runId,
-        status: 'failed',
-        processedThisTick: 0,
-        remainingQueued: earlyCounts.queued,
-        isPartial: true,
-        coverageNotes: run.coverageNotes,
-        done: true,
-      }
-    }
-  }
   const crawled: CrawledPage[] = []
   const notes: CoverageNote[] = [...run.coverageNotes]
-  let crawledN = run.urlsCrawled
-  let failedN = run.urlsFailed
-  let clientOnlyN = run.urlsClientOnly
   let pagesRenderedN = run.pagesRendered
   let pagesRenderFailedN = run.pagesRenderFailed
   let totalRenderTimeMsN = run.totalRenderTimeMs ?? 0
+  let pagesSanitisedN = run.pagesSanitised ?? 0
   let rendersThisTick = 0
   let urlsDiscovered = run.urlsDiscovered
   let urlsFound = run.urlsFound
   let linkGraphAdded = run.discoverySeeds?.fromLinkGraph ?? 0
+  let renderBudgetExhausted = false
+  let invariantViolation: string | null = run.invariantViolation ?? null
   const seedsBase = run.discoverySeeds ?? {
     fromRobotsSitemaps: 0,
     fromSitemapFallback: 0,
@@ -430,78 +431,94 @@ export async function processCrawlTick(
   }
 
   const robotsRules = await robotsForRun(runId, run.origin)
+  const evidenceCache = new Map<string, Promise<EvidenceResult>>()
+  let priorFiveXXByUrl: Map<string, PriorFiveXXObservation> | null = null
 
-  /** Persist counters after every terminal job — not only at tick end. */
-  const flushCounters = async () => {
-    await store.updateRun(runId, {
+  /**
+   * Persist progress from DB truth (exact head counts), the current phase and
+   * last_progress_at. Called after every batch, so a killed tick loses at
+   * most one batch and the Audit page / watchdog always see fresh numbers.
+   */
+  const flushProgress = async (phase: CrawlProgressPhase) => {
+    const counts = await store.countJobsByStatus(runId)
+    const totalJobs =
+      counts.queued + counts.running + counts.crawled + counts.failed + counts.client_only + counts.skipped
+    urlsDiscovered = Math.max(urlsDiscovered, totalJobs)
+    urlsFound = Math.max(urlsFound, urlsDiscovered)
+    const inv = checkProgressInvariant({
+      crawled: counts.crawled,
+      failed: counts.failed,
+      clientOnly: counts.client_only,
+      discovered: urlsDiscovered,
+    })
+    if (inv) {
+      invariantViolation = inv
+      console.error('[crawl-invariant] crawled + failed > discovered', { runId, detail: inv })
+    }
+    run = await store.updateRun(runId, {
       status: 'running',
-      urlsCrawled: crawledN,
-      urlsFailed: failedN,
-      urlsClientOnly: clientOnlyN,
+      progressPhase: phase,
+      urlsCrawled: counts.crawled,
+      urlsFailed: counts.failed,
+      urlsClientOnly: counts.client_only,
+      urlsQueued: counts.queued + counts.running,
       pagesRendered: pagesRenderedN,
       pagesRenderFailed: pagesRenderFailedN,
       totalRenderTimeMs: totalRenderTimeMsN,
+      pagesSanitised: pagesSanitisedN,
       urlsDiscovered,
       urlsFound,
-      chunkSize: adaptiveChunk,
-      discoverySeeds: {
-        ...seedsBase,
-        fromLinkGraph: linkGraphAdded,
-      },
+      chunkSize: batchSize,
+      discoverySeeds: { ...seedsBase, fromLinkGraph: linkGraphAdded },
       coverageNotes: dedupeNotes(notes),
-      isPartial:
-        clientOnlyN > 0 ||
-        failedN > 0 ||
-        pagesRenderFailedN > 0 ||
-        run.isPartial,
+      invariantViolation,
+      lastProgressAt: new Date().toISOString(),
     })
+    progressMade = true
+    return counts
   }
 
-  // Reserve headroom inside the soft budget for per-page detectors + post-crawl.
-  const CHUNK_CLAIM_HEADROOM_MS = 30_000
-
-  try {
-  // Multi-chunk drain: keep claiming while soft budget remains so a 15-page
-  // site finishes in one tick instead of one-chunk-per-lease (~minutes of idle).
-  // Stop when render budget is exhausted (deferred re-queues) so we do not
-  // re-claim the same URLs forever inside one tick.
-  let hitTimeLimit = false
-  let stopClaimingChunks = false
-  while (jobs.length > 0 && !stopClaimingChunks) {
-    chunksClaimed++
-    let terminalThisChunk = 0
-  for (const job of jobs) {
+  /** One URL: fetch (+ render when the shell needs it), store, expand links. */
+  const processJob = async (job: CrawlUrlJob): Promise<CrawledPage | null> => {
     if (Date.now() > deadline) {
-      hitTimeLimit = true
-      // Re-queue unprocessed claimed jobs
       await store.updateUrlJob(job.id, { status: 'queued' })
       notes.push({
         code: 'time_limit',
-        detail: 'Tick deadline reached — run will resume on next tick',
+        detail: 'Tick time budget reached — URL re-queued for the next tick',
         url: job.url,
       })
-      continue
+      return null
     }
     processedThisTick++
+    const recordFailure = async (
+      patch: Partial<CrawlUrlJob>,
+      note: CoverageNote,
+      page: CrawledPage | null,
+      fetchDurationMs: number,
+    ) => {
+      await store.updateUrlJob(job.id, { status: 'failed', ...patch })
+      notes.push(note)
+      if (page) await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
+    }
 
     try {
-      const allowRender = rendersThisTick < renderMaxPerTick
+      const remaining = hardDeadline - Date.now()
+      const allowRender =
+        !renderBudgetExhausted &&
+        rendersThisTick < CRAWL_RENDER_MAX_PER_TICK &&
+        remaining > CRAWL_RENDER_WORST_CASE_MS
       const fetchStarted = Date.now()
       const page = await withStepTimeout('fetch', stepTimeoutMs, () =>
-        crawlOneUrl(job.url, {
-          robotsRules,
-          skipRender: !allowRender,
-        }),
+        crawlOneUrl(job.url, { robotsRules, skipRender: !allowRender }),
       )
       const fetchDurationMs = Date.now() - fetchStarted
       urlFetchMs += fetchDurationMs
 
-      // Render needed but tick budget exhausted → re-queue (not render_failed).
-      if (
-        !allowRender &&
-        page.renderEvidence?.renderNeeded &&
-        page.renderEvidence.renderError === 'skip_render'
-      ) {
+      // Render needed but this tick's render budget is spent → re-queue
+      // (never judged on the shell, never counted as render_failed).
+      if (page.renderEvidence?.renderNeeded && page.renderEvidence.renderError === 'skip_render') {
+        renderBudgetExhausted = true
+        processedThisTick--
         await store.updateUrlJob(job.id, {
           status: 'queued',
           html: null,
@@ -512,99 +529,131 @@ export async function processCrawlTick(
         })
         notes.push({
           code: 'render_deferred',
-          detail: `Render deferred — tick render budget (${renderMaxPerTick}) reached; URL re-queued`,
+          detail: `Render deferred — tick render budget reached (${rendersThisTick} rendered this tick); URL re-queued`,
           url: job.url,
         })
-        // Deferred — not a terminal assessment this tick.
-        stopClaimingChunks = true
-        continue
+        return null
       }
 
-      // Change Monitoring 3.1 — persist observation for every assessed URL
-      // (including failures / client_only).
-      const recordObservation = () =>
-        persistUrlObservation(store, run, job.url, page, fetchDurationMs)
-      if (
-        page.errorDetail === 'robots_disallow' ||
-        page.errorDetail === 'blocked_unsafe_url'
-      ) {
-        failedN++
-        await store.updateUrlJob(job.id, {
-          status: 'failed',
-          httpStatus: page.status,
-          finalUrl: page.finalUrl,
-          streamComplete: false,
-          errorDetail: page.errorDetail,
-        })
-        notes.push({
-          code: page.errorDetail === 'robots_disallow' ? 'discovery_cap' : 'fetch_failure',
-          detail:
-            page.errorDetail === 'robots_disallow'
-              ? 'Skipped — Disallow in robots.txt for SEORANKO crawler'
-              : 'Skipped — URL refused by isSafePublicUrl',
-          url: job.url,
-        })
-        await recordObservation()
-        await flushCounters()
-        terminalThisChunk++
-        continue
+      if (page.errorDetail === 'robots_disallow' || page.errorDetail === 'blocked_unsafe_url') {
+        await recordFailure(
+          {
+            httpStatus: page.status,
+            finalUrl: page.finalUrl,
+            streamComplete: false,
+            errorDetail: page.errorDetail,
+          },
+          {
+            code: page.errorDetail === 'robots_disallow' ? 'discovery_cap' : 'fetch_failure',
+            detail:
+              page.errorDetail === 'robots_disallow'
+                ? 'Skipped — Disallow in robots.txt for SEORANKO crawler'
+                : 'Skipped — URL refused by isSafePublicUrl',
+            url: job.url,
+          },
+          page,
+          fetchDurationMs,
+        )
+        return null
       }
       if (page.crawlerCausedBackoff) {
-        failedN++
-        await store.updateUrlJob(job.id, {
-          status: 'failed',
-          httpStatus: page.status,
-          finalUrl: page.finalUrl,
-          streamComplete: page.streamComplete,
-          crawlerCausedBackoff: true,
-          errorDetail: page.errorDetail,
-        })
-        notes.push({
-          code: 'crawler_backoff',
-          detail:
-            'SEORANKO crawl triggered 429/5xx — backed off; not raised as a site finding (topic 3 guard 5)',
-          url: job.url,
-        })
-        await recordObservation()
-        await flushCounters()
-        terminalThisChunk++
-        continue
+        await recordFailure(
+          {
+            httpStatus: page.status,
+            finalUrl: page.finalUrl,
+            streamComplete: page.streamComplete,
+            crawlerCausedBackoff: true,
+            errorDetail: page.errorDetail,
+          },
+          {
+            code: 'crawler_backoff',
+            detail:
+              'SEORANKO crawl triggered 429/5xx — backed off; not raised as a site finding (topic 3 guard 5)',
+            url: job.url,
+          },
+          page,
+          fetchDurationMs,
+        )
+        return null
+      }
+      if (!page.streamComplete || page.errorDetail === 'stream_incomplete') {
+        await recordFailure(
+          {
+            httpStatus: page.status,
+            finalUrl: page.finalUrl,
+            streamComplete: false,
+            errorDetail: 'stream_incomplete',
+          },
+          {
+            code: 'stream_incomplete',
+            detail: 'Response stream incomplete — detectors refused (topic 67)',
+            url: job.url,
+          },
+          page,
+          fetchDurationMs,
+        )
+        return null
       }
 
-      if (!page.streamComplete || page.errorDetail === 'stream_incomplete') {
-        failedN++
-        await store.updateUrlJob(job.id, {
-          status: 'failed',
-          httpStatus: page.status,
-          finalUrl: page.finalUrl,
-          streamComplete: false,
-          errorDetail: 'stream_incomplete',
-        })
-        notes.push({
-          code: 'stream_incomplete',
-          detail: 'Response stream incomplete — detectors refused (topic 67)',
-          url: job.url,
-        })
-        await recordObservation()
-        await flushCounters()
-        terminalThisChunk++
-        continue
+      // Body storage: strip what Postgres cannot store, keep the original hash.
+      const bodyForStore = sanitisePgText(
+        page.clientOnly ? page.html || page.rawHtml || '' : page.html ?? '',
+      )
+      const rawSanitised = sanitisePgText(page.rawHtml || '')
+      const sanitised = bodyForStore.sanitised || rawSanitised.sanitised
+      if (sanitised) pagesSanitisedN++
+      const rawBodySha256 =
+        page.evidence?.attempts?.[page.evidence.attempts.length - 1]?.kind === 'http'
+          ? ((page.evidence.attempts[page.evidence.attempts.length - 1] as { bodySha256?: string })
+              .bodySha256 ?? null)
+          : null
+      const verdictSource = page.renderMode === 'rendered' ? 'rendered' : 'raw'
+      const storeFields: Partial<CrawlUrlJob> = {
+        httpStatus: page.status,
+        finalUrl: page.finalUrl,
+        streamComplete: true,
+        rawHtmlHash: page.rawHtmlHash,
+        renderedHtmlHash: page.renderedHtmlHash,
+        renderMode: page.renderMode,
+        rawBodySha256: rawBodySha256 ?? (page.rawHtml ? sha256OfOriginal(page.rawHtml) : null),
+        bodySanitised: sanitised,
+        bodySanitisedChars: bodyForStore.removedChars + rawSanitised.removedChars,
+        verdictSource,
+      }
+      // Detectors judge the sanitised text too, so stored evidence matches.
+      if (sanitised) {
+        page.html = bodyForStore.text
+        page.rawHtml = rawSanitised.text
+      }
+
+      /** Store the job; a storage error is recorded as a failure, never dropped. */
+      const storeTerminal = async (patch: Partial<CrawlUrlJob>): Promise<boolean> => {
+        try {
+          await store.updateUrlJob(job.id, patch)
+          return true
+        } catch (err) {
+          const reason = `storage_failed: ${err instanceof Error ? err.message : String(err)}`
+          await store.updateUrlJob(job.id, {
+            status: 'failed',
+            httpStatus: page.status,
+            finalUrl: page.finalUrl,
+            html: null,
+            errorDetail: reason,
+          })
+          notes.push({ code: 'fetch_failure', detail: reason, url: job.url })
+          return false
+        }
       }
 
       if (page.clientOnly) {
-        clientOnlyN++
-        await store.updateUrlJob(job.id, {
+        const ok = await storeTerminal({
+          ...storeFields,
           status: 'client_only',
-          httpStatus: page.status,
-          finalUrl: page.finalUrl,
-          streamComplete: true,
           clientOnly: true,
-          html: page.html || page.rawHtml || '',
-          renderMode: page.renderMode,
-          rawHtmlHash: page.rawHtmlHash,
-          renderedHtmlHash: page.renderedHtmlHash,
+          html: bodyForStore.text,
           errorDetail: page.errorDetail,
         })
+        if (!ok) return null
         notes.push({
           code: 'client_only',
           detail:
@@ -615,38 +664,43 @@ export async function processCrawlTick(
           runId,
           siteId: run.siteId,
           userId: run.userId,
-          html: page.html || page.rawHtml || '',
+          html: bodyForStore.text,
           pageUrl: page.finalUrl || job.url,
           origin: run.origin,
         })
-        await recordObservation()
-        await flushCounters()
-        terminalThisChunk++
-        continue
+        await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
+        return null
       }
 
       if (page.status == null || page.status >= 400) {
-        failedN++
-        await store.updateUrlJob(job.id, {
-          status: 'failed',
-          httpStatus: page.status,
-          finalUrl: page.finalUrl,
-          streamComplete: page.streamComplete,
-          errorDetail: page.errorDetail ?? `http_${page.status}`,
-        })
-        notes.push({
-          code: 'fetch_failure',
-          detail: page.errorDetail ?? `HTTP ${page.status}`,
-          url: job.url,
-        })
-        await recordObservation()
-        await flushCounters()
-        terminalThisChunk++
-        continue
+        await recordFailure(
+          {
+            httpStatus: page.status,
+            finalUrl: page.finalUrl,
+            streamComplete: page.streamComplete,
+            errorDetail: page.errorDetail ?? `http_${page.status}`,
+          },
+          { code: 'fetch_failure', detail: page.errorDetail ?? `HTTP ${page.status}`, url: job.url },
+          page,
+          fetchDurationMs,
+        )
+        return null
       }
 
-      crawledN++
-      terminalThisChunk++
+      const renderFailedReason =
+        page.renderMode === 'render_failed' && page.renderEvidence?.renderNeeded
+          ? `render_failed:${page.renderEvidence.renderError || 'unknown'}`
+          : null
+      const ok = await storeTerminal({
+        ...storeFields,
+        status: 'crawled',
+        clientOnly: false,
+        html: bodyForStore.text,
+        // render_failed is recorded with its reason; content detectors skip it.
+        errorDetail: renderFailedReason,
+      })
+      if (!ok) return null
+
       if (page.renderMode === 'rendered') {
         pagesRenderedN++
         rendersThisTick++
@@ -656,29 +710,17 @@ export async function processCrawlTick(
           detail: `Headless render succeeded for ${page.finalUrl} in ${page.renderEvidence?.renderTookMs ?? 0}ms (reasons: ${(page.renderEvidence?.renderNeededReasons || []).join(',') || 'n/a'})`,
           url: page.finalUrl,
         })
-      } else if (page.renderMode === 'render_failed' && page.renderEvidence?.renderNeeded) {
+      } else if (renderFailedReason) {
         pagesRenderFailedN++
         rendersThisTick++
         totalRenderTimeMsN += page.renderEvidence?.renderTookMs ?? 0
         notes.push({
           code: 'render_failed',
-          detail: `render_needed but headless render failed (${page.renderEvidence?.renderError || 'unknown'}) — raw-HTML detectors still ran; render-dependent checks marked render_unavailable`,
+          detail: `render_needed but headless render failed (${page.renderEvidence?.renderError || 'unknown'}) — raw-HTML transport checks still ran; content-dependent checks produced no verdicts`,
           url: page.finalUrl,
         })
       }
-      await store.updateUrlJob(job.id, {
-        status: 'crawled',
-        httpStatus: page.status,
-        finalUrl: page.finalUrl,
-        streamComplete: true,
-        clientOnly: false,
-        html: page.html,
-        renderMode: page.renderMode,
-        rawHtmlHash: page.rawHtmlHash,
-        renderedHtmlHash: page.renderedHtmlHash,
-      })
-      await recordObservation()
-      crawled.push(page)
+      await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
       await persistEdgesFromHtml({
         runId,
         siteId: run.siteId,
@@ -688,44 +730,42 @@ export async function processCrawlTick(
         origin: run.origin,
       })
 
-      // Link-graph frontier expansion (same-host <a href> only).
+      // Link-graph frontier expansion (same-host crawlable <a href> only).
       const links = extractSameHostLinks(page.html, page.finalUrl, run.origin).filter(
         (u) => isSafePublicUrl(u) && !isDisallowedByRobots(u, robotsRules),
       )
       if (links.length > 0) {
-        let toAdd = links
-        if (run.urlCap != null) {
-          const room = Math.max(0, run.urlCap - urlsDiscovered)
-          toAdd = links.slice(0, room)
-        } else if (urlsDiscovered >= CRAWL_MAX_DISCOVERED) {
-          toAdd = []
-        } else {
-          toAdd = links.slice(0, CRAWL_MAX_DISCOVERED - urlsDiscovered)
-        }
-        const added = await store.enqueueUrlsReturningNew(runId, toAdd)
-        if (added > 0) {
-          urlsDiscovered += added
-          urlsFound = Math.max(urlsFound, urlsDiscovered)
-          linkGraphAdded += added
+        const cap = run.urlCap ?? CRAWL_MAX_DISCOVERED
+        const room = Math.max(0, cap - urlsDiscovered)
+        const toAdd = links.slice(0, room)
+        if (links.length > room) {
           notes.push({
-            code: 'link_graph_expand',
-            detail: `Enqueued ${added} same-host URL(s) from crawlable links on ${page.finalUrl}`,
-            url: page.finalUrl,
+            code: 'discovery_cap',
+            detail: `Link expansion stopped at the ${cap}-URL cap — more same-host links exist`,
           })
         }
+        if (toAdd.length > 0) {
+          const added = await store.enqueueUrlsReturningNew(runId, toAdd)
+          if (added > 0) {
+            urlsDiscovered += added
+            urlsFound = Math.max(urlsFound, urlsDiscovered)
+            linkGraphAdded += added
+            notes.push({
+              code: 'link_graph_expand',
+              detail: `Enqueued ${added} same-host URL(s) from crawlable links on ${page.finalUrl}`,
+              url: page.finalUrl,
+            })
+          }
+        }
       }
-      await flushCounters()
+      return page
     } catch (err) {
-      failedN++
       const detail = isStepTimeoutError(err)
         ? err.message
         : err instanceof Error
           ? err.message
           : String(err)
-      await store.updateUrlJob(job.id, {
-        status: 'failed',
-        errorDetail: detail,
-      })
+      await store.updateUrlJob(job.id, { status: 'failed', html: null, errorDetail: detail })
       notes.push({ code: 'fetch_failure', detail, url: job.url })
       await store.appendUrlObservation({
         runId,
@@ -739,47 +779,31 @@ export async function processCrawlTick(
         retryAfter: null,
         durationMs: null,
       })
-      await flushCounters()
-      terminalThisChunk++
+      return null
     }
   }
 
-    if (hitTimeLimit || stopClaimingChunks) break
-    if (terminalThisChunk === 0) break
-    if (Date.now() >= deadline - CHUNK_CLAIM_HEADROOM_MS) break
-    jobs = await store.claimUrlChunk(runId, adaptiveChunk)
-    if (jobs.length === 0) break
-  }
-
-  if (crawled.length > 0) {
-    // PER-PAGE detectors only — WHOLE-SITE runs after frontier drain.
-    // Prefer rendered HTML on CrawledPage.html. On render_failed, raw-HTML
-    // detectors still run; render-dependent topics emit render_unavailable.
-    // Detector/peer-probe failures must not abort the tick (counters already
-    // flushed per job); continue so the run can resume on the next tick.
+  /** Per-page detectors for one batch; emits persist before the next batch. */
+  const detectBatch = async (pages: CrawledPage[], jobsById: Map<string, CrawlUrlJob>) => {
+    if (pages.length === 0) return
     try {
-      const priorFiveXXByUrl = await buildPriorFiveXXByUrl(store, run)
+      priorFiveXXByUrl ??= await buildPriorFiveXXByUrl(store, run)
       const detectorsStarted = Date.now()
-      const emits = await withStepTimeout(
-        'detectors',
-        stepTimeoutMs * Math.max(1, crawled.length),
-        () => runDetectorsOnPages(run.origin, crawled, priorFiveXXByUrl),
+      const budget = Math.max(5_000, hardDeadline - Date.now())
+      const emits = await withStepTimeout('detectors', budget, () =>
+        runDetectorsOnPages(run.origin, pages, priorFiveXXByUrl ?? undefined, { evidenceCache }),
       )
       detectorsMs += Date.now() - detectorsStarted
-      const mismatchEmits = crawled.flatMap((p) => {
+      const host = (() => {
+        try {
+          return new URL(run.origin).hostname
+        } catch {
+          return 'localhost'
+        }
+      })()
+      const mismatchEmits = pages.flatMap((p) => {
         if (!p.renderEvidence || p.renderMode !== 'rendered') return []
-        const host = (() => {
-          try {
-            return new URL(run.origin).hostname
-          } catch {
-            return 'localhost'
-          }
-        })()
-        const m = buildRawRenderMismatch({
-          pageUrl: p.finalUrl,
-          evidence: p.renderEvidence,
-          originHost: host,
-        })
+        const m = buildRawRenderMismatch({ pageUrl: p.finalUrl, evidence: p.renderEvidence, originHost: host })
         if (!m) return []
         return [
           {
@@ -798,17 +822,13 @@ export async function processCrawlTick(
         ]
       })
       await store.appendRunEmits(runId, [...emits, ...mismatchEmits])
-
-      // Persist render evidence rows (best-effort; ignore when table absent in tests).
       try {
-        const { persistPageRenderEvidenceBatch } = await import(
-          '@/lib/crawl-render/persist-evidence'
-        )
+        const { persistPageRenderEvidenceBatch } = await import('@/lib/crawl-render/persist-evidence')
         await persistPageRenderEvidenceBatch({
           runId,
           userId: run.userId,
-          pages: crawled,
-          jobs: await store.listJobsForRun(runId),
+          pages,
+          jobs: [...jobsById.values()],
         })
       } catch {
         /* memory store / missing table */
@@ -819,317 +839,368 @@ export async function processCrawlTick(
         : err instanceof Error
           ? err.message
           : String(err)
-      console.warn('[orchestrator] per-page detectors failed (non-fatal):', {
-        runId,
-        detail,
-      })
-      notes.push({
-        code: 'fetch_failure',
-        detail: `detectors: ${detail}`,
-      })
-    }
-  }
-
-  const counts = await store.countJobsByStatus(runId)
-  const stillQueued = counts.queued
-  const frontierDrained = stillQueued === 0 && counts.running === 0
-  const urlWorkThisTick = processedThisTick > 0 || crawled.length > 0
-
-  // Resumable post-crawl after frontier drain. Never mark complete while
-  // phases remain — rollup/upsert then resolve_sources are the last phases.
-  let postCrawlComplete = isPostCrawlComplete(run.postCrawlPhase)
-  let postCrawlFailed = false
-  let didRollup = false
-  let needsSourceResolve = run.postCrawlPhase === 'resolve_sources'
-  if (frontierDrained && !postCrawlComplete) {
-    try {
-      // Re-read run so we have latest phase/cursor/artifacts after prior ticks.
-      const fresh = (await store.getRun(runId)) ?? run
-      const allJobs = await store.listJobsForRun(runId)
-      const wholeSitePages = wholeSitePagesFromJobs(allJobs)
-      const postCrawlStarted = Date.now()
-      const adv = await applyPostCrawlTick({
-        store,
-        run: fresh,
-        pages: wholeSitePages,
-        sharedTickWithUrlWork: urlWorkThisTick,
-        deadlineAt: Math.max(deadline, Date.now() + 5_000),
-      })
-      postCrawlMs += Date.now() - postCrawlStarted
-      notes.push(...adv.notes)
-      didRollup = adv.didRollup || adv.phase === 'rollup'
-      needsSourceResolve =
-        adv.phase === 'resolve_sources' || needsSourceResolve
-      postCrawlComplete = adv.complete
-      if (adv.notes.some((n) => n.code === 'fetch_failure')) {
-        postCrawlFailed = true
-        failedN++
+      // Never leave crawled pages without verdicts: re-queue them once; a
+      // second failure records them as failed with the reason.
+      console.warn('[orchestrator] per-page detectors failed', { runId, detail, pages: pages.length })
+      for (const p of pages) {
+        const job = [...jobsById.values()].find((j) => j.url === p.requestedUrl)
+        if (!job) continue
+        const retried = job.errorDetail === 'detectors_failed_requeued'
+        await store.updateUrlJob(job.id, {
+          status: retried ? 'failed' : 'queued',
+          html: null,
+          errorDetail: retried ? `detectors_failed: ${detail}` : 'detectors_failed_requeued',
+        })
+        if (p.renderMode === 'rendered') pagesRenderedN = Math.max(0, pagesRenderedN - 1)
       }
-      // Refresh local run snapshot for status patch below.
-      run = (await store.getRun(runId)) ?? fresh
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err)
-      notes.push({
-        code: 'fetch_failure',
-        detail: `post-crawl failed: ${detail}`,
+      notes.push({ code: 'fetch_failure', detail: `detectors: ${detail}` })
+    }
+  }
+
+  try {
+    // Batches of URL work until the time budget is spent. Within a batch,
+    // CRAWL_FETCH_CONCURRENCY fetches run at once; the per-host politeness
+    // slot (rate-limit.ts) still spaces every request start.
+    while (Date.now() < deadline && !renderBudgetExhausted) {
+      const jobs = await store.claimUrlChunk(runId, batchSize)
+      if (jobs.length === 0) break
+      chunksClaimed++
+      const jobsById = new Map(jobs.map((j) => [j.id, j]))
+      const pages = await mapWithConcurrency(jobs, concurrency, processJob)
+      const batchPages = pages.filter((p): p is CrawledPage => p != null)
+      crawled.push(...batchPages)
+      await detectBatch(batchPages, jobsById)
+      await flushProgress('crawling')
+    }
+    if (chunksClaimed === 0 && Date.now() >= deadline) {
+      notes.push({ code: 'time_limit', detail: 'Tick time budget reached before claiming URL work' })
+    }
+
+    let counts = await store.countJobsByStatus(runId)
+    if (chunksClaimed === 0 && counts.queued > 0 && Date.now() < deadline && !renderBudgetExhausted) {
+      // Queued rows that cannot be claimed — fail loudly instead of stalling.
+      run = await store.updateRun(runId, {
+        status: 'failed',
+        progressPhase: 'failed',
+        finishedAt: new Date().toISOString(),
+        errorDetail: `Crawl stuck: ${counts.queued} URL(s) queued but tick claimed 0 — failing instead of stalling`,
+        partialReason: 'error: queued URLs could not be claimed',
+        isPartial: true,
       })
-      postCrawlFailed = true
-      failedN++
-      // Leave phase as-is so the next tick can retry; do not terminalise.
-      postCrawlComplete = false
+      return {
+        runId,
+        status: 'failed',
+        processedThisTick: 0,
+        remainingQueued: counts.queued,
+        isPartial: true,
+        coverageNotes: run.coverageNotes,
+        done: true,
+      }
     }
-  }
+    const frontierDrained = counts.queued === 0 && counts.running === 0
+    const urlWorkThisTick = processedThisTick > 0 || crawled.length > 0
 
-  // Progressive upsert while URLs are still draining. Final rollup after
-  // detectors finish (before resolve_sources).
-  const shouldUpsert =
-    !frontierDrained ||
-    postCrawlComplete ||
-    postCrawlFailed ||
-    didRollup ||
-    run.postCrawlPhase === 'rollup'
-  if (shouldUpsert) {
-    const upsertStarted = Date.now()
-    const allEmits = await store.listRunEmits(runId)
-    const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId })
-    await store.clearRunEvidence(runId)
-    await store.upsertFindings({
-      siteId: run.siteId,
-      detectOrigin: run.detectOrigin,
-      userId: run.userId,
-      runId,
-      findings,
-      internalEvidence,
-    })
-    upsertMs += Date.now() - upsertStarted
-    // Advance rollup → resolve_sources only after upsert finishes.
-    if (didRollup || run.postCrawlPhase === 'rollup') {
-      await store.updateRun(runId, { postCrawlPhase: 'resolve_sources' })
-      run = (await store.getRun(runId)) ?? run
-      needsSourceResolve = true
+    // Resumable post-crawl after frontier drain. Never mark complete while
+    // phases remain — rollup/upsert then resolve_sources are the last phases.
+    let postCrawlComplete = isPostCrawlComplete(run.postCrawlPhase)
+    let postCrawlFailed = false
+    let didRollup = false
+    let needsSourceResolve = run.postCrawlPhase === 'resolve_sources'
+    if (frontierDrained && !postCrawlComplete && Date.now() < hardDeadline - 10_000) {
+      try {
+        await store.updateRun(runId, { progressPhase: 'post_crawl' })
+        const fresh = (await store.getRun(runId)) ?? run
+        const allJobs = await store.listJobsForRun(runId)
+        const wholeSitePages = wholeSitePagesFromJobs(allJobs)
+        const postCrawlStarted = Date.now()
+        const adv = await applyPostCrawlTick({
+          store,
+          run: fresh,
+          pages: wholeSitePages,
+          sharedTickWithUrlWork: urlWorkThisTick,
+          deadlineAt: Math.min(hardDeadline - 10_000, Math.max(deadline, Date.now() + 5_000)),
+        })
+        postCrawlMs += Date.now() - postCrawlStarted
+        notes.push(...adv.notes)
+        didRollup = adv.didRollup || adv.phase === 'rollup'
+        needsSourceResolve = adv.phase === 'resolve_sources' || needsSourceResolve
+        postCrawlComplete = adv.complete
+        if (adv.notes.some((n) => n.code === 'fetch_failure')) {
+          postCrawlFailed = true
+        }
+        run = (await store.getRun(runId)) ?? fresh
+        progressMade = true
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err)
+        notes.push({ code: 'fetch_failure', detail: `post-crawl failed: ${detail}` })
+        postCrawlFailed = true
+        // Leave phase as-is so the next tick can retry; do not terminalise.
+        postCrawlComplete = false
+      }
     }
-  }
 
-  // GitHub-connected sites: resolveSourceFile for each finding (budgeted).
-  if (frontierDrained && needsSourceResolve && !postCrawlFailed) {
-    try {
-      const { resolveSourcesAfterCrawl } = await import(
-        '../fix-run/resolve-sources-hook'
-      )
-      const { RESOLVE_SOURCES_BUDGET_MS } = await import(
-        '../fix-run/resolve-finding-sources'
-      )
-      const resolveStarted = Date.now()
-      const resolveDeadline = Math.min(
-        deadline,
-        Date.now() + RESOLVE_SOURCES_BUDGET_MS,
-      )
-      const resolveResult = await resolveSourcesAfterCrawl({
+    // Progressive upsert while URLs are still draining. Final rollup after
+    // detectors finish (before resolve_sources).
+    const atRollup = didRollup || run.postCrawlPhase === 'rollup'
+    const rollupHasTime = hardDeadline - Date.now() >= CRAWL_ROLLUP_RESERVE_MS
+    if (atRollup && !rollupHasTime) {
+      notes.push({
+        code: 'time_limit',
+        detail: 'Final rollup deferred to the next tick (needs a full time budget)',
+      })
+      progressMade = true
+    }
+    const shouldUpsert =
+      (!frontierDrained && urlWorkThisTick && urlsDiscovered <= CRAWL_PROGRESSIVE_UPSERT_MAX_URLS) ||
+      (atRollup && rollupHasTime) ||
+      (!atRollup && (postCrawlComplete || postCrawlFailed) && urlsDiscovered <= CRAWL_PROGRESSIVE_UPSERT_MAX_URLS)
+    if (shouldUpsert) {
+      const upsertStarted = Date.now()
+      const allEmits = await store.listRunEmits(runId)
+      const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId })
+      await store.clearRunEvidence(runId)
+      await store.upsertFindings({
         siteId: run.siteId,
+        detectOrigin: run.detectOrigin,
         userId: run.userId,
         runId,
-        deadlineAt: resolveDeadline,
-        startAfterFindingId:
-          run.postCrawlCursor?.resolveAfterFindingId ?? null,
+        findings,
+        internalEvidence,
       })
-      resolveSourcesMs += Date.now() - resolveStarted
-      if (resolveResult.complete) {
-        await store.updateRun(runId, {
-          postCrawlPhase: 'done',
-          postCrawlCursor: null,
+      upsertMs += Date.now() - upsertStarted
+      if (atRollup) {
+        await store.updateRun(runId, { postCrawlPhase: 'resolve_sources', progressPhase: 'finishing' })
+        run = (await store.getRun(runId)) ?? run
+        needsSourceResolve = true
+      }
+    }
+
+    // GitHub-connected sites: resolveSourceFile for each finding (budgeted).
+    if (frontierDrained && needsSourceResolve && !postCrawlFailed) {
+      try {
+        const { resolveSourcesAfterCrawl } = await import('../fix-run/resolve-sources-hook')
+        const { RESOLVE_SOURCES_BUDGET_MS } = await import('../fix-run/resolve-finding-sources')
+        const resolveStarted = Date.now()
+        const resolveDeadline = Math.min(hardDeadline - 10_000, Date.now() + RESOLVE_SOURCES_BUDGET_MS)
+        const resolveResult = await resolveSourcesAfterCrawl({
+          siteId: run.siteId,
+          userId: run.userId,
+          runId,
+          deadlineAt: resolveDeadline,
+          startAfterFindingId: run.postCrawlCursor?.resolveAfterFindingId ?? null,
         })
+        resolveSourcesMs += Date.now() - resolveStarted
+        if (resolveResult.complete) {
+          await store.updateRun(runId, { postCrawlPhase: 'done', postCrawlCursor: null })
+          run = (await store.getRun(runId)) ?? run
+          postCrawlComplete = true
+        } else {
+          await store.updateRun(runId, {
+            postCrawlPhase: 'resolve_sources',
+            postCrawlCursor: {
+              ...(run.postCrawlCursor ?? {}),
+              resolveAfterFindingId:
+                resolveResult.lastProcessedFindingId ?? run.postCrawlCursor?.resolveAfterFindingId,
+            },
+          })
+          run = (await store.getRun(runId)) ?? run
+          postCrawlComplete = false
+          console.info('[resolve-source] tick budget — will resume', {
+            runId,
+            resolveSourcesMs,
+            timings: resolveResult.timings,
+          })
+        }
+        progressMade = true
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err)
+        console.info('[resolve-source] post-crawl failed', { siteId: run.siteId, runId, detail })
+        notes.push({ code: 'fetch_failure', detail: `resolve_sources failed: ${detail}` })
+        // Still mark done so the crawl can terminalise; findings stay unresolved.
+        await store.updateRun(runId, { postCrawlPhase: 'done' })
         run = (await store.getRun(runId)) ?? run
         postCrawlComplete = true
-      } else {
-        // Save progress — next tick resumes resolve_sources.
-        await store.updateRun(runId, {
-          postCrawlPhase: 'resolve_sources',
-          postCrawlCursor: {
-            ...(run.postCrawlCursor ?? {}),
-            resolveAfterFindingId:
-              resolveResult.lastProcessedFindingId ??
-              run.postCrawlCursor?.resolveAfterFindingId,
-          },
-        })
-        run = (await store.getRun(runId)) ?? run
-        postCrawlComplete = false
-        console.info('[resolve-source] tick budget — will resume', {
-          runId,
-          resolveSourcesMs,
-          timings: resolveResult.timings,
-        })
       }
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : String(err)
-      console.info('[resolve-source] post-crawl failed', {
-        siteId: run.siteId,
-        runId,
-        detail,
-      })
-      notes.push({
-        code: 'fetch_failure',
-        detail: `resolve_sources failed: ${detail}`,
-      })
-      // Still mark done so the crawl can terminalise; findings stay unresolved.
-      await store.updateRun(runId, { postCrawlPhase: 'done' })
-      run = (await store.getRun(runId)) ?? run
-      postCrawlComplete = true
     }
-  }
 
-  const done = frontierDrained && postCrawlComplete
+    const done = frontierDrained && postCrawlComplete
 
-  // Mid-tick time_limit with work left → stay running (resume on next tick).
-  // Terminal partial when queue drains but coverage is incomplete.
-  // Post-crawl incomplete → stay running even if frontier is empty.
-  const enduringCodes = new Set([
-    'client_only',
-    'fetch_failure',
-    'crawler_backoff',
-    'stream_incomplete',
-    'discovery_cap',
-    'plan_page_limit',
-    'render_failed',
-  ])
-  const coverageIncomplete =
-    clientOnlyN > 0 ||
-    failedN > 0 ||
-    pagesRenderFailedN > 0 ||
-    notes.some((n) => enduringCodes.has(n.code)) ||
-    (urlsFound > 0 && urlsDiscovered < urlsFound && frontierDrained) ||
-    run.isPartial
-
-  let status: CrawlRunRecordStatus = 'running'
-  let isPartial = coverageIncomplete
-  if (done) {
-    status = coverageIncomplete ? 'partial' : 'complete'
-    isPartial = coverageIncomplete
-  } else if (frontierDrained && !postCrawlComplete) {
-    status = 'running'
-    isPartial = coverageIncomplete
-  } else if (stillQueued > 0 && notes.some((n) => n.code === 'time_limit')) {
-    status = 'running'
-    isPartial = coverageIncomplete
-  }
-
-  // When the frontier is drained, recompute counters from job rows. Hobby
-  // FUNCTION_INVOCATION_TIMEOUT can kill a tick after updateUrlJob persisted
-  // but before updateRun — leaving urlsCrawled stuck at an earlier value.
-  if (frontierDrained) {
-    crawledN = counts.crawled
-    failedN = counts.failed
-    clientOnlyN = counts.client_only
+    // Phase 4 complete vs partial: complete = every discovered URL was
+    // attempted (some may have failed — they are listed with reasons).
+    // partial = the crawl stopped before attempting everything (cap, time,
+    // error); the reason is recorded.
+    counts = await store.countJobsByStatus(runId)
     const totalJobs =
-      counts.crawled +
-      counts.failed +
-      counts.client_only +
-      counts.queued +
-      counts.running
-    urlsFound = Math.max(urlsFound, totalJobs)
+      counts.queued + counts.running + counts.crawled + counts.failed + counts.client_only + counts.skipped
     urlsDiscovered = Math.max(urlsDiscovered, totalJobs)
-  }
-
-  await store.updateRun(runId, {
-    status,
-    urlsCrawled: crawledN,
-    urlsFailed: failedN,
-    urlsClientOnly: clientOnlyN,
-    pagesRendered: pagesRenderedN,
-    pagesRenderFailed: pagesRenderFailedN,
-    totalRenderTimeMs: totalRenderTimeMsN,
-    urlsDiscovered,
-    urlsFound,
-    chunkSize: adaptiveChunk,
-    discoverySeeds: {
-      ...seedsBase,
-      fromLinkGraph: linkGraphAdded,
-    },
-    coverageNotes: dedupeNotes(notes),
-    isPartial,
-    finishedAt: done ? new Date().toISOString() : null,
-    errorDetail: null,
-  })
-
-  // Resolve on complete AND partial — but only for URLs this run assessed.
-  // Assessed = terminal fetch outcome (crawled / failed / client_only), not
-  // URLs still queued or never claimed. A 404 is assessed; a never-reached
-  // URL is not — never close findings for pages this run did not touch.
-  // Only after post-crawl is complete (every phase finished).
-  if (status === 'complete' || status === 'partial') {
-    const assessedJobs = await store.listJobsForRun(runId)
-    const assessedPageUrls: string[] = []
-    for (const j of assessedJobs) {
-      if (
-        j.status !== 'crawled' &&
-        j.status !== 'failed' &&
-        j.status !== 'client_only'
-      ) {
-        continue
-      }
-      assessedPageUrls.push(j.finalUrl || j.url)
-      assessedPageUrls.push(j.url)
-    }
-    await store.resolveAbsentFindings({
-      siteId: run.siteId,
-      detectOrigin: run.detectOrigin,
-      userId: run.userId,
-      runId,
-      assessedPageUrls: [
-        ...new Set(assessedPageUrls.map((u) => normalizeAssessedPageUrl(u))),
-      ],
-      fullCoverage: status === 'complete',
+    urlsFound = Math.max(urlsFound, urlsDiscovered)
+    const partialReason = partialReasonFor({
+      run,
+      notes,
+      urlsFound,
+      urlsDiscovered,
+      postCrawlFailed,
     })
-  }
+    let status: CrawlRunRecordStatus = 'running'
+    if (done) status = partialReason ? 'partial' : 'complete'
+    const inv = checkProgressInvariant({
+      crawled: counts.crawled,
+      failed: counts.failed,
+      clientOnly: counts.client_only,
+      discovered: urlsDiscovered,
+    })
+    if (inv) {
+      invariantViolation = inv
+      console.error('[crawl-invariant] crawled + failed > discovered', { runId, detail: inv })
+    }
 
-  // URL work OR post-crawl phase movement OR terminal status — all count as
-  // progress so the heartbeat watchdog does not false-fail SPA crawls.
-  const postCrawlMoved =
-    frontierDrained &&
-    (didRollup ||
-      needsSourceResolve ||
-      postCrawlComplete ||
-      run.postCrawlPhase != null)
-  const advanced =
-    urlWorkThisTick || done || status !== 'running' || postCrawlMoved
-  if (advanced) {
-    void import('@/lib/run-heartbeat/touch-progress').then(({ touchLastProgress }) =>
-      touchLastProgress('crawl', runId),
-    )
-  }
+    const phase: CrawlProgressPhase = done
+      ? status === 'complete'
+        ? 'complete'
+        : 'partial'
+      : frontierDrained
+        ? run.postCrawlPhase === 'resolve_sources'
+          ? 'finishing'
+          : 'post_crawl'
+        : 'crawling'
+    const advanced = urlWorkThisTick || done || progressMade
 
-  const timings: TickPhaseTimings = {
-    urlFetchMs,
-    detectorsMs,
-    postCrawlMs,
-    upsertMs,
-    resolveSourcesMs,
-    chunksClaimed,
-    totalMs: Date.now() - tickStartedAt,
-  }
-  console.info('[crawl-tick]', {
-    runId,
-    processedThisTick,
-    remainingQueued: stillQueued,
-    status,
-    done,
-    ...timings,
-  })
+    await store.updateRun(runId, {
+      status,
+      progressPhase: phase,
+      urlsCrawled: counts.crawled,
+      urlsFailed: counts.failed,
+      urlsClientOnly: counts.client_only,
+      urlsQueued: counts.queued + counts.running,
+      pagesRendered: pagesRenderedN,
+      pagesRenderFailed: pagesRenderFailedN,
+      totalRenderTimeMs: totalRenderTimeMsN,
+      pagesSanitised: pagesSanitisedN,
+      urlsDiscovered,
+      urlsFound,
+      chunkSize: batchSize,
+      discoverySeeds: { ...seedsBase, fromLinkGraph: linkGraphAdded },
+      coverageNotes: dedupeNotes(notes),
+      isPartial: done ? partialReason != null : run.isPartial,
+      partialReason: done ? partialReason : (run.partialReason ?? null),
+      invariantViolation,
+      finishedAt: done ? new Date().toISOString() : null,
+      errorDetail: null,
+      ...(advanced ? { lastProgressAt: new Date().toISOString() } : {}),
+    })
 
-  return {
-    runId,
-    status,
-    processedThisTick,
-    remainingQueued: stillQueued,
-    isPartial,
-    coverageNotes: dedupeNotes(notes),
-    done,
-    timings,
-  }
+    // Phase 4 resolution rule (resolution.ts): resolved only when this run
+    // re-fetched the finding's evidence source; otherwise not_rechecked.
+    if (status === 'complete' || status === 'partial') {
+      const jobs = await store.listJobSummariesForRun(runId)
+      const finalRun = (await store.getRun(runId)) ?? run
+      const r = await store.resolveAbsentFindings({
+        siteId: run.siteId,
+        detectOrigin: run.detectOrigin,
+        userId: run.userId,
+        runId,
+        crawlStatus: status,
+        jobs,
+        sitemapInspection: finalRun.sitemapInspection,
+      })
+      console.info('[crawl-resolve]', { runId, ...r })
+    }
+
+    const timings: TickPhaseTimings = {
+      urlFetchMs,
+      detectorsMs,
+      postCrawlMs,
+      upsertMs,
+      resolveSourcesMs,
+      chunksClaimed,
+      totalMs: Date.now() - tickStartedAt,
+    }
+    console.info('[crawl-tick]', {
+      runId,
+      processedThisTick,
+      remainingQueued: counts.queued,
+      rendersThisTick,
+      status,
+      done,
+      ...timings,
+    })
+
+    return {
+      runId,
+      status,
+      processedThisTick,
+      remainingQueued: counts.queued,
+      isPartial: done ? partialReason != null : run.isPartial,
+      coverageNotes: dedupeNotes(notes),
+      done,
+      timings,
+    }
   } catch (err) {
     // Reclaim any claimed jobs still `running` so the next tick can progress.
     await store.requeueOrphanedRunningJobs(runId)
     throw err
   }
+}
+
+/**
+ * Invariant: crawled + failed (+ client_only) ≤ discovered. Returns a
+ * description when violated (logged and flagged on the run), else null.
+ */
+export function checkProgressInvariant(c: {
+  crawled: number
+  failed: number
+  clientOnly: number
+  discovered: number
+}): string | null {
+  const attempted = c.crawled + c.failed + c.clientOnly
+  if (attempted <= c.discovered) return null
+  return `crawled ${c.crawled} + failed ${c.failed} + client_only ${c.clientOnly} = ${attempted} > discovered ${c.discovered}`
+}
+
+/**
+ * Why a finished crawl did not attempt every URL it found, or null when it
+ * did (→ complete). Failed URLs alone never make a crawl partial.
+ */
+export function partialReasonFor(input: {
+  run: Pick<CrawlRunRecord, 'coverageNotes' | 'urlCap' | 'isPartial' | 'partialReason'>
+  notes: CoverageNote[]
+  urlsFound: number
+  urlsDiscovered: number
+  postCrawlFailed: boolean
+}): string | null {
+  const plan = input.notes.find((n) => n.code === 'plan_page_limit')
+  if (plan) return `plan page limit: ${plan.detail}`
+  if (input.urlsFound > input.urlsDiscovered) {
+    return `cap: found ${input.urlsFound} URLs, attempted ${input.urlsDiscovered}${input.run.urlCap != null ? ` (cap ${input.run.urlCap})` : ''}`
+  }
+  const cap = input.notes.find(
+    (n) => n.code === 'discovery_cap' && /cap/i.test(n.detail) && !/robots/i.test(n.detail),
+  )
+  if (cap) return `cap: ${cap.detail}`
+  if (input.postCrawlFailed) {
+    const pc = [...input.notes].reverse().find((n) => /post-crawl|resolve_sources/i.test(n.detail))
+    return `error: ${pc?.detail ?? 'a post-crawl phase failed'}`
+  }
+  return null
+}
+
+/** Run `fn` over `items` with at most `limit` in flight; results keep input order. */
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length)
+  let next = 0
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const i = next++
+      if (i >= items.length) return
+      out[i] = await fn(items[i]!)
+    }
+  })
+  await Promise.all(workers)
+  return out
 }
 
 type CrawlRunRecordStatus = 'queued' | 'running' | 'complete' | 'failed' | 'partial'

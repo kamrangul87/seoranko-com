@@ -65,7 +65,42 @@ function fakeClient(rows: Row[]) {
     from() {
       const orders: Array<keyof Row> = []
       let runId = ''
+      let after: { sort: string; id: string } | null = null
+      let lim = 1000
+      const sortedPage = () => {
+        request += 1
+        const base = shuffled(
+          rows.filter((r) => r.run_id === runId),
+          request * 7919,
+        )
+        return base.sort((a, b) => {
+          for (const k of orders) {
+            const c = String(a[k]).localeCompare(String(b[k]))
+            if (c !== 0) return c
+          }
+          return 0
+        })
+      }
       const q = {
+        /** Keyset filter `created_at.gt."X",and(created_at.eq."X",id.gt."Y")`. */
+        or(f: string) {
+          const m = f.match(/^created_at\.gt\."([^"]+)",and\(created_at\.eq\."[^"]+",id\.gt\."([^"]+)"\)$/)
+          if (!m) throw new Error(`unexpected or filter ${f}`)
+          after = { sort: m[1]!, id: m[2]! }
+          return q
+        },
+        limit(n: number) {
+          lim = n
+          return q
+        },
+        then(resolve: (v: { data: unknown[]; error: null }) => void) {
+          const a = after
+          const page = sortedPage()
+            .filter((r) => !a || r.created_at > a.sort || (r.created_at === a.sort && r.id > a.id))
+            .slice(0, Math.min(lim, 1000)) // PostgREST max-rows
+            .map((r) => ({ id: r.id, created_at: r.created_at, payload: r.payload }))
+          resolve({ data: page, error: null })
+        },
         select() {
           return q
         },

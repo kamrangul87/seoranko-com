@@ -1,0 +1,93 @@
+'use client'
+
+/**
+ * Audit page crawl progress: bar (attempted / discovered), phase and an ETA
+ * from the run's own measured rate. Shown while a crawl is queued/running;
+ * the page polls the findings API every few seconds, so this re-renders with
+ * fresh DB counters even when no browser tab drives the crawl.
+ *
+ * Styling: tokens from tailwind.config.ts only (card, border, foreground,
+ * muted, accent, success, warning).
+ */
+
+import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
+import {
+  crawlPhaseLabel,
+  crawlProgressView,
+  formatEta,
+} from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
+
+type Crawl = NonNullable<FindingsListResponse['crawl']>
+
+const FAILURE_CODES = new Set(['fetch_failure', 'stream_incomplete', 'crawler_backoff', 'render_failed'])
+
+export function CrawlProgressPanel({ crawl }: { crawl: Crawl }) {
+  const running = crawl.status === 'queued' || crawl.status === 'running'
+  const v = crawlProgressView({
+    urlsCrawled: crawl.urlsCrawled,
+    urlsFailed: crawl.urlsFailed,
+    urlsClientOnly: crawl.urlsClientOnly,
+    urlsDiscovered: crawl.urlsDiscovered,
+    startedAt: crawl.startedAt,
+  })
+  const eta = running ? formatEta(v.etaMinutes) : null
+  const failed = crawl.coverageNotes.filter((n) => FAILURE_CODES.has(n.code) && n.url)
+
+  return (
+    <div
+      className="mb-4 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground"
+      data-testid="crawl-progress"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium">{crawlPhaseLabel(crawl.progressPhase, crawl.status)}</span>
+        <span className="text-foreground-secondary">
+          {v.attempted} of {v.discovered} pages
+          {(crawl.urlsFailed ?? 0) > 0 ? ` · ${crawl.urlsFailed} failed` : ''}
+          {(crawl.pagesRendered ?? 0) > 0 ? ` · ${crawl.pagesRendered} rendered` : ''}
+        </span>
+      </div>
+      <div
+        className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-muted"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={v.percent}
+        aria-label="Crawl progress"
+      >
+        <div
+          className={`h-full rounded-sm ${running ? 'bg-accent' : crawl.status === 'complete' ? 'bg-success' : 'bg-warning'}`}
+          style={{ width: `${v.percent}%` }}
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-foreground-secondary">
+        <span>{v.percent}%</span>
+        {v.pagesPerMinute != null && running && (
+          <span>{Math.round(v.pagesPerMinute)} pages/min</span>
+        )}
+        {eta && <span>{eta} left</span>}
+        {running && crawl.lastProgressAt && (
+          <span title={crawl.lastProgressAt}>
+            Last progress {new Date(crawl.lastProgressAt).toLocaleTimeString()}
+          </span>
+        )}
+      </div>
+      {!running && crawl.partialReason && (
+        <p className="mt-2 text-foreground-secondary">Stopped early: {crawl.partialReason}</p>
+      )}
+      {!running && failed.length > 0 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-foreground-secondary">
+            {failed.length} URL{failed.length === 1 ? '' : 's'} could not be checked
+          </summary>
+          <ul className="mt-1 max-h-48 overflow-auto text-xs text-foreground-secondary">
+            {failed.slice(0, 200).map((n, i) => (
+              <li key={`${n.url}-${i}`} className="truncate">
+                {n.url} — {n.detail}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}

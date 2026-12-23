@@ -1,6 +1,7 @@
 import {
   fetchWithEvidence,
   type FetchDeps,
+  type EvidenceResult,
 } from '@/lib/fix-strategies/fetch'
 import {
   checkRepoDeclaredNoindex,
@@ -99,6 +100,13 @@ export type DetectTopic1Options = {
   historicalHtmlByPath?: Record<string, string>
   similarityConfig?: Partial<SuccessorSimilarityConfig>
   gscImpressionsByPath?: Record<string, number>
+  /**
+   * Shared probe results for one crawl tick (URL → evidence). Pages link to
+   * the same targets (nav, footer, related products); without this every page
+   * re-probed every target, which on a 2,000-page shop is ~100k requests.
+   * Seeded with the tick's own crawled pages (same fetchWithEvidence result).
+   */
+  evidenceCache?: Map<string, Promise<EvidenceResult>>
 }
 
 function appDirFor(
@@ -225,7 +233,12 @@ export async function detectBrokenInternalLinks(
     if (seen.has(targetUrl)) continue
     seen.add(targetUrl)
 
-    const evidence = await fetchWithEvidence(targetUrl, options.deps)
+    let pending = options.evidenceCache?.get(targetUrl)
+    if (!pending) {
+      pending = fetchWithEvidence(targetUrl, options.deps)
+      options.evidenceCache?.set(targetUrl, pending)
+    }
+    const evidence = await pending
     if (!evidence.stable) {
       suppressed.push({ href: anchor.href, reason: evidence.reason })
       continue

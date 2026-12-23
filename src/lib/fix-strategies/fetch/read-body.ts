@@ -5,9 +5,13 @@
  * Incomplete reads set streamComplete=false; detectors must refuse to run.
  */
 
+import { createHash } from 'crypto'
+
 export type BodyReadResult = {
   body: string
   streamComplete: boolean
+  /** sha256 hex of the raw response bytes (before decoding / sanitising). */
+  bodySha256?: string
 }
 
 /**
@@ -23,7 +27,11 @@ export async function readResponseBodyToCompletion(
   if (!response.body) {
     try {
       const body = await response.text()
-      return { body, streamComplete: true }
+      return {
+        body,
+        streamComplete: true,
+        bodySha256: createHash('sha256').update(body, 'utf8').digest('hex'),
+      }
     } catch {
       return { body: '', streamComplete: false }
     }
@@ -31,15 +39,19 @@ export async function readResponseBodyToCompletion(
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
+  const hash = createHash('sha256')
   let body = ''
   try {
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break
-      if (value) body += decoder.decode(value, { stream: true })
+      if (value) {
+        hash.update(value)
+        body += decoder.decode(value, { stream: true })
+      }
     }
     body += decoder.decode()
-    return { body, streamComplete: true }
+    return { body, streamComplete: true, bodySha256: hash.digest('hex') }
   } catch {
     try {
       body += decoder.decode()
