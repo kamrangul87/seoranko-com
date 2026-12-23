@@ -8,11 +8,14 @@
  */
 
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
+import { detectSpaShell } from './shell'
 
 export type RenderNeededReason =
   | 'zero_crawlable_anchors'
   | 'thin_body_words'
   | 'detector_needs_content'
+  /** Deterministic SPA shell: thin visible text + mount node + bundle (shell.ts). */
+  | 'spa_shell'
 
 export type RenderNeededResult = {
   needed: boolean
@@ -22,6 +25,8 @@ export type RenderNeededResult = {
   crawlableAnchorCount: number
   hasFrameworkRoot: boolean
   hasNoscript: boolean
+  /** True when shell.ts classified the raw HTML as a client-app shell. */
+  isSpaShell: boolean
 }
 
 function bodyText(html: string): string {
@@ -92,6 +97,7 @@ export function detectRenderNeeded(html: string): RenderNeededResult {
       crawlableAnchorCount: anchors,
       hasFrameworkRoot,
       hasNoscript,
+      isSpaShell: false,
     }
   }
 
@@ -107,6 +113,12 @@ export function detectRenderNeeded(html: string): RenderNeededResult {
   if (detectorNeedsMissingContent(html)) {
     reasons.push('detector_needs_content')
   }
+  // SPA shell (mount node + bundle + little visible text) even when a
+  // pre-render fallback supplies a title, an h1 and some links.
+  const isSpaShell = detectSpaShell(html).isShell
+  if (isSpaShell) {
+    reasons.push('spa_shell')
+  }
 
   return {
     needed: reasons.length > 0,
@@ -116,5 +128,6 @@ export function detectRenderNeeded(html: string): RenderNeededResult {
     crawlableAnchorCount: anchors,
     hasFrameworkRoot,
     hasNoscript,
+    isSpaShell,
   }
 }

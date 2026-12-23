@@ -60,6 +60,65 @@ export const CRAWL_PROBE_FETCH_TIMEOUT_MS = 8_000
 /** Min delay between SEORANKO requests to a customer origin (ms). */
 export const CRAWL_INTER_REQUEST_GAP_MS = 250
 
+// ── Phase 4 speed + politeness (2026-12-23) ─────────────────────────────
+
+/**
+ * Default per-host politeness: at most this many requests per second to one
+ * customer host, across page fetches AND detector probes. A stricter
+ * robots.txt Crawl-delay is honoured for page fetches (rate-limit.ts).
+ */
+export const CRAWL_HOST_MAX_REQUESTS_PER_SECOND = 2
+
+/** Minimum gap between two requests to one host (ms), from the rate above. */
+export const CRAWL_HOST_MIN_GAP_MS = Math.ceil(1000 / CRAWL_HOST_MAX_REQUESTS_PER_SECOND)
+
+/**
+ * Pages fetched concurrently inside one tick. Starts are still spaced by the
+ * host gap; concurrency only overlaps slow responses so the gap, not latency,
+ * is the bottleneck.
+ */
+export const CRAWL_FETCH_CONCURRENCY = 4
+
+/** Max in-flight requests to one host (page fetches + probes). */
+export const CRAWL_HOST_MAX_IN_FLIGHT = CRAWL_FETCH_CONCURRENCY
+
+/** URL jobs claimed per batch inside a tick; detectors + emits persist per batch. */
+export const CRAWL_TICK_BATCH_SIZE = 20
+
+/**
+ * Tick time budget (ms): stop claiming new URL work after this much wall
+ * time. Must leave room under the route's maxDuration (300 s) for the last
+ * batch's detectors, the rollup and the lease release.
+ */
+export const CRAWL_TICK_TIME_BUDGET_MS = 200_000
+
+/** Hard ceiling for any one tick's work, safely under maxDuration=300 s. */
+export const CRAWL_TICK_HARD_DEADLINE_MS = 260_000
+
+/** Function maxDuration of the crawl tick routes (s). */
+export const CRAWL_TICK_MAX_DURATION_S = 300
+
+/**
+ * Worst-case wall time of one headless render: first attempt + one retry
+ * (product-decisions crawlRenderTimeoutMs + crawlRenderRetryTimeoutMs) plus
+ * page open/close. A render starts only when this much budget remains.
+ */
+export const CRAWL_RENDER_WORST_CASE_MS = 22_000
+
+/**
+ * Max headless renders per tick. Measured cost in production (Vercel, iad1):
+ * fixture 1,158 ms/render over 497 renders; autodun.com 2,292 ms over 5.
+ * 30 × ~2.3 s ≈ 70 s, well inside CRAWL_TICK_TIME_BUDGET_MS; each render is
+ * also gated on CRAWL_RENDER_WORST_CASE_MS remaining.
+ */
+export const CRAWL_RENDER_MAX_PER_TICK = 30
+
+/** Headless renders running at once (one Chromium per function instance). */
+export const CRAWL_RENDER_CONCURRENCY = 1
+
+/** The heartbeat's watchdog must see progress at least this often (ms). */
+export const CRAWL_PROGRESS_WRITE_MAX_GAP_MS = 60_000
+
 /**
  * Max same-host sitemap locs enqueued for one run (product safety cap).
  * Must be ≥ the highest plan entitlement (Agency 2000, see
@@ -115,6 +174,16 @@ export type CrawlRunStatus =
   | 'failed'
   | 'partial'
 
+/** What the run is doing right now (shown on the Audit page). */
+export type CrawlProgressPhase =
+  | 'discovering'
+  | 'crawling'
+  | 'post_crawl'
+  | 'finishing'
+  | 'complete'
+  | 'partial'
+  | 'failed'
+
 export type CrawlUrlJobStatus =
   | 'queued'
   | 'running'
@@ -144,12 +213,15 @@ export type CoverageNote = {
 
 /**
  * open = currently detected, or never resolved.
- * resolved = absent from a later complete *or* partial run for a URL that
- *   run actually crawled (assessed). Never resolved for URLs a partial crawl
- *   never reached — absence proves nothing without a re-assessment.
- * regressed = a resolved finding reappeared. Stays regressed on repeat
- *   re-observation; only a later resolution (going absent again) can move
- *   it back to resolved.
+ * resolved = Phase 4 rule (same evidence rule as fix verification, #296):
+ *   a later finished run fetched the finding's evidence source successfully
+ *   (its page 2xx — rendered when its detector needs rendering — or
+ *   robots.txt / a sitemap for those kinds; site-level needs a complete run)
+ *   and the detector did not emit it. Anything else is "not re-checked"
+ *   (last_recheck_state), never resolved.
+ * regressed = a verified resolution (resolved_by_run_id set) followed by a
+ *   re-detection on a successfully fetched page. Resolutions recorded before
+ *   Phase 4 carry no evidence; re-detection returns them to open.
  */
 export type FindingStatus = 'open' | 'resolved' | 'regressed' | 'superseded'
 
@@ -213,6 +285,11 @@ export type PersistedFindingRow = {
   acceptedAt: string | null
   acceptedBy: string | null
   acceptedFingerprint: string | null
+  /** Run whose successful re-fetch of the evidence source resolved it (Phase 4). */
+  resolvedByRunId?: string | null
+  resolutionEvidence?: Record<string, unknown> | null
+  lastRecheckRunId?: string | null
+  lastRecheckState?: FindingRecheckState | null
 }
 
 export type PersistedEvidenceRow = {
@@ -279,6 +356,17 @@ export type CrawlRunRecord = {
   finishedAt: string | null
   createdAt: string
   updatedAt: string
+  /** Phase 4 progress: URLs still queued (or claimed) when last written. */
+  urlsQueued?: number
+  progressPhase?: CrawlProgressPhase | null
+  /** Why the crawl stopped before attempting every discovered URL. */
+  partialReason?: string | null
+  /** Set when crawled + failed > discovered was observed (flagged, not hidden). */
+  invariantViolation?: string | null
+  /** Pages whose body needed NUL / surrogate stripping before storage. */
+  pagesSanitised?: number
+  tickCount?: number
+  lastProgressAt?: string | null
 }
 
 export type CrawlUrlJob = {
@@ -300,4 +388,19 @@ export type CrawlUrlJob = {
   /** Set when status transitions to crawled/failed/client_only. Topic 3's
    * persistent-5xx cross-run comparison needs this real timestamp. */
   processedAt: string | null
+  /** sha256 of the original response bytes (before sanitising). */
+  rawBodySha256?: string | null
+  /** True when NUL / lone surrogates were stripped from the stored body. */
+  bodySanitised?: boolean
+  bodySanitisedChars?: number
+  /** Which HTML the page's content verdicts used. */
+  verdictSource?: 'raw' | 'rendered' | null
+  /** Row creation time — keyset paging key. */
+  createdAt?: string
 }
+
+/** A url job without its body — for counts, assessment and resolution. */
+export type CrawlJobSummary = Omit<CrawlUrlJob, 'html'>
+
+/** Outcome of the latest crawl for one finding (Phase 4 resolution rule). */
+export type FindingRecheckState = 'present' | 'resolved' | 'not_rechecked'

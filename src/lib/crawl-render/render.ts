@@ -10,6 +10,22 @@
 import type { Browser, HTTPRequest, Page } from 'puppeteer-core'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 import { isSafePublicUrl } from '@/lib/fetch-page-content'
+import { CRAWL_RENDER_CONCURRENCY } from '@/lib/fix-strategies/findings-ui/crawl/constants'
+
+/** Bounded render concurrency: one shared Chromium, CRAWL_RENDER_CONCURRENCY pages at once. */
+let rendersInFlight = 0
+const renderWaiters: Array<() => void> = []
+
+async function acquireRenderSlot(): Promise<() => void> {
+  if (rendersInFlight >= CRAWL_RENDER_CONCURRENCY) {
+    await new Promise<void>((resolve) => renderWaiters.push(resolve))
+  }
+  rendersInFlight++
+  return () => {
+    rendersInFlight = Math.max(0, rendersInFlight - 1)
+    renderWaiters.shift()?.()
+  }
+}
 
 export type RenderPageResult =
   | { ok: true; html: string; tookMs: number }
@@ -232,6 +248,7 @@ export async function renderPageHtml(url: string): Promise<RenderPageResult> {
   const firstTimeout = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderTimeoutMs
   const retryTimeout = FIX_STRATEGY_PRODUCT_DECISIONS.crawlRenderRetryTimeoutMs
 
+  const release = await acquireRenderSlot()
   try {
     const first = await raceRender(url, firstTimeout)
     if (first.ok) return first
@@ -252,5 +269,7 @@ export async function renderPageHtml(url: string): Promise<RenderPageResult> {
       error: message.slice(0, 300),
       tookMs: Date.now() - started,
     }
+  } finally {
+    release()
   }
 }

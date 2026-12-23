@@ -82,13 +82,15 @@ export async function fetchUrl(
       headers,
       cache: options?.bypassCache ? 'no-store' : undefined,
     })
-    const { body, streamComplete } = await readResponseBodyToCompletion(response)
+    const { body, streamComplete, bodySha256 } =
+      await readResponseBodyToCompletion(response)
     return {
       kind: 'http',
       status: response.status,
       statusClass: classifyHttpStatus(response.status),
       headers: response.headers,
       body,
+      bodySha256,
       url,
       streamComplete,
       observedAtMs: deps.now(),

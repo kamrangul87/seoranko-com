@@ -12,6 +12,7 @@
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
+import { CRAWL_HOST_MAX_IN_FLIGHT, CRAWL_HOST_MIN_GAP_MS } from './constants'
 
 const hostLastAt = new Map<string, number>()
 const hostInFlight = new Map<string, number>()
@@ -92,26 +93,69 @@ export async function releaseCrawlStart(userId: string): Promise<void> {
 export function __resetCrawlRateLimitForTests(): void {
   hostLastAt.clear()
   hostInFlight.clear()
+  hostLastPageAt.clear()
+  hostCrawlDelayMs.clear()
 }
 
-/** Wait for per-host gap + concurrency slot. */
-export async function acquireHostFetchSlot(urlOrOrigin: string): Promise<() => void> {
+/** Per-host robots.txt Crawl-delay (ms) registered for the current crawl. */
+const hostCrawlDelayMs = new Map<string, number>()
+const hostLastPageAt = new Map<string, number>()
+
+/**
+ * Register the site's robots.txt Crawl-delay for this host. Applied only when
+ * stricter than the default politeness gap. Pass null to clear.
+ */
+export function setHostCrawlDelay(urlOrOrigin: string, crawlDelayMs: number | null): void {
   const host = hostKey(urlOrOrigin)
-  const gap = FIX_STRATEGY_PRODUCT_DECISIONS.crawlPerHostMinGapMs
-  const maxConc = FIX_STRATEGY_PRODUCT_DECISIONS.crawlPerHostMaxConcurrent
+  if (crawlDelayMs == null || !Number.isFinite(crawlDelayMs) || crawlDelayMs <= 0) {
+    hostCrawlDelayMs.delete(host)
+  } else {
+    hostCrawlDelayMs.set(host, crawlDelayMs)
+  }
+}
+
+/** Effective minimum gap between two page fetches to this host (ms). */
+export function effectivePageGapMs(urlOrOrigin: string): number {
+  const host = hostKey(urlOrOrigin)
+  return Math.max(CRAWL_HOST_MIN_GAP_MS, hostCrawlDelayMs.get(host) ?? 0)
+}
+
+/**
+ * Wait for this host's politeness slot.
+ *
+ * - Every request (page fetch or detector probe) starts at least
+ *   CRAWL_HOST_MIN_GAP_MS after the previous one to the same host
+ *   (default 2 requests/second) and at most CRAWL_HOST_MAX_IN_FLIGHT run at once.
+ * - Page fetches (`kind: 'page'`, the default) are additionally spaced by the
+ *   site's robots.txt Crawl-delay when that is stricter.
+ */
+export async function acquireHostFetchSlot(
+  urlOrOrigin: string,
+  opts?: { kind?: 'page' | 'probe' },
+): Promise<() => void> {
+  const host = hostKey(urlOrOrigin)
+  const kind = opts?.kind ?? 'page'
+  const gap = CRAWL_HOST_MIN_GAP_MS
+  const maxConc = CRAWL_HOST_MAX_IN_FLIGHT
 
   for (;;) {
+    const now = Date.now()
     const inflight = hostInFlight.get(host) ?? 0
-    const last = hostLastAt.get(host) ?? 0
-    const since = Date.now() - last
-    if (inflight < maxConc && since >= gap) {
+    const sinceAny = now - (hostLastAt.get(host) ?? 0)
+    const pageGap = kind === 'page' ? effectivePageGapMs(host) : 0
+    const sincePage = now - (hostLastPageAt.get(host) ?? 0)
+    if (inflight < maxConc && sinceAny >= gap && sincePage >= pageGap) {
       hostInFlight.set(host, inflight + 1)
-      hostLastAt.set(host, Date.now())
+      hostLastAt.set(host, now)
+      if (kind === 'page') hostLastPageAt.set(host, now)
+      let released = false
       return () => {
+        if (released) return
+        released = true
         hostInFlight.set(host, Math.max(0, (hostInFlight.get(host) ?? 1) - 1))
       }
     }
-    const wait = Math.max(gap - since, 50)
+    const wait = Math.max(gap - sinceAny, pageGap - sincePage, 25)
     await new Promise((r) => setTimeout(r, wait))
   }
 }

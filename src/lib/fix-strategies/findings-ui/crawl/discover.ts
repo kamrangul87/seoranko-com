@@ -46,8 +46,63 @@ async function fetchText(
 
 function extractLocs(xml: string): string[] {
   return Array.from(xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)).map((m) =>
-    m[1]!.trim(),
+    m[1]!.trim().replace(/&amp;/g, '&'),
   )
+}
+
+/** Child sitemaps fetched from one sitemap index (bounded fan-out). */
+export const SITEMAP_INDEX_MAX_CHILDREN = 50
+
+/** Nested sitemap index depth followed (index → index → urlset). */
+export const SITEMAP_INDEX_MAX_DEPTH = 2
+
+function isSitemapIndex(xml: string): boolean {
+  return /<sitemapindex[\s>]/i.test(xml)
+}
+
+/**
+ * Page URLs from a sitemap document. A sitemap index lists child sitemaps,
+ * not pages: follow same-host children (bounded) and return their page locs.
+ * Before Phase 4 the index's child-sitemap URLs were enqueued as pages.
+ */
+async function pageLocsFromSitemap(
+  url: string,
+  originUrl: string,
+  depth: number,
+  seenDocs: Set<string>,
+  notes: string[],
+): Promise<{ locs: string[]; offHost: number }> {
+  if (seenDocs.has(url)) return { locs: [], offHost: 0 }
+  seenDocs.add(url)
+  const doc = await fetchText(url)
+  if (!doc.ok) {
+    notes.push(`sitemap fetch failed: ${url}`)
+    return { locs: [], offHost: 0 }
+  }
+  const locs = extractLocs(doc.text)
+  if (!isSitemapIndex(doc.text)) return { locs, offHost: 0 }
+  if (depth >= SITEMAP_INDEX_MAX_DEPTH) {
+    notes.push(`sitemap index nesting deeper than ${SITEMAP_INDEX_MAX_DEPTH} not followed: ${url}`)
+    return { locs: [], offHost: 0 }
+  }
+  const out: string[] = []
+  let offHost = 0
+  const children = locs.filter((c) => {
+    if (sameHost(c, originUrl) && isSafePublicUrl(c)) return true
+    offHost++
+    return false
+  })
+  if (children.length > SITEMAP_INDEX_MAX_CHILDREN) {
+    notes.push(
+      `sitemap index capped at ${SITEMAP_INDEX_MAX_CHILDREN} child sitemaps: ${url} lists ${children.length}`,
+    )
+  }
+  for (const child of children.slice(0, SITEMAP_INDEX_MAX_CHILDREN)) {
+    const r = await pageLocsFromSitemap(child, originUrl, depth + 1, seenDocs, notes)
+    out.push(...r.locs)
+    offHost += r.offHost
+  }
+  return { locs: out, offHost }
 }
 
 export type DiscoverySeedCounts = {
@@ -97,17 +152,15 @@ export async function discoverSameHostUrls(origin: string): Promise<{
       .filter((l) => /^sitemap\s*:/i.test(l))
       .map((l) => l.split(/:\s*/).slice(1).join(':').trim())
       .filter(Boolean)
+    const seenDocs = new Set<string>()
     for (const sm of sitemapLines) {
       if (!sameHost(sm, originUrl) || !isSafePublicUrl(sm)) {
         skippedOffHost++
         continue
       }
-      const doc = await fetchText(sm)
-      if (!doc.ok) {
-        notes.push(`sitemap fetch failed: ${sm}`)
-        continue
-      }
-      for (const loc of extractLocs(doc.text)) {
+      const fromDoc = await pageLocsFromSitemap(sm, originUrl, 0, seenDocs, notes)
+      skippedOffHost += fromDoc.offHost
+      for (const loc of fromDoc.locs) {
         if (!sameHost(loc, originUrl) || !isSafePublicUrl(loc)) {
           skippedOffHost++
           continue
@@ -126,9 +179,18 @@ export async function discoverSameHostUrls(origin: string): Promise<{
   }
 
   if (candidates.size === 0) {
-    const sm = await fetchText(`${originUrl}/sitemap.xml`)
-    if (sm.ok) {
-      for (const loc of extractLocs(sm.text)) {
+    const fallbackNotes: string[] = []
+    const sm = await pageLocsFromSitemap(
+      `${originUrl}/sitemap.xml`,
+      originUrl,
+      0,
+      new Set<string>(),
+      fallbackNotes,
+    )
+    const fallbackOk = !fallbackNotes.some((n) => n.startsWith('sitemap fetch failed'))
+    if (fallbackOk) {
+      skippedOffHost += sm.offHost
+      for (const loc of sm.locs) {
         if (!sameHost(loc, originUrl) || !isSafePublicUrl(loc)) {
           skippedOffHost++
           continue
@@ -144,7 +206,7 @@ export async function discoverSameHostUrls(origin: string): Promise<{
         }
       }
     } else {
-      notes.push(`fallback /sitemap.xml failed (${sm.status})`)
+      notes.push('fallback /sitemap.xml failed')
     }
   }
 
@@ -199,8 +261,11 @@ export function extractSameHostLinks(
   const originHost = hostOf(origin)
   if (!originHost) return []
   const out = new Set<string>()
-  for (const a of extractAnchors(html)) {
+  // Anchors inside <script> (JSON blobs, templates) are not crawlable links.
+  const crawlableHtml = html.replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+  for (const a of extractAnchors(crawlableHtml)) {
     if (isSkippableHref(a.href)) continue
+    if (!isPlausiblePageHref(a.href)) continue
     // Topic 74 plantations must not enter the frontier.
     if (classifyOriginPrefixedHref(a.href, pageUrl)) continue
     let abs: string
@@ -211,7 +276,26 @@ export function extractSameHostLinks(
     }
     if (hostOf(abs) !== originHost) continue
     if (!isSafePublicUrl(abs)) continue
+    if (NON_PAGE_EXTENSION.test(new URL(abs).pathname)) continue
     out.add(abs.split('#')[0]!)
   }
   return Array.from(out)
+}
+
+/** Static assets that are never HTML pages — not enqueued as crawl URLs. */
+export const NON_PAGE_EXTENSION =
+  /\.(?:jpe?g|png|gif|webp|avif|svg|ico|bmp|tiff?|css|m?js|map|woff2?|ttf|otf|eot|mp4|webm|mov|mp3|wav|ogg|zip|gz|tar|rar|7z|dmg|exe)$/i
+
+/**
+ * Hrefs pulled out of escaped JSON (`\"https:\/\/…\"`) or broken markup
+ * carry quotes or backslashes; resolving them invents URLs like
+ * `/%22https:////host//…webp/%22` (973 of the 15 Dec "pages" were these or
+ * robots-disallowed query variants).
+ */
+export function isPlausiblePageHref(href: string): boolean {
+  const h = href.trim()
+  if (!h) return false
+  if (/["'\\<>]|%22|%27|%5C/i.test(h)) return false
+  if (/^[a-z][a-z0-9+.-]*:\/{3,}/i.test(h)) return false
+  return true
 }

@@ -5,6 +5,7 @@
 import { detectRenderNeeded } from './detect'
 import { hashHtml } from './hash'
 import { renderPageHtml } from './render'
+import { buildShellEvidence } from './shell'
 import type { PageRenderEvidence, RenderMode } from './types'
 
 export async function resolvePageRender(input: {
@@ -28,6 +29,8 @@ export async function resolvePageRender(input: {
       renderedHtml: null,
       renderError: null,
       renderTookMs: 0,
+      shell: buildShellEvidence(input.rawHtml, null),
+      verdictSource: 'raw',
     }
   }
 
@@ -43,6 +46,8 @@ export async function resolvePageRender(input: {
       renderedHtml: null,
       renderError: 'skip_render',
       renderTookMs: 0,
+      shell: buildShellEvidence(input.rawHtml, null),
+      verdictSource: 'raw',
     }
   }
 
@@ -59,6 +64,8 @@ export async function resolvePageRender(input: {
       renderedHtml: null,
       renderError: rendered.error,
       renderTookMs: rendered.tookMs,
+      shell: buildShellEvidence(input.rawHtml, null),
+      verdictSource: 'raw',
     }
   }
 
@@ -73,6 +80,8 @@ export async function resolvePageRender(input: {
     renderedHtml: rendered.html,
     renderError: null,
     renderTookMs: rendered.tookMs,
+    shell: buildShellEvidence(input.rawHtml, rendered.html),
+    verdictSource: 'rendered',
   }
 }
 

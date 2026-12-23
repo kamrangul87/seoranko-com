@@ -18,6 +18,22 @@ import { normalizeAssessedPageUrl, type FindingsStore } from './store'
 import type { DetectorEmit } from './run-detectors'
 import type { UrlObservationRecord } from './observation-timeline'
 import { idsToSupersedeAsPresentDuplicates } from './dedupe-present-findings'
+import {
+  KEYSET_PAGE_SIZE_WITH_BODIES,
+  chunked,
+  flagPossiblyTruncatedRead,
+  selectAllKeyset,
+} from '@/lib/supabase/keyset-paging'
+import { pgJson, pgText } from './pg-text'
+import { decideFindingResolution } from './resolution'
+import type { CrawlJobSummary } from './constants'
+
+/** Columns of a url job without its body. */
+const JOB_SUMMARY_COLUMNS =
+  'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source'
+
+/** `.in()` filter chunk — keeps request URLs well under proxy limits. */
+const IN_FILTER_CHUNK = 200
 
 /** Delete finding_evidence rows for crawls older than the last `keep` per site. */
 async function pruneEvidenceOlderThanLastNCrawls(
@@ -44,6 +60,7 @@ async function pruneEvidenceOlderThanLastNCrawls(
         .eq('detect_origin', input.detectOrigin)
     }
     const { data: runs } = await runsQ
+    flagPossiblyTruncatedRead((runs ?? []).length, 1000, 'pruneEvidenceOlderThanLastNCrawls.runs')
     const keepIds = new Set(
       (runs ?? []).slice(0, Math.max(1, input.keep)).map((r) => String(r.id)),
     )
@@ -71,22 +88,26 @@ async function supersedePresentFindingDuplicates(
     detectOrigin: string | null
   },
 ): Promise<void> {
-  let q = db()
-    .from('fix_strategies_findings')
-    .select('id, topic_id, verdict, page_url, status, first_seen_at, rollup_key')
-    .in('status', ['open', 'regressed'])
-  if (input.siteId) {
-    q = q.eq('site_id', input.siteId)
-  } else {
-    q = q
-      .is('site_id', null)
-      .eq('user_id', input.userId)
-      .eq('detect_origin', input.detectOrigin)
-  }
-  const { data, error } = await q
-  if (error) throw new Error(error.message)
+  const data = await selectAllKeyset<Record<string, unknown>>({
+    label: 'supersedePresentFindingDuplicates',
+    build: () => {
+      let q = db()
+        .from('fix_strategies_findings')
+        .select('id, topic_id, verdict, page_url, status, first_seen_at, rollup_key')
+        .in('status', ['open', 'regressed'])
+      if (input.siteId) {
+        q = q.eq('site_id', input.siteId)
+      } else {
+        q = q
+          .is('site_id', null)
+          .eq('user_id', input.userId)
+          .eq('detect_origin', input.detectOrigin)
+      }
+      return q
+    },
+  })
   const ids = idsToSupersedeAsPresentDuplicates(
-    (data ?? []).map((row) => ({
+    data.map((row) => ({
       id: String(row.id),
       topicId: String(row.topic_id),
       verdict: String(row.verdict),
@@ -97,11 +118,13 @@ async function supersedePresentFindingDuplicates(
     })),
   )
   if (ids.length === 0) return
-  const { error: updErr } = await db()
-    .from('fix_strategies_findings')
-    .update({ status: 'superseded', updated_at: new Date().toISOString() })
-    .in('id', ids)
-  if (updErr) throw new Error(updErr.message)
+  for (const part of chunked(ids, IN_FILTER_CHUNK)) {
+    const { error: updErr } = await db()
+      .from('fix_strategies_findings')
+      .update({ status: 'superseded', updated_at: new Date().toISOString() })
+      .in('id', part)
+    if (updErr) throw new Error(updErr.message)
+  }
 }
 
 function mapRun(row: Record<string, unknown>): CrawlRunRecord {
@@ -143,6 +166,14 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
     finishedAt: (row.finished_at as string | null) ?? null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
+    urlsQueued: Number(row.urls_queued ?? 0),
+    progressPhase:
+      (row.progress_phase as CrawlRunRecord['progressPhase']) ?? null,
+    partialReason: (row.partial_reason as string | null) ?? null,
+    invariantViolation: (row.invariant_violation as string | null) ?? null,
+    pagesSanitised: Number(row.pages_sanitised ?? 0),
+    tickCount: Number(row.tick_count ?? 0),
+    lastProgressAt: (row.last_progress_at as string | null) ?? null,
   }
 }
 
@@ -164,7 +195,19 @@ function mapJob(row: Record<string, unknown>): CrawlUrlJob {
     rawHtmlHash: (row.raw_html_hash as string | null) ?? null,
     renderedHtmlHash: (row.rendered_html_hash as string | null) ?? null,
     processedAt: (row.processed_at as string | null) ?? null,
+    rawBodySha256: (row.raw_body_sha256 as string | null) ?? null,
+    bodySanitised: Boolean(row.body_sanitised),
+    bodySanitisedChars: Number(row.body_sanitised_chars ?? 0),
+    verdictSource:
+      (row.verdict_source as CrawlUrlJob['verdictSource']) ?? null,
+    createdAt: row.created_at == null ? undefined : String(row.created_at),
   }
+}
+
+function mapJobSummary(row: Record<string, unknown>): CrawlJobSummary {
+  const { html: _html, ...rest } = mapJob({ ...row, body_html: null })
+  void _html
+  return rest
 }
 
 function mapFinding(row: Record<string, unknown>): PersistedFindingRow {
@@ -210,6 +253,12 @@ function mapFinding(row: Record<string, unknown>): PersistedFindingRow {
     acceptedAt: (row.accepted_at as string | null) ?? null,
     acceptedBy: (row.accepted_by as string | null) ?? null,
     acceptedFingerprint: (row.accepted_fingerprint as string | null) ?? null,
+    resolvedByRunId: (row.resolved_by_run_id as string | null) ?? null,
+    resolutionEvidence:
+      (row.resolution_evidence as Record<string, unknown> | null) ?? null,
+    lastRecheckRunId: (row.last_recheck_run_id as string | null) ?? null,
+    lastRecheckState:
+      (row.last_recheck_state as PersistedFindingRow['lastRecheckState']) ?? null,
   }
 }
 
@@ -262,26 +311,32 @@ export function createSupabaseFindingsStore(
     },
 
     async listRunsForSite(siteId) {
-      const { data, error } = await db()
-        .from('fix_strategies_crawl_runs')
-        .select('*')
-        .eq('site_id', siteId)
-        .order('created_at', { ascending: false })
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((r) => mapRun(r as Record<string, unknown>))
+      // Run rows carry link_graph / sitemap_inspection JSON — small pages.
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listRunsForSite',
+        sortColumn: 'created_at',
+        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
+        build: () =>
+          db().from('fix_strategies_crawl_runs').select('*').eq('site_id', siteId),
+      })
+      return data.map((r) => mapRun(r)).reverse()
     },
 
     async listRunsForDetectOrigin(userId, detectOrigin) {
       const originNorm = detectOrigin.replace(/\/$/, '')
-      const { data, error } = await db()
-        .from('fix_strategies_crawl_runs')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('detect_only', true)
-        .eq('detect_origin', originNorm)
-        .order('created_at', { ascending: false })
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((r) => mapRun(r as Record<string, unknown>))
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listRunsForDetectOrigin',
+        sortColumn: 'created_at',
+        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
+        build: () =>
+          db()
+            .from('fix_strategies_crawl_runs')
+            .select('*')
+            .eq('user_id', userId)
+            .eq('detect_only', true)
+            .eq('detect_origin', originNorm),
+      })
+      return data.map((r) => mapRun(r)).reverse()
     },
 
     async updateRun(runId, patch) {
@@ -303,16 +358,24 @@ export function createSupabaseFindingsStore(
         row.total_render_time_ms = patch.totalRenderTimeMs
       if (patch.discoverySeeds !== undefined)
         row.discovery_seeds = patch.discoverySeeds
-      if (patch.coverageNotes != null) row.coverage_notes = patch.coverageNotes
+      if (patch.coverageNotes != null) row.coverage_notes = pgJson(patch.coverageNotes)
       if (patch.isPartial != null) row.is_partial = patch.isPartial
-      if (patch.errorDetail !== undefined) row.error_detail = patch.errorDetail
+      if (patch.errorDetail !== undefined) row.error_detail = pgText(patch.errorDetail)
+      if (patch.urlsQueued != null) row.urls_queued = patch.urlsQueued
+      if (patch.progressPhase !== undefined) row.progress_phase = patch.progressPhase
+      if (patch.partialReason !== undefined) row.partial_reason = pgText(patch.partialReason)
+      if (patch.invariantViolation !== undefined)
+        row.invariant_violation = pgText(patch.invariantViolation)
+      if (patch.pagesSanitised != null) row.pages_sanitised = patch.pagesSanitised
+      if (patch.tickCount != null) row.tick_count = patch.tickCount
+      if (patch.lastProgressAt !== undefined) row.last_progress_at = patch.lastProgressAt
       if (patch.postCrawlPhase !== undefined)
         row.post_crawl_phase = patch.postCrawlPhase
       if (patch.postCrawlCursor !== undefined)
         row.post_crawl_cursor = patch.postCrawlCursor
       if (patch.sitemapInspection !== undefined)
-        row.sitemap_inspection = patch.sitemapInspection
-      if (patch.linkGraph !== undefined) row.link_graph = patch.linkGraph
+        row.sitemap_inspection = pgJson(patch.sitemapInspection)
+      if (patch.linkGraph !== undefined) row.link_graph = pgJson(patch.linkGraph)
       if (patch.startedAt !== undefined) row.started_at = patch.startedAt
       if (patch.finishedAt !== undefined) row.finished_at = patch.finishedAt
 
@@ -327,26 +390,26 @@ export function createSupabaseFindingsStore(
     },
 
     async enqueueUrls(runId, urls) {
-      if (urls.length === 0) return
-      const rows = urls.map((url) => ({
-        run_id: runId,
-        url,
-        status: 'queued',
-      }))
-      const { error } = await db()
-        .from('fix_strategies_crawl_url_jobs')
-        .upsert(rows, { onConflict: 'run_id,url', ignoreDuplicates: true })
-      if (error) throw new Error(error.message)
+      await this.enqueueUrlsReturningNew(runId, urls)
     },
 
     async enqueueUrlsReturningNew(runId, urls) {
-      if (urls.length === 0) return 0
-      const before = await this.countJobsByStatus(runId)
-      const beforeTotal = Object.values(before).reduce((a, b) => a + b, 0)
-      await this.enqueueUrls(runId, urls)
-      const after = await this.countJobsByStatus(runId)
-      const afterTotal = Object.values(after).reduce((a, b) => a + b, 0)
-      return Math.max(0, afterTotal - beforeTotal)
+      // ON CONFLICT DO NOTHING + RETURNING: the response holds only rows that
+      // were really inserted. Chunks stay far below max-rows, so the count
+      // is exact. (Before Phase 4 this diffed two unpaged status reads, which
+      // stopped at 1,000 rows — urls_discovered froze at exactly 1,000.)
+      const unique = [...new Set(urls.map((u) => pgText(u)!).filter(Boolean))]
+      let added = 0
+      for (const part of chunked(unique, 500)) {
+        const rows = part.map((url) => ({ run_id: runId, url, status: 'queued' }))
+        const { data, error } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .upsert(rows, { onConflict: 'run_id,url', ignoreDuplicates: true })
+          .select('id')
+        if (error) throw new Error(error.message)
+        added += (data ?? []).length
+      }
+      return added
     },
 
     async claimUrlChunk(runId, limit) {
@@ -356,32 +419,37 @@ export function createSupabaseFindingsStore(
         .eq('run_id', runId)
         .eq('status', 'queued')
         .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
         .limit(limit)
       if (error) throw new Error(error.message)
       const jobs = queued ?? []
       if (jobs.length === 0) return []
 
+      // Claim only rows still queued (compare-and-set): a concurrent tick
+      // that slipped past the lease cannot process the same URL twice.
       const ids = jobs.map((j) => j.id as string)
-      const { error: updErr } = await db()
+      const { data: claimed, error: updErr } = await db()
         .from('fix_strategies_crawl_url_jobs')
         .update({ status: 'running' })
         .in('id', ids)
+        .eq('status', 'queued')
+        .select('id')
       if (updErr) throw new Error(updErr.message)
+      const claimedIds = new Set((claimed ?? []).map((r) => String(r.id)))
 
-      return jobs.map((j) =>
-        mapJob({ ...(j as Record<string, unknown>), status: 'running' }),
-      )
+      return jobs
+        .filter((j) => claimedIds.has(String(j.id)))
+        .map((j) => mapJob({ ...(j as Record<string, unknown>), status: 'running' }))
     },
 
     async requeueOrphanedRunningJobs(runId) {
-      const { data, error } = await db()
+      const { count, error } = await db()
         .from('fix_strategies_crawl_url_jobs')
-        .update({ status: 'queued' })
+        .update({ status: 'queued' }, { count: 'exact' })
         .eq('run_id', runId)
         .eq('status', 'running')
-        .select('id')
       if (error) throw new Error(error.message)
-      return (data ?? []).length
+      return count ?? 0
     },
 
     async updateUrlJob(jobId, patch) {
@@ -394,8 +462,15 @@ export function createSupabaseFindingsStore(
       if (patch.clientOnly != null) row.client_only = patch.clientOnly
       if (patch.crawlerCausedBackoff != null)
         row.crawler_caused_backoff = patch.crawlerCausedBackoff
-      if (patch.errorDetail !== undefined) row.error_detail = patch.errorDetail
-      if (patch.html !== undefined) row.body_html = patch.html
+      if (patch.errorDetail !== undefined) row.error_detail = pgText(patch.errorDetail)
+      // Callers sanitise bodies (and record body_sanitised); pgText is a last guard.
+      if (patch.html !== undefined) row.body_html = pgText(patch.html)
+      if (patch.finalUrl !== undefined) row.final_url = pgText(patch.finalUrl)
+      if (patch.rawBodySha256 !== undefined) row.raw_body_sha256 = patch.rawBodySha256
+      if (patch.bodySanitised !== undefined) row.body_sanitised = patch.bodySanitised
+      if (patch.bodySanitisedChars !== undefined)
+        row.body_sanitised_chars = patch.bodySanitisedChars
+      if (patch.verdictSource !== undefined) row.verdict_source = patch.verdictSource
       if (patch.renderMode !== undefined) row.render_mode = patch.renderMode
       if (patch.rawHtmlHash !== undefined) row.raw_html_hash = patch.rawHtmlHash
       if (patch.renderedHtmlHash !== undefined)
@@ -411,33 +486,54 @@ export function createSupabaseFindingsStore(
     },
 
     async listJobsForRun(runId) {
-      const { data, error } = await db()
-        .from('fix_strategies_crawl_url_jobs')
-        .select('*')
-        .eq('run_id', runId)
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((j) => mapJob(j as Record<string, unknown>))
+      // Bodies are large: small keyset pages keep each statement fast (the
+      // 15 Dec run's unpaged select * hit "canceling statement due to
+      // statement timeout" in post-crawl).
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listJobsForRun',
+        sortColumn: 'created_at',
+        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
+        build: () =>
+          db().from('fix_strategies_crawl_url_jobs').select('*').eq('run_id', runId),
+      })
+      return data.map((j) => mapJob(j))
+    },
+
+    async listJobSummariesForRun(runId) {
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listJobSummariesForRun',
+        sortColumn: 'created_at',
+        build: () =>
+          db()
+            .from('fix_strategies_crawl_url_jobs')
+            .select(JOB_SUMMARY_COLUMNS)
+            .eq('run_id', runId),
+      })
+      return data.map((j) => mapJobSummary(j))
     },
 
     async countJobsByStatus(runId) {
-      const counts: Record<CrawlUrlJobStatus, number> = {
-        queued: 0,
-        running: 0,
-        crawled: 0,
-        failed: 0,
-        client_only: 0,
-        skipped: 0,
-      }
-      const { data, error } = await db()
-        .from('fix_strategies_crawl_url_jobs')
-        .select('status')
-        .eq('run_id', runId)
-      if (error) throw new Error(error.message)
-      for (const row of data ?? []) {
-        const s = row.status as CrawlUrlJobStatus
-        if (s in counts) counts[s]++
-      }
-      return counts
+      // Exact head counts per status — never a row read capped at max-rows.
+      const statuses: CrawlUrlJobStatus[] = [
+        'queued',
+        'running',
+        'crawled',
+        'failed',
+        'client_only',
+        'skipped',
+      ]
+      const results = await Promise.all(
+        statuses.map(async (status) => {
+          const { count, error } = await db()
+            .from('fix_strategies_crawl_url_jobs')
+            .select('id', { count: 'exact', head: true })
+            .eq('run_id', runId)
+            .eq('status', status)
+          if (error) throw new Error(error.message)
+          return [status, count ?? 0] as const
+        }),
+      )
+      return Object.fromEntries(results) as Record<CrawlUrlJobStatus, number>
     },
 
     async upsertFindings({
@@ -454,7 +550,7 @@ export function createSupabaseFindingsStore(
         let existingQuery = db()
           .from('fix_strategies_findings')
           .select(
-            'id, first_seen_run_id, first_seen_at, status, fixed_at, post_fix_status, regression_observed_at, rollup_key, accepted_at, accepted_by, accepted_fingerprint',
+            'id, first_seen_run_id, first_seen_at, status, fixed_at, post_fix_status, regression_observed_at, rollup_key, accepted_at, accepted_by, accepted_fingerprint, resolved_by_run_id',
           )
           .eq('topic_id', f.topicId)
           .eq('rollup_key', f.rollupKey)
@@ -473,7 +569,7 @@ export function createSupabaseFindingsStore(
           let logicalQuery = db()
             .from('fix_strategies_findings')
             .select(
-              'id, first_seen_run_id, first_seen_at, status, fixed_at, post_fix_status, regression_observed_at, rollup_key, accepted_at, accepted_by, accepted_fingerprint',
+              'id, first_seen_run_id, first_seen_at, status, fixed_at, post_fix_status, regression_observed_at, rollup_key, accepted_at, accepted_by, accepted_fingerprint, resolved_by_run_id',
             )
             .eq('topic_id', f.topicId)
             .eq('verdict', f.verdict)
@@ -500,7 +596,12 @@ export function createSupabaseFindingsStore(
           // regression, not a plain re-detection — flag it, and leave
           // resolved_at as the historical "last considered fixed" date
           // rather than clearing it.
-          const becomingRegressed = existing.status === 'resolved'
+          // Phase 4: regressed needs a VERIFIED resolution (a run that
+          // re-fetched the evidence source and did not see it). Resolutions
+          // recorded before Phase 4 have no resolved_by_run_id — their
+          // re-detection is "open again", not a regression.
+          const wasResolved = existing.status === 'resolved'
+          const becomingRegressed = wasResolved && existing.resolved_by_run_id != null
           const reappearedAfterVerified =
             existing.post_fix_status === 'verified' ||
             (becomingRegressed && existing.fixed_at != null)
@@ -509,16 +610,18 @@ export function createSupabaseFindingsStore(
             bucket: f.bucket,
             verdict: f.verdict,
             severity: f.severity,
-            declaration_site: f.declarationSite,
+            declaration_site: pgText(f.declarationSite),
             affected_url_count: f.affectedUrlCount,
-            page_url: f.pageUrl,
-            detail: f.detail,
+            page_url: pgText(f.pageUrl),
+            detail: pgText(f.detail),
             auto_fixable: f.autoFixable,
             report_only: f.reportOnly,
             surface_class: f.surfaceClass,
-            proposed_diff: f.proposedDiff,
-            evidence_values: f.evidenceValues,
-            source_rows: f.sourceRows,
+            proposed_diff: pgJson(f.proposedDiff),
+            evidence_values: pgJson(f.evidenceValues),
+            source_rows: pgJson(f.sourceRows),
+            last_recheck_run_id: runId,
+            last_recheck_state: 'present',
             rollup_key: f.rollupKey,
             // Clear stale resolution — resolve_sources re-fills after upsert.
             source_path: null,
@@ -532,6 +635,8 @@ export function createSupabaseFindingsStore(
           }
           if (becomingRegressed) {
             patch.status = 'regressed'
+          } else if (wasResolved) {
+            patch.status = 'open'
           }
           if (becomingRegressed || reappearedAfterVerified) {
             patch.regression_observed_at =
@@ -577,16 +682,18 @@ export function createSupabaseFindingsStore(
               verdict: f.verdict,
               severity: f.severity,
               rollup_key: f.rollupKey,
-              declaration_site: f.declarationSite,
+              declaration_site: pgText(f.declarationSite),
               affected_url_count: f.affectedUrlCount,
-              page_url: f.pageUrl,
-              detail: f.detail,
+              page_url: pgText(f.pageUrl),
+              detail: pgText(f.detail),
               auto_fixable: f.autoFixable,
               report_only: f.reportOnly,
               surface_class: f.surfaceClass,
-              proposed_diff: f.proposedDiff,
-              evidence_values: f.evidenceValues,
-              source_rows: f.sourceRows,
+              proposed_diff: pgJson(f.proposedDiff),
+              evidence_values: pgJson(f.evidenceValues),
+              source_rows: pgJson(f.sourceRows),
+              last_recheck_run_id: runId,
+              last_recheck_state: 'present',
               first_seen_run_id: runId,
               last_seen_run_id: runId,
               first_seen_at: now,
@@ -617,20 +724,25 @@ export function createSupabaseFindingsStore(
       // lease for ~3–4 minutes while post_crawl_phase already said resolve_sources.
       if ((internalEvidence as DetectorEmit[]).length > 0) {
         const { chunkArray } = await import('./batch-insert')
-        let topicQuery = db()
-          .from('fix_strategies_findings')
-          .select('id, topic_id')
-        if (siteId) {
-          topicQuery = topicQuery.eq('site_id', siteId)
-        } else {
-          topicQuery = topicQuery
-            .is('site_id', null)
-            .eq('user_id', userId)
-            .eq('detect_origin', originNorm)
-        }
-        const { data: topicRows } = await topicQuery
+        const topicRows = await selectAllKeyset<Record<string, unknown>>({
+          label: 'upsertFindings.topicRows',
+          build: () => {
+            let topicQuery = db()
+              .from('fix_strategies_findings')
+              .select('id, topic_id')
+            if (siteId) {
+              topicQuery = topicQuery.eq('site_id', siteId)
+            } else {
+              topicQuery = topicQuery
+                .is('site_id', null)
+                .eq('user_id', userId)
+                .eq('detect_origin', originNorm)
+            }
+            return topicQuery
+          },
+        })
         const topicToFindingId = new Map<string, string>()
-        for (const row of topicRows ?? []) {
+        for (const row of topicRows) {
           const tid = String((row as { topic_id?: string }).topic_id ?? '')
           const fid = String((row as { id?: string }).id ?? '')
           if (tid && fid && !topicToFindingId.has(tid)) {
@@ -642,8 +754,8 @@ export function createSupabaseFindingsStore(
           run_id: runId,
           topic_id: e.topicId,
           verdict: e.verdict,
-          detail: e.detail,
-          page_url: e.pageUrl || null,
+          detail: pgText(e.detail),
+          page_url: pgText(e.pageUrl || null),
         }))
         for (const chunk of chunkArray(evidenceRows, 200)) {
           const { error: evErr } = await db()
@@ -668,49 +780,75 @@ export function createSupabaseFindingsStore(
       detectOrigin,
       userId,
       runId,
-      assessedPageUrls,
-      fullCoverage,
+      crawlStatus,
+      jobs,
+      sitemapInspection,
     }) {
       const originNorm = detectOrigin?.replace(/\/$/, '') ?? null
-      const assessed = new Set(
-        assessedPageUrls.map((u) => normalizeAssessedPageUrl(u)),
-      )
       const now = new Date().toISOString()
 
-      // Fetch candidates then filter in-process — pageUrl membership cannot
-      // be expressed cleanly as a single PostgREST filter over normalized URLs.
-      let q = db()
-        .from('fix_strategies_findings')
-        .select('id, page_url, last_seen_run_id, status, bucket')
-        .neq('bucket', 'internal')
-        .neq('status', 'resolved')
-        .neq('status', 'superseded')
-        .neq('last_seen_run_id', runId)
-      q = siteId
-        ? q.eq('site_id', siteId)
-        : q.is('site_id', null).eq('user_id', userId).eq('detect_origin', originNorm)
-      const { data: candidates, error } = await q
-      if (error) throw new Error(error.message)
+      const candidates = await selectAllKeyset<Record<string, unknown>>({
+        label: 'resolveAbsentFindings.candidates',
+        build: () => {
+          let q = db()
+            .from('fix_strategies_findings')
+            .select('id, topic_id, kind, page_url, last_seen_run_id, status, bucket')
+            .neq('bucket', 'internal')
+            .in('status', ['open', 'regressed'])
+            .neq('last_seen_run_id', runId)
+          q = siteId
+            ? q.eq('site_id', siteId)
+            : q.is('site_id', null).eq('user_id', userId).eq('detect_origin', originNorm)
+          return q
+        },
+      })
 
-      const toResolve: string[] = []
-      for (const row of candidates ?? []) {
-        const page = (row.page_url as string | null)?.trim() || ''
-        if (page) {
-          if (!assessed.has(normalizeAssessedPageUrl(page))) continue
-        } else if (!fullCoverage) {
-          continue
-        }
-        toResolve.push(String(row.id))
+      const resolved: Array<{ id: string; evidence: Record<string, unknown> }> = []
+      const notRechecked: string[] = []
+      for (const row of candidates) {
+        const d = decideFindingResolution({
+          finding: {
+            id: String(row.id),
+            topicId: String(row.topic_id),
+            kind: String(row.kind ?? ''),
+            pageUrl: (row.page_url as string | null)?.trim() || null,
+          },
+          runId,
+          crawlStatus,
+          jobs,
+          sitemapInspection,
+        })
+        if (d.state === 'resolved') resolved.push({ id: String(row.id), evidence: d.evidence })
+        else notRechecked.push(String(row.id))
       }
-      if (toResolve.length === 0) return { resolvedCount: 0 }
 
-      const { data, error: updErr } = await db()
-        .from('fix_strategies_findings')
-        .update({ status: 'resolved', resolved_at: now, updated_at: now })
-        .in('id', toResolve)
-        .select('id')
-      if (updErr) throw new Error(updErr.message)
-      return { resolvedCount: (data ?? []).length }
+      for (const r of resolved) {
+        const { error: updErr } = await db()
+          .from('fix_strategies_findings')
+          .update({
+            status: 'resolved',
+            resolved_at: now,
+            resolved_by_run_id: runId,
+            resolution_evidence: pgJson(r.evidence),
+            last_recheck_run_id: runId,
+            last_recheck_state: 'resolved',
+            updated_at: now,
+          })
+          .eq('id', r.id)
+        if (updErr) throw new Error(updErr.message)
+      }
+      for (const part of chunked(notRechecked, IN_FILTER_CHUNK)) {
+        const { error: updErr } = await db()
+          .from('fix_strategies_findings')
+          .update({
+            last_recheck_run_id: runId,
+            last_recheck_state: 'not_rechecked',
+            updated_at: now,
+          })
+          .in('id', part)
+        if (updErr) throw new Error(updErr.message)
+      }
+      return { resolvedCount: resolved.length, notRecheckedCount: notRechecked.length }
     },
 
     async recordSeorankoFix({
@@ -735,10 +873,12 @@ export function createSupabaseFindingsStore(
       if (emits.length === 0) return
       const rows = emits.map((e) => ({
         run_id: runId,
-        payload: e,
+        payload: pgJson(e),
       }))
-      const { error } = await db().from('fix_strategies_run_emits').insert(rows)
-      if (error) throw new Error(error.message)
+      for (const part of chunked(rows, 500)) {
+        const { error } = await db().from('fix_strategies_run_emits').insert(part)
+        if (error) throw new Error(error.message)
+      }
     },
 
     async replaceRunEmitsForTopic(runId, topicId, emits) {
@@ -752,33 +892,21 @@ export function createSupabaseFindingsStore(
     },
 
     async listRunEmits(runId) {
-      // PostgREST defaults to max 1000 rows — autodun-sized crawls emit
-      // 1500+ rows and previously truncated full_snapshot topics (43/related).
-      //
-      // Order MUST be total. One batch insert gives every row the same
-      // created_at (run f0f217 on 2026-11-09: 2,120 emits, 21 distinct
-      // timestamps, one tie of 1,876 rows). Ordering by created_at alone let
-      // Postgres return ties in a different order for each range() page, so
-      // rows near a page boundary were read twice or skipped. A skipped emit
-      // meant its finding was not observed, was resolved, and "regressed" on
-      // the next crawl (13 flapping findings on autodun.com). `id` breaks ties.
-      const pageSize = 1000
-      const out: DetectorEmit[] = []
-      for (let from = 0; ; from += pageSize) {
-        const to = from + pageSize - 1
-        const { data, error } = await db()
-          .from('fix_strategies_run_emits')
-          .select('payload')
-          .eq('run_id', runId)
-          .order('created_at', { ascending: true })
-          .order('id', { ascending: true })
-          .range(from, to)
-        if (error) throw new Error(error.message)
-        const chunk = data ?? []
-        for (const r of chunk) out.push(r.payload as DetectorEmit)
-        if (chunk.length < pageSize) break
-      }
-      return out
+      // PostgREST caps responses at 1,000 rows — autodun-sized crawls emit
+      // 2,000+. Order MUST be total: one batch insert gives every row the
+      // same created_at (run f0f217 on 2026-11-09: one tie of 1,876 rows), so
+      // keyset on (created_at, id) — offset pages over ties skipped rows and
+      // made 13 findings flap resolved → regressed.
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listRunEmits',
+        sortColumn: 'created_at',
+        build: () =>
+          db()
+            .from('fix_strategies_run_emits')
+            .select('id, created_at, payload')
+            .eq('run_id', runId),
+      })
+      return data.map((r) => r.payload as DetectorEmit)
     },
 
     async clearRunEvidence(runId) {
@@ -799,11 +927,11 @@ export function createSupabaseFindingsStore(
             site_id: input.siteId,
             detect_origin: originNorm,
             user_id: input.userId,
-            url: input.url,
-            final_url: input.finalUrl,
+            url: pgText(input.url),
+            final_url: pgText(input.finalUrl),
             http_status: input.httpStatus,
-            redirect_hops: input.redirectHops,
-            retry_after: input.retryAfter,
+            redirect_hops: input.redirectHops.map((h) => pgText(h) ?? ''),
+            retry_after: pgText(input.retryAfter),
             duration_ms: input.durationMs,
             observed_at: input.observedAt ?? new Date().toISOString(),
           },
@@ -813,24 +941,24 @@ export function createSupabaseFindingsStore(
     },
 
     async listUrlObservations({ siteId, detectOrigin, userId, url }) {
-      let q = db()
-        .from('fix_strategies_url_observations')
-        .select('*')
-        .eq('url', url)
-        .order('observed_at', { ascending: true })
-      if (siteId) {
-        q = q.eq('site_id', siteId)
-      } else if (detectOrigin) {
-        q = q
-          .is('site_id', null)
-          .eq('detect_origin', detectOrigin.replace(/\/$/, ''))
-        if (userId) q = q.eq('user_id', userId)
-      } else {
-        return []
-      }
-      const { data, error } = await q
-      if (error) throw new Error(error.message)
-      return (data ?? []).map(
+      if (!siteId && !detectOrigin) return []
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listUrlObservations',
+        build: () => {
+          let q = db().from('fix_strategies_url_observations').select('*').eq('url', url)
+          if (siteId) {
+            q = q.eq('site_id', siteId)
+          } else {
+            q = q
+              .is('site_id', null)
+              .eq('detect_origin', detectOrigin!.replace(/\/$/, ''))
+            if (userId) q = q.eq('user_id', userId)
+          }
+          return q
+        },
+      })
+      data.sort((a, b) => String(a.observed_at).localeCompare(String(b.observed_at)))
+      return data.map(
         (row): UrlObservationRecord => ({
           id: String(row.id),
           runId: String(row.run_id),
@@ -854,30 +982,35 @@ export function createSupabaseFindingsStore(
       userId,
       includeInformational,
     }) {
-      let q = db()
-        .from('fix_strategies_findings')
-        .select('*')
-        .neq('bucket', 'internal')
-        .neq('status', 'superseded')
-        .order('last_seen_at', { ascending: false })
-      if (siteId) {
-        q = q.eq('site_id', siteId)
-      } else if (detectOrigin) {
-        q = q
-          .is('site_id', null)
-          .eq('detect_origin', detectOrigin.replace(/\/$/, ''))
-        if (userId) q = q.eq('user_id', userId)
-      } else {
-        return []
-      }
-      if (!includeInformational) {
-        q = q.eq('bucket', 'actionable')
-      } else {
-        q = q.in('bucket', ['actionable', 'informational'])
-      }
-      const { data, error } = await q
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((r) => mapFinding(r as Record<string, unknown>))
+      if (!siteId && !detectOrigin) return []
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listFindings',
+        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES * 5,
+        build: () => {
+          let q = db()
+            .from('fix_strategies_findings')
+            .select('*')
+            .neq('bucket', 'internal')
+            .neq('status', 'superseded')
+          if (siteId) {
+            q = q.eq('site_id', siteId)
+          } else {
+            q = q
+              .is('site_id', null)
+              .eq('detect_origin', detectOrigin!.replace(/\/$/, ''))
+            if (userId) q = q.eq('user_id', userId)
+          }
+          return includeInformational
+            ? q.in('bucket', ['actionable', 'informational'])
+            : q.eq('bucket', 'actionable')
+        },
+      })
+      // Newest observation first (was the SQL order); id breaks ties.
+      data.sort((a, b) => {
+        const c = String(b.last_seen_at).localeCompare(String(a.last_seen_at))
+        return c !== 0 ? c : String(a.id).localeCompare(String(b.id))
+      })
+      return data.map((r) => mapFinding(r))
     },
 
     async getFinding(id) {
@@ -955,13 +1088,13 @@ export function createSupabaseFindingsStore(
     },
 
     async listEvidenceForFinding(findingId) {
-      const { data, error } = await db()
-        .from('fix_strategies_finding_evidence')
-        .select('*')
-        .eq('finding_id', findingId)
-        .order('created_at', { ascending: true })
-      if (error) throw new Error(error.message)
-      return (data ?? []).map((r) => mapEvidence(r as Record<string, unknown>))
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listEvidenceForFinding',
+        sortColumn: 'created_at',
+        build: () =>
+          db().from('fix_strategies_finding_evidence').select('*').eq('finding_id', findingId),
+      })
+      return data.map((r) => mapEvidence(r))
     },
 
     async listEvidenceForFindingIds(findingIds) {
@@ -970,37 +1103,40 @@ export function createSupabaseFindingsStore(
       const CHUNK = 100
       for (let i = 0; i < findingIds.length; i += CHUNK) {
         const chunk = findingIds.slice(i, i + CHUNK)
-        const { data, error } = await db()
-          .from('fix_strategies_finding_evidence')
-          .select('*')
-          .in('finding_id', chunk)
-          .order('created_at', { ascending: true })
-        if (error) throw new Error(error.message)
-        for (const r of data ?? []) {
-          out.push(mapEvidence(r as Record<string, unknown>))
-        }
+        const data = await selectAllKeyset<Record<string, unknown>>({
+          label: 'listEvidenceForFindingIds',
+          sortColumn: 'created_at',
+          build: () =>
+            db().from('fix_strategies_finding_evidence').select('*').in('finding_id', chunk),
+        })
+        for (const r of data) out.push(mapEvidence(r))
       }
       return out
     },
 
     async counts({ siteId, detectOrigin, userId }) {
-      let q = db().from('fix_strategies_findings').select('bucket, status')
-      if (siteId) {
-        q = q.eq('site_id', siteId)
-      } else if (detectOrigin) {
-        q = q
-          .is('site_id', null)
-          .eq('detect_origin', detectOrigin.replace(/\/$/, ''))
-        if (userId) q = q.eq('user_id', userId)
-      } else {
+      if (!siteId && !detectOrigin) {
         return { actionable: 0, informational: 0, internal: 0 }
       }
-      const { data, error } = await q
-      if (error) throw new Error(error.message)
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'counts',
+        build: () => {
+          let q = db().from('fix_strategies_findings').select('id, bucket, status')
+          if (siteId) {
+            q = q.eq('site_id', siteId)
+          } else {
+            q = q
+              .is('site_id', null)
+              .eq('detect_origin', detectOrigin!.replace(/\/$/, ''))
+            if (userId) q = q.eq('user_id', userId)
+          }
+          return q
+        },
+      })
       let actionable = 0
       let informational = 0
       let internal = 0
-      for (const row of data ?? []) {
+      for (const row of data) {
         // Regressed counts as currently-present open work (same as status=open).
         if (row.status === 'resolved' || row.status === 'superseded') continue
         if (row.bucket === 'actionable') actionable++

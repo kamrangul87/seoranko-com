@@ -115,7 +115,12 @@ import {
   RENDER_DEPENDENT_CHUNK_TOPIC_IDS,
 } from '@/lib/crawl-render/render-fail-policy'
 import { CRAWL_INTER_REQUEST_GAP_MS } from './constants'
-import type { FetchDeps, FetchOutcome } from '@/lib/fix-strategies/fetch/types'
+import type {
+  EvidenceResult,
+  FetchDeps,
+  FetchOutcome,
+} from '@/lib/fix-strategies/fetch/types'
+import { acquireHostFetchSlot } from './rate-limit'
 
 /** HTML body for a detector per its declared representation (raw / rendered / both). */
 function pageBodyForTopic(topicId: string, p: CrawledPage): string {
@@ -151,12 +156,19 @@ export function makeGapFetchDeps(): FetchDeps {
   const baseFetch = globalThis.fetch.bind(globalThis)
   // Never throw on TLS/DNS/timeout — secondary probes must not kill a tick.
   const safeFetch = neverThrowFetch(async (input, init) => {
-    const timeout = AbortSignal.timeout(8_000)
-    const signal =
-      init?.signal != null
-        ? AbortSignal.any([init.signal, timeout])
-        : timeout
-    return baseFetch(input, { ...init, signal })
+    // Every request to the crawled host — page fetch or detector probe —
+    // shares one per-host politeness slot (rate-limit.ts).
+    const release = await acquireHostFetchSlot(String(input), { kind: 'probe' })
+    try {
+      const timeout = AbortSignal.timeout(8_000)
+      const signal =
+        init?.signal != null
+          ? AbortSignal.any([init.signal, timeout])
+          : timeout
+      return await baseFetch(input, { ...init, signal })
+    } finally {
+      release()
+    }
   })
   return {
     fetch: safeFetch,
@@ -498,8 +510,21 @@ export async function runDetectorsOnPages(
   origin: string,
   pages: CrawledPage[],
   priorFiveXXByUrl?: Map<string, PriorFiveXXObservation>,
+  opts?: {
+    /** Tick-scoped probe cache shared across batches (topic 1 link targets). */
+    evidenceCache?: Map<string, Promise<EvidenceResult>>
+  },
 ): Promise<DetectorEmit[]> {
   const out: DetectorEmit[] = []
+  // A page crawled in this tick already has its fetchWithEvidence result —
+  // reuse it instead of re-probing the same URL as a link target.
+  const evidenceCache =
+    opts?.evidenceCache ?? new Map<string, Promise<EvidenceResult>>()
+  for (const p of pages) {
+    if (!evidenceCache.has(p.requestedUrl)) {
+      evidenceCache.set(p.requestedUrl, Promise.resolve(p.evidence))
+    }
+  }
   // urlset/sitemapindex bodies are sitemap detector INPUT (24–28), not HTML
   // pages — exclude from every HTML per-page detector (2b, 30, 34, …).
   // Content detectors inspect document HTML — only confirmed 200 responses.
@@ -731,6 +756,7 @@ export async function runDetectorsOnPages(
       'internal-links/broken',
       await detectBrokenInternalLinks(pageBodyForTopic('1', p), p.finalUrl, {
         deps: fetchDeps,
+        evidenceCache,
       }),
       out,
       pageUrl,

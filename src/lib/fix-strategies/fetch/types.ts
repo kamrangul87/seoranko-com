@@ -25,6 +25,8 @@ export type FetchOutcome =
       statusClass: HttpStatusClass
       headers: Headers
       body: string
+      /** sha256 hex of the raw response bytes, when the reader computed it. */
+      bodySha256?: string
       url: string
       /** Topic 67: true only when the response stream was read to completion. */
       streamComplete: boolean
