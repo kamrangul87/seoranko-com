@@ -26,6 +26,9 @@ import {
   CRAWL_FETCH_CONCURRENCY,
   CRAWL_TICK_FIRST_BATCH_SIZE,
   CRAWL_MAX_DISCOVERED,
+  CRAWL_MAX_NO_PROGRESS_TICKS,
+  CRAWL_NO_PROGRESS_BACKOFF_BASE_MS,
+  CRAWL_NO_PROGRESS_BACKOFF_MAX_MS,
   CRAWL_PROGRESSIVE_UPSERT_MAX_URLS,
   CRAWL_RENDER_MAX_PER_TICK,
   CRAWL_ROLLUP_RESERVE_MS,
@@ -42,6 +45,7 @@ import {
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
 import { setHostCrawlDelay } from './rate-limit'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
+import { compactInternalEmits } from './emit-compaction'
 import {
   isStepTimeoutError,
   withStepTimeout,
@@ -56,6 +60,7 @@ import {
 import {
   applyPostCrawlTick,
   isPostCrawlComplete,
+  nextPostCrawlPhase,
   wholeSitePagesFromJobs,
 } from './post-crawl'
 import { getFindingsStore, type FindingsStore } from './store'
@@ -120,6 +125,10 @@ export type TickResult = {
   done: boolean
   /** Per-phase timings for ops diagnosis (logged + returned). */
   timings?: TickPhaseTimings
+  /** True when this tick advanced nothing (no chaining; backoff applies). */
+  noProgress?: boolean
+  /** Ticks this run has had so far (chain cap). */
+  tickCount?: number
 }
 
 /**
@@ -433,6 +442,14 @@ export async function processCrawlTick(
     }
   }
   run = started
+  // No-progress breaker: what this tick must move (URL queue, post-crawl
+  // phase or cursor). Compared at the end of the tick.
+  const progressBefore = {
+    terminal: run.urlsCrawled + run.urlsFailed + run.urlsClientOnly,
+    discovered: run.urlsDiscovered,
+    phase: run.postCrawlPhase,
+    cursor: JSON.stringify(run.postCrawlCursor ?? null),
+  }
 
   let urlFetchMs = 0
   let detectorsMs = 0
@@ -883,7 +900,7 @@ export async function processCrawlTick(
           },
         ]
       })
-      await store.appendRunEmits(runId, [...emits, ...mismatchEmits])
+      await store.appendRunEmits(runId, compactInternalEmits([...emits, ...mismatchEmits]))
       try {
         const { persistPageRenderEvidenceBatch } = await import('@/lib/crawl-render/persist-evidence')
         await persistPageRenderEvidenceBatch({
@@ -1141,7 +1158,7 @@ export async function processCrawlTick(
       }
     }
 
-    const done = frontierDrained && postCrawlComplete
+    let done = frontierDrained && postCrawlComplete
 
     // Phase 4 complete vs partial: complete = every discovered URL was
     // attempted (some may have failed — they are listed with reasons).
@@ -1166,7 +1183,59 @@ export async function processCrawlTick(
         detail: `${linkTargetsNotChecked} internal link target(s) not checked (robots.txt disallows them or the per-crawl probe cap was reached)`,
       })
     }
-    const partialReason = partialReasonFor({
+    // ── No-progress breaker ───────────────────────────────────────────────
+    const latest = (await store.getRun(runId)) ?? run
+    const progressedNow =
+      done ||
+      counts.crawled + counts.failed + counts.client_only !== progressBefore.terminal ||
+      totalJobs !== progressBefore.discovered ||
+      urlWorkThisTick ||
+      latest.postCrawlPhase !== progressBefore.phase ||
+      JSON.stringify(latest.postCrawlCursor ?? null) !== progressBefore.cursor
+    let noProgressTicks = progressedNow ? 0 : (run.noProgressTicks ?? 0) + 1
+    const postCrawlErrors = [...(latest.postCrawlErrors ?? [])]
+    let breakerStop: string | null = null
+    if (noProgressTicks >= CRAWL_MAX_NO_PROGRESS_TICKS) {
+      const stuck = latest.postCrawlPhase
+      const lastErr =
+        [...notes].reverse().find((n) => /post-crawl failed|resolve_sources failed/.test(n.detail))
+          ?.detail ?? `no progress for ${noProgressTicks} ticks`
+      const at = new Date().toISOString()
+      if (frontierDrained && stuck && stuck !== 'done' && stuck !== 'rollup' && stuck !== 'resolve_sources') {
+        // Mark that check failed and move on — never loop on it.
+        postCrawlErrors.push({ phase: stuck, reason: lastErr, at })
+        await store.updateActiveRun(runId, {
+          postCrawlPhase: nextPostCrawlPhase(stuck),
+          postCrawlCursor: null,
+          postCrawlErrors,
+        })
+        console.error('[crawl-breaker] post-crawl phase failed after no-progress ticks — skipped', {
+          runId,
+          phase: stuck,
+          reason: lastErr,
+        })
+        noProgressTicks = 0
+      } else {
+        breakerStop = frontierDrained
+          ? `${stuck ?? 'post-crawl'} did not finish: ${lastErr}`
+          : `no progress for ${noProgressTicks} ticks with URLs left`
+        postCrawlErrors.push({ phase: stuck ?? 'crawl', reason: lastErr, at })
+        console.error('[crawl-breaker] run stopped after no-progress ticks', { runId, reason: breakerStop })
+        done = true
+      }
+    }
+    const nextTickNotBefore =
+      noProgressTicks > 0
+        ? new Date(
+            Date.now() +
+              Math.min(
+                CRAWL_NO_PROGRESS_BACKOFF_BASE_MS * 2 ** (noProgressTicks - 1),
+                CRAWL_NO_PROGRESS_BACKOFF_MAX_MS,
+              ),
+          ).toISOString()
+        : null
+
+    let partialReason = partialReasonFor({
       run,
       notes,
       urlsFound,
@@ -1174,6 +1243,15 @@ export async function processCrawlTick(
       postCrawlFailed,
       detectorFailedPages,
     })
+    if (done && postCrawlErrors.length > 0) {
+      // "Complete with errors": every page checked, these whole-site checks
+      // did not run. Partial status so site-level findings are not resolved
+      // from checks that never ran.
+      const list = postCrawlErrors.map((e) => `${e.phase} (${e.reason})`).join('; ')
+      partialReason = breakerStop
+        ? `Stopped: ${breakerStop}`
+        : `Complete with errors: post-crawl checks not run: ${list}${partialReason ? `; ${partialReason}` : ''}`
+    }
     let status: CrawlRunRecordStatus = 'running'
     if (done) status = partialReason ? 'partial' : 'complete'
     const inv = checkProgressInvariant({
@@ -1201,6 +1279,9 @@ export async function processCrawlTick(
     const finalRun = await store.updateActiveRun(runId, {
       status,
       progressPhase: phase,
+      noProgressTicks,
+      nextTickNotBefore: done ? null : nextTickNotBefore,
+      postCrawlErrors,
       urlsDetectorFailed: await store.countDetectorFailed(runId),
       urlsCrawled: counts.crawled,
       urlsFailed: counts.failed,
@@ -1268,6 +1349,8 @@ export async function processCrawlTick(
       coverageNotes: dedupeNotes(notes),
       done,
       timings,
+      noProgress: !progressedNow,
+      tickCount: run.tickCount ?? 0,
     }
   } catch (err) {
     // Reclaim any claimed jobs still `running` so the next tick can progress.

@@ -17,7 +17,9 @@ import {
   crawlPhaseLabel,
   crawlProgressView,
   formatEta,
+  postCrawlStepLabel,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
+import { POST_CRAWL_PHASE_IDS } from '@/lib/fix-strategies/findings-ui/crawl/constants'
 
 /** Confirmation shown once before cancelling. */
 export const CANCEL_CRAWL_CONFIRM = 'Stop this crawl? Pages already checked are kept.'
@@ -51,7 +53,15 @@ export function CrawlProgressPanel({
     urlsDiscovered: crawl.urlsDiscovered,
     startedAt: crawl.startedAt,
   })
-  const eta = running ? formatEta(v.etaMinutes) : null
+  // After the pages: show the post-crawl step, not a stuck 100 %.
+  const step =
+    running && (crawl.progressPhase === 'post_crawl' || crawl.progressPhase === 'finishing')
+      ? postCrawlStepLabel(crawl.postCrawlPhase, POST_CRAWL_PHASE_IDS)
+      : null
+  const stepIndex = step ? POST_CRAWL_PHASE_IDS.indexOf(crawl.postCrawlPhase as (typeof POST_CRAWL_PHASE_IDS)[number]) : -1
+  const barPercent =
+    step && stepIndex >= 0 ? Math.round((stepIndex / POST_CRAWL_PHASE_IDS.length) * 100) : v.percent
+  const eta = running && !step ? formatEta(v.etaMinutes) : null
   const failed = crawl.coverageNotes.filter((n) => FAILURE_CODES.has(n.code) && n.url)
 
   return (
@@ -63,7 +73,7 @@ export function CrawlProgressPanel({
         <span className="font-medium">
           {crawl.status === 'cancelled' && crawl.partialReason
             ? crawl.partialReason
-            : crawlPhaseLabel(crawl.progressPhase, crawl.status)}
+            : step ?? crawlPhaseLabel(crawl.progressPhase, crawl.status)}
         </span>
         <span className="flex items-center gap-3 text-foreground-secondary">
           <span data-testid="crawl-counts">
@@ -89,16 +99,16 @@ export function CrawlProgressPanel({
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={v.percent}
+        aria-valuenow={barPercent}
         aria-label="Crawl progress"
       >
         <div
           className={`h-full rounded-sm ${running ? 'bg-accent' : crawl.status === 'complete' ? 'bg-success' : 'bg-warning'}`}
-          style={{ width: `${v.percent}%` }}
+          style={{ width: `${barPercent}%` }}
         />
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-foreground-secondary">
-        <span>{v.percent}%</span>
+        <span>{barPercent}%</span>
         {v.pagesPerMinute != null && running && (
           <span>{Math.round(v.pagesPerMinute)} pages/min</span>
         )}
@@ -110,7 +120,11 @@ export function CrawlProgressPanel({
         )}
       </div>
       {!running && crawl.status !== 'cancelled' && crawl.partialReason && (
-        <p className="mt-2 text-foreground-secondary">Stopped early: {crawl.partialReason}</p>
+        <p className="mt-2 text-foreground-secondary">
+          {/^Complete with errors/.test(crawl.partialReason)
+            ? crawl.partialReason
+            : `Stopped early: ${crawl.partialReason}`}
+        </p>
       )}
       {!running && failed.length > 0 && (
         <details className="mt-2">

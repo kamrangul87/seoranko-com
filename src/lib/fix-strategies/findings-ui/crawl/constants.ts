@@ -178,6 +178,24 @@ export const CRAWL_URL_VARIANT_PROBE_PAGES_PER_BATCH = 2
  */
 export const CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN = 150
 
+/**
+ * No-progress breaker: a tick that advances neither the URL queue nor the
+ * post-crawl phase/cursor is a no-progress tick. After this many in a row
+ * the stuck post-crawl phase is recorded failed (post_crawl_errors) and
+ * skipped; the run ends "Complete with errors" listing it. Never loop.
+ */
+export const CRAWL_MAX_NO_PROGRESS_TICKS = 3
+
+/** Backoff after the n-th no-progress tick: base × 2^(n-1), capped. */
+export const CRAWL_NO_PROGRESS_BACKOFF_BASE_MS = 15_000
+export const CRAWL_NO_PROGRESS_BACKOFF_MAX_MS = 5 * 60_000
+
+/** Chained self-calls per run; beyond it only the minute heartbeat ticks. */
+export const CRAWL_MAX_CHAINED_TICKS_PER_RUN = 150
+
+/** Crawl ticks running at once across ALL runs (database protection). */
+export const CRAWL_MAX_CONCURRENT_TICKS = 2
+
 /** The heartbeat's watchdog must see progress at least this often (ms). */
 export const CRAWL_PROGRESS_WRITE_MAX_GAP_MS = 60_000
 
@@ -444,7 +462,15 @@ export type CrawlRunRecord = {
   urlsDetectorFailed?: number
   cancelledAt?: string | null
   cancelledBy?: string | null
+  /** Consecutive ticks with no progress (URL queue, post-crawl phase or cursor). */
+  noProgressTicks?: number
+  /** Backoff: no tick starts before this (ISO). */
+  nextTickNotBefore?: string | null
+  /** Post-crawl checks that did not run, with the reason. */
+  postCrawlErrors?: PostCrawlError[]
 }
+
+export type PostCrawlError = { phase: string; reason: string; at: string }
 
 export type CrawlUrlJob = {
   id: string

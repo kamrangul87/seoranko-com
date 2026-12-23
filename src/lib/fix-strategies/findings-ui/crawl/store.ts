@@ -32,6 +32,8 @@ import { findingAcceptanceFingerprint } from '../acceptance-fingerprint'
 import { decideFindingResolution } from './resolution'
 
 export type FindingsStore = {
+  /** Which persistence backs this store (inline drains lease only on Supabase). */
+  backend?: 'supabase' | 'memory'
   createRun(input: {
     siteId: string | null
     userId: string
@@ -277,6 +279,7 @@ export function normalizeAssessedPageUrl(raw: string): string {
 
 export function createMemoryFindingsStore(): FindingsStore {
   return {
+    backend: 'memory',
     async createRun({ siteId, userId, origin, detectOnly, trigger }) {
       const now = new Date().toISOString()
       const originNorm = origin.replace(/\/$/, '')

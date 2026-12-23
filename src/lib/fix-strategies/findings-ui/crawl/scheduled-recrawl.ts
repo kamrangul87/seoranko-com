@@ -165,7 +165,20 @@ const DRAIN_GUARD = 500
 export async function drainCrawlRunToTerminal(
   runId: string,
   store: FindingsStore,
-  opts?: { maxTicks?: number },
+  opts?: {
+    maxTicks?: number
+    /**
+     * Lease per tick (default in production: the capped crawl claim) so an
+     * inline drain never overlaps a chained or heartbeat tick for the run and
+     * respects the global concurrent-tick cap. Tests pass none.
+     */
+    lease?: {
+      claim: (runId: string) => Promise<boolean>
+      release: (runId: string) => Promise<void>
+    } | null
+    /** Wait when another tick holds the lease (ms). */
+    leaseWaitMs?: number
+  },
 ): Promise<{
   status: string
   done: boolean
@@ -173,14 +186,31 @@ export async function drainCrawlRunToTerminal(
   isPartial: boolean
 }> {
   const maxTicks = opts?.maxTicks ?? DRAIN_GUARD
+  const lease =
+    opts?.lease !== undefined
+      ? opts.lease
+      : store.backend === 'supabase'
+        ? await defaultDrainLease()
+        : null
   let guard = 0
   let lastStatus = 'running'
   let isPartial = false
   while (guard++ < maxTicks) {
-    const tick = await processCrawlTick(runId, { store })
-    lastStatus = tick.status
-    isPartial = tick.isPartial
-    if (tick.done) break
+    if (lease && !(await lease.claim(runId))) {
+      // Another tick is working (or backoff / global cap): let it, then look.
+      await new Promise((r) => setTimeout(r, opts?.leaseWaitMs ?? 5_000))
+      const r = await store.getRun(runId)
+      if (r && r.status !== 'queued' && r.status !== 'running') break
+      continue
+    }
+    try {
+      const tick = await processCrawlTick(runId, { store })
+      lastStatus = tick.status
+      isPartial = tick.isPartial
+      if (tick.done) break
+    } finally {
+      if (lease) await lease.release(runId).catch(() => undefined)
+    }
   }
   const run = await store.getRun(runId)
   return {
@@ -189,10 +219,24 @@ export async function drainCrawlRunToTerminal(
       run &&
         (run.status === 'complete' ||
           run.status === 'partial' ||
-          run.status === 'failed'),
+          run.status === 'failed' ||
+          run.status === 'cancelled'),
     ),
     finishedAt: run?.finishedAt ?? null,
     isPartial: run?.isPartial ?? isPartial,
+  }
+}
+
+async function defaultDrainLease(): Promise<{
+  claim: (runId: string) => Promise<boolean>
+  release: (runId: string) => Promise<void>
+} | null> {
+  const { claimCrawlTickCapped, releaseTickLease } = await import('@/lib/run-heartbeat')
+  return {
+    claim: async (id) => (await claimCrawlTickCapped(id)) === 'claimed',
+    release: async (id) => {
+      await releaseTickLease('crawl', id)
+    },
   }
 }
 

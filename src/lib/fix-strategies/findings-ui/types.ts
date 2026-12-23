@@ -226,6 +226,10 @@ export type FindingsListResponse = {
     /** Fetched but not fully checked (checks timed out / failed). Subset of urlsFailed. */
     urlsDetectorFailed?: number
     cancelledAt?: string | null
+    /** Current post-crawl step id (persist_graph, link_status, topic_22, …). */
+    postCrawlPhase?: string | null
+    /** Post-crawl checks that did not run ("Complete with errors"). */
+    postCrawlErrors?: Array<{ phase: string; reason: string }>
   } | null
   /** Present when the latest run is terminal — CM Stage 4. */
   whatChanged?: WhatChangedDigestUi | null

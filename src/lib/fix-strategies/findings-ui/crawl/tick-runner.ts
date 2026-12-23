@@ -13,11 +13,19 @@
  */
 
 import { waitUntil } from '@vercel/functions'
+import { CRAWL_MAX_CHAINED_TICKS_PER_RUN } from './constants'
 
 export type LeasedTickDeps = {
   claim(runId: string): Promise<boolean>
   release(runId: string): Promise<void>
-  tick(runId: string): Promise<{ done: boolean; processedThisTick: number; status: string }>
+  tick(runId: string): Promise<{
+    done: boolean
+    processedThisTick: number
+    status: string
+    /** No URL / phase / cursor progress: do not chain (backoff via next_tick_not_before). */
+    noProgress?: boolean
+    tickCount?: number
+  }>
   /** Schedule the next tick (self-call). Optional: tests / no CRON_SECRET. */
   chain?(runId: string): void
   log?(line: string, detail: Record<string, unknown>): void
@@ -32,6 +40,8 @@ export type LeasedTickResult =
       status: string
       processedThisTick: number
       chained: boolean
+      /** Why the chain stopped, when it did. */
+      chainStopped?: 'no_progress' | 'chain_cap'
     }
   | { outcome: 'error'; runId: string; error: string }
 
@@ -57,6 +67,10 @@ export async function runLeasedCrawlTick(
       processedThisTick: t.processedThisTick,
       chained: false,
     }
+    if (!t.done && t.noProgress) result.chainStopped = 'no_progress'
+    else if (!t.done && (t.tickCount ?? 0) >= CRAWL_MAX_CHAINED_TICKS_PER_RUN) {
+      result.chainStopped = 'chain_cap'
+    }
   } catch (err) {
     result = {
       outcome: 'error',
@@ -73,9 +87,15 @@ export async function runLeasedCrawlTick(
   }
   // Chain only after the lease is released, so the next tick can claim it.
   if (result.outcome === 'ticked' && !result.done && deps.chain) {
-    deps.chain(runId)
-    result.chained = true
-    log('[crawl-tick] work remains — chained next tick', { runId })
+    if (result.chainStopped) {
+      // No progress (backoff) or chain cap: leave it to the minute heartbeat,
+      // which respects next_tick_not_before. Never re-chain a stuck tick.
+      log('[crawl-tick] not chaining', { runId, reason: result.chainStopped })
+    } else {
+      deps.chain(runId)
+      result.chained = true
+      log('[crawl-tick] work remains — chained next tick', { runId })
+    }
   }
   return result
 }
@@ -101,9 +121,18 @@ export function crawlTickBaseUrl(): string | null {
  * POST /api/internal/crawl-tick for `runId` and report what happened:
  * accepted (202), lease_held (409) or failed (anything else / network).
  */
+export type CrawlTickRequestStatus =
+  | 'accepted'
+  | 'lease_held'
+  /** Global concurrent-tick cap reached (429) — try again later. */
+  | 'busy'
+  /** Vercel loop detection (508): the chain stops; the heartbeat remains. */
+  | 'loop_detected'
+  | 'failed'
+
 export async function requestCrawlTickStatus(
   runId: string,
-): Promise<'accepted' | 'lease_held' | 'failed'> {
+): Promise<CrawlTickRequestStatus> {
   const base = crawlTickBaseUrl()
   const secret = process.env.CRON_SECRET?.trim()
   if (!base || !secret) return 'failed'
@@ -122,6 +151,11 @@ export async function requestCrawlTickStatus(
     })
     if (res.status === 202) return 'accepted'
     if (res.status === 409) return 'lease_held'
+    if (res.status === 429) return 'busy'
+    if (res.status === 508) {
+      console.warn('[crawl-tick] 508 loop detected — chain stopped; heartbeat continues', { runId })
+      return 'loop_detected'
+    }
     console.warn('[crawl-tick] chain request rejected', { runId, status: res.status })
     return 'failed'
   } catch (err) {
@@ -135,7 +169,8 @@ export async function requestCrawlTickStatus(
 
 /** True when the route accepted the tick or another tick already holds the lease. */
 export async function requestCrawlTick(runId: string): Promise<boolean> {
-  return (await requestCrawlTickStatus(runId)) !== 'failed'
+  const s = await requestCrawlTickStatus(runId)
+  return s === 'accepted' || s === 'lease_held'
 }
 
 /** Fire-and-forget chain kept alive past the response with waitUntil. */
