@@ -116,6 +116,23 @@ export const CRAWL_RENDER_MAX_PER_TICK = 30
 /** Headless renders running at once (one Chromium per function instance). */
 export const CRAWL_RENDER_CONCURRENCY = 1
 
+/**
+ * Re-roll and upsert findings after every tick only while the run is small;
+ * bigger runs roll up once, in the rollup phase (each re-roll reads every
+ * staged emit — ~130 per page measured on autodun.com).
+ */
+export const CRAWL_PROGRESSIVE_UPSERT_MAX_URLS = 100
+
+/**
+ * Wall time kept free for the final rollup + upsert. When less remains after
+ * post-crawl reaches the rollup phase, the upsert runs at the start of the
+ * next tick (phase stays `rollup`) instead of racing maxDuration.
+ */
+export const CRAWL_ROLLUP_RESERVE_MS = 150_000
+
+/** Findings upserted in parallel (each is a few small round trips). */
+export const CRAWL_UPSERT_CONCURRENCY = 8
+
 /** The heartbeat's watchdog must see progress at least this often (ms). */
 export const CRAWL_PROGRESS_WRITE_MAX_GAP_MS = 60_000
 

@@ -4,8 +4,8 @@ Base: `origin/main` = `a7d92a6` (#297). DB: Supabase `ddfboapzwclecbdjoqex` (rea
 Production reads through the Vercel tools only; no request went to autodun.com or
 minsofurniture.co.uk except plain GETs of `/`, `/robots.txt` (no writes).
 
-**Result: STOPPED — three premises in the prompt do not match what is there (§7).**
-Work-in-progress code is on branch `phase4/crawler-trustworthy` (no PR).
+**Result:** stopped on three contradictions (§7), reported; resumed after the owner chose
+"use existing tokens" (2026-12-23) — UI uses the Tailwind tokens in `tailwind.config.ts`.
 
 ---
 
@@ -130,16 +130,6 @@ Also: 30-day crawl outcomes are now 66 partial / 3 complete / 1 failed (prompt: 
   19 Dec: e2e failed at `crawl_compare` (surface mismatch on 17/42) before any fix run started,
   so no outcomes were written by design.
 
-## 9. Work in progress on the branch (uncommitted to main, unreviewed)
+## 9. Implementation
 
-Done (unit-tested): keyset paging helper with a 2,500-row tie test; NUL/surrogate sanitiser +
-raw-byte sha256; SPA shell detector (named thresholds, test per threshold, real autodun fixture);
-`RAW_RENDER_MISMATCH` wired to the shell signal; robots wildcard + Crawl-delay; sitemap-index
-expansion; link hygiene; per-host 2 req/s slot shared by page fetches and probes; topic-1 probe
-cache; render concurrency gate.
-Done (compiles, tests pending): store rewrite (keyset reads, exact head counts, CAS claim,
-sanitised writes, new resolution rule), batched concurrent tick with per-batch detectors and
-DB-truth progress, complete/partial rule, lease-guarded tick runner + chaining, migration
-`20261223120000_phase4_crawler_trustworthy.sql` (additive columns only, not applied).
-Not started: internal tick route + heartbeat kick, Audit page progress UI, what-changed rule,
-fix-run deployment race, updating 9 existing tests to the new semantics.
+See the PR description for what changed and the acceptance evidence.

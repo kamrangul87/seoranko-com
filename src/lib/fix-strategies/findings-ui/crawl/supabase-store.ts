@@ -5,7 +5,7 @@
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CRAWL_URL_CHUNK_SIZE } from './constants'
+import { CRAWL_UPSERT_CONCURRENCY, CRAWL_URL_CHUNK_SIZE } from './constants'
 import type {
   CoverageNote,
   CrawlRunRecord,
@@ -31,6 +31,23 @@ import type { CrawlJobSummary } from './constants'
 /** Columns of a url job without its body. */
 const JOB_SUMMARY_COLUMNS =
   'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source'
+
+/** Run `fn` over items with at most `limit` in flight. */
+async function runWithConcurrency<T>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0
+  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
+    for (;;) {
+      const i = next++
+      if (i >= items.length) return
+      await fn(items[i]!)
+    }
+  })
+  await Promise.all(workers)
+}
 
 /** `.in()` filter chunk — keeps request URLs well under proxy limits. */
 const IN_FILTER_CHUNK = 200
@@ -546,7 +563,9 @@ export function createSupabaseFindingsStore(
     }) {
       const now = new Date().toISOString()
       const originNorm = detectOrigin?.replace(/\/$/, '') ?? null
-      for (const f of findings) {
+      // Parallel, bounded: each finding is a few small round trips; serial
+      // upserts of thousands of findings outran one function on big sites.
+      const upsertOne = async (f: (typeof findings)[number]) => {
         let existingQuery = db()
           .from('fix_strategies_findings')
           .select(
@@ -712,6 +731,7 @@ export function createSupabaseFindingsStore(
             { onConflict: 'finding_id,run_id' },
           )
       }
+      await runWithConcurrency(findings, CRAWL_UPSERT_CONCURRENCY, upsertOne)
 
       // Collapse present duplicates (topic+verdict+page) for this scope.
       await supersedePresentFindingDuplicates(db, {
@@ -757,12 +777,12 @@ export function createSupabaseFindingsStore(
           detail: pgText(e.detail),
           page_url: pgText(e.pageUrl || null),
         }))
-        for (const chunk of chunkArray(evidenceRows, 200)) {
+        await runWithConcurrency(chunkArray(evidenceRows, 1000), 4, async (chunk) => {
           const { error: evErr } = await db()
             .from('fix_strategies_finding_evidence')
             .insert(chunk)
           if (evErr) throw new Error(evErr.message)
-        }
+        })
       }
 
       // Keep evidence for the last 3 crawls only — older rows inflate the

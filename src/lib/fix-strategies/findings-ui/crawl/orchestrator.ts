@@ -24,7 +24,9 @@ import {
   CRAWL_ABANDONED_MS,
   CRAWL_FETCH_CONCURRENCY,
   CRAWL_MAX_DISCOVERED,
+  CRAWL_PROGRESSIVE_UPSERT_MAX_URLS,
   CRAWL_RENDER_MAX_PER_TICK,
+  CRAWL_ROLLUP_RESERVE_MS,
   CRAWL_RENDER_WORST_CASE_MS,
   CRAWL_STEP_TIMEOUT_MS,
   CRAWL_TICK_BATCH_SIZE,
@@ -939,12 +941,19 @@ export async function processCrawlTick(
 
     // Progressive upsert while URLs are still draining. Final rollup after
     // detectors finish (before resolve_sources).
+    const atRollup = didRollup || run.postCrawlPhase === 'rollup'
+    const rollupHasTime = hardDeadline - Date.now() >= CRAWL_ROLLUP_RESERVE_MS
+    if (atRollup && !rollupHasTime) {
+      notes.push({
+        code: 'time_limit',
+        detail: 'Final rollup deferred to the next tick (needs a full time budget)',
+      })
+      progressMade = true
+    }
     const shouldUpsert =
-      (!frontierDrained && urlWorkThisTick) ||
-      postCrawlComplete ||
-      postCrawlFailed ||
-      didRollup ||
-      run.postCrawlPhase === 'rollup'
+      (!frontierDrained && urlWorkThisTick && urlsDiscovered <= CRAWL_PROGRESSIVE_UPSERT_MAX_URLS) ||
+      (atRollup && rollupHasTime) ||
+      (!atRollup && (postCrawlComplete || postCrawlFailed) && urlsDiscovered <= CRAWL_PROGRESSIVE_UPSERT_MAX_URLS)
     if (shouldUpsert) {
       const upsertStarted = Date.now()
       const allEmits = await store.listRunEmits(runId)
@@ -959,7 +968,7 @@ export async function processCrawlTick(
         internalEvidence,
       })
       upsertMs += Date.now() - upsertStarted
-      if (didRollup || run.postCrawlPhase === 'rollup') {
+      if (atRollup) {
         await store.updateRun(runId, { postCrawlPhase: 'resolve_sources', progressPhase: 'finishing' })
         run = (await store.getRun(runId)) ?? run
         needsSourceResolve = true
