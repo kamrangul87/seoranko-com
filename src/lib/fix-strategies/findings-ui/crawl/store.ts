@@ -62,6 +62,8 @@ export type FindingsStore = {
   ): Promise<CrawlRunRecord | null>
   /** Flip a batch's jobs from running → crawled once its detectors finished. */
   markJobsCrawled(jobIds: string[]): Promise<number>
+  /** Pages fetched but not fully checked (failed with detector_failed). */
+  countDetectorFailed(runId: string): Promise<number>
   enqueueUrls(runId: string, urls: string[]): Promise<void>
   /** How many newly enqueued (not already present). */
   enqueueUrlsReturningNew(
@@ -439,6 +441,14 @@ export function createMemoryFindingsStore(): FindingsStore {
           n++
         }
         state().jobs.set(j.id, j)
+      }
+      return n
+    },
+
+    async countDetectorFailed(runId) {
+      let n = 0
+      for (const j of state().jobs.values()) {
+        if (j.runId === runId && j.status === 'failed' && (j.errorDetail ?? '').startsWith('detector_failed')) n++
       }
       return n
     },

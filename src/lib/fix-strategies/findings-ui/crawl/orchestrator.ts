@@ -363,7 +363,12 @@ export async function processCrawlTick(
   if (!initial) throw new Error(`run not found: ${runId}`)
   let run: CrawlRunRecord = initial
 
-  if (run.status === 'complete' || run.status === 'failed' || run.status === 'partial') {
+  if (
+    run.status === 'complete' ||
+    run.status === 'failed' ||
+    run.status === 'partial' ||
+    run.status === 'cancelled'
+  ) {
     const counts = await store.countJobsByStatus(runId)
     return {
       runId,
@@ -481,9 +486,11 @@ export async function processCrawlTick(
       invariantViolation = inv
       console.error('[crawl-invariant] crawled + failed > discovered', { runId, detail: inv })
     }
+    const detectorFailed = await store.countDetectorFailed(runId)
     const flushed = await store.updateActiveRun(runId, {
       status: 'running',
       progressPhase: phase,
+      urlsDetectorFailed: detectorFailed,
       urlsCrawled: counts.crawled,
       urlsFailed: counts.failed,
       urlsClientOnly: counts.client_only,
@@ -920,8 +927,16 @@ export async function processCrawlTick(
           errorDetail: `detector_failed: ${detail}`.slice(0, 500),
         })
       }
+      // Not a fetch failure: the page was fetched, its checks did not finish.
+      const timedOut = /budget|step_timeout|timed out/i.test(detail)
       for (const p of pages) {
-        notes.push({ code: 'fetch_failure', detail: `detector_failed: ${detail}`, url: p.finalUrl })
+        notes.push({
+          code: 'detector_failed',
+          detail: timedOut
+            ? 'Not fully checked: checks timed out'
+            : `Not fully checked: checks failed (${detail})`,
+          url: p.finalUrl,
+        })
       }
       return ms / pages.length
     } finally {
@@ -1186,6 +1201,7 @@ export async function processCrawlTick(
     const finalRun = await store.updateActiveRun(runId, {
       status,
       progressPhase: phase,
+      urlsDetectorFailed: await store.countDetectorFailed(runId),
       urlsCrawled: counts.crawled,
       urlsFailed: counts.failed,
       urlsClientOnly: counts.client_only,
@@ -1257,10 +1273,33 @@ export async function processCrawlTick(
     // Reclaim any claimed jobs still `running` so the next tick can progress.
     await store.requeueOrphanedRunningJobs(runId)
     if (err instanceof RunNoLongerActiveError) {
-      // Finished or stopped by someone else (operator, watchdog, abandon):
+      // Finished or stopped by someone else (cancel, watchdog, abandon):
       // never write `running` back, never chain.
-      console.info('[crawl-tick] run no longer active — stopping tick', { runId })
       const now = await store.getRun(runId)
+      console.info('[crawl-tick] run no longer active — tick exits after its chunk', {
+        runId,
+        status: now?.status,
+      })
+      if (now?.status === 'cancelled') {
+        // Keep what this chunk checked (no resolution for a cancelled run),
+        // and refresh counters + label now that the chunk is done.
+        const { keepCancelledRunResults, cancelledLabel } = await import('./cancel-crawl')
+        const c = await store.countJobsByStatus(runId)
+        const total = c.queued + c.running + c.crawled + c.failed + c.client_only + c.skipped
+        const attempted = c.crawled + c.failed + c.client_only
+        await store.updateRun(runId, {
+          urlsCrawled: c.crawled,
+          urlsFailed: c.failed,
+          urlsClientOnly: c.client_only,
+          urlsQueued: c.queued + c.running,
+          urlsDiscovered: Math.max(now.urlsDiscovered, total),
+          urlsDetectorFailed: await store.countDetectorFailed(runId),
+          partialReason: cancelledLabel(attempted, Math.max(now.urlsDiscovered, total)),
+        })
+        await keepCancelledRunResults(store, runId).catch((e) =>
+          console.warn('[crawl-cancel] keep results failed', { runId, error: String(e) }),
+        )
+      }
       return {
         runId,
         status: now?.status ?? 'failed',
@@ -1313,7 +1352,7 @@ export function partialReasonFor(input: {
   )
   if (cap) return `cap: ${cap.detail}`
   if ((input.detectorFailedPages ?? 0) > 0) {
-    return `not fully checked: ${input.detectorFailedPages} page(s) detector_failed`
+    return `Not fully checked: ${input.detectorFailedPages} page(s) — checks timed out or failed`
   }
   if (input.postCrawlFailed) {
     const pc = [...input.notes].reverse().find((n) => /post-crawl|resolve_sources/i.test(n.detail))

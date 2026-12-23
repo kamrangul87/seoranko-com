@@ -75,6 +75,8 @@ function crawlPayload(latest: CrawlRunRecord): NonNullable<FindingsListResponse[
     lastProgressAt: latest.lastProgressAt ?? null,
     invariantViolation: latest.invariantViolation ?? null,
     pagesSanitised: latest.pagesSanitised ?? 0,
+    urlsDetectorFailed: latest.urlsDetectorFailed ?? 0,
+    cancelledAt: latest.cancelledAt ?? null,
   }
 }
 

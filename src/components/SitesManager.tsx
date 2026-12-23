@@ -9,6 +9,7 @@ import {
   normaliseDomain, ConnectedSite
 } from '@/lib/connected-sites'
 import { SITE_JURISDICTION_OPTIONS } from '@/lib/compliance/jurisdiction'
+import { AUDIT_LABEL, type FixesState } from '@/lib/site-fix-status'
 
 // Only the non-secret columns — wp_app_password is REVOKEd from the browser
 // role at the database level, so selecting it here would error.
@@ -54,6 +55,7 @@ function IconStar({ className }: { className?: string }) {
 export function SitesManager() {
   const [sites, setSites] = useState<ConnectedSite[]>([])
   const [connections, setConnections] = useState<Record<string, SiteConnection>>({})
+  const [fixStatus, setFixStatus] = useState<Record<string, { audit: string; fixes: FixesState }>>({})
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [domain, setDomain] = useState('')
@@ -94,6 +96,15 @@ export function SitesManager() {
     setConnections(
       Object.fromEntries((conns || []).map((c: SiteConnection) => [c.site_id, c]))
     )
+    try {
+      const res = await fetch('/api/sites/fix-status', { cache: 'no-store' })
+      if (res.ok) {
+        const body = (await res.json()) as { sites?: Record<string, { audit: string; fixes: FixesState }> }
+        setFixStatus(body.sites ?? {})
+      }
+    } catch {
+      /* rows fall back to the connection alone */
+    }
     setLoading(false)
   }
 
@@ -172,7 +183,7 @@ export function SitesManager() {
           <h3 className="text-base font-semibold text-gray-900">Your Sites</h3>
           <p className="text-xs text-gray-500 mt-0.5">
             Add each host you want audited. Connecting Search Console (below) can also add
-            every property on your Google account at once. Use Connect on a site to see which
+            every property on your Google account at once. Use Connect for fixes on a site to see which
             platform it runs and whether automatic fixes are available for it.
           </p>
         </div>
@@ -228,7 +239,9 @@ export function SitesManager() {
               <div className="flex items-center gap-2 min-w-0">
                 <IconGlobe className="w-4 h-4 text-gray-400 flex-shrink-0" />
                 <span className="text-sm font-medium text-gray-800 truncate">{site.domain}</span>
-                <span className="text-xs text-gray-400 capitalize flex-shrink-0">({site.brand})</span>
+                {site.brand?.trim() && (
+                  <span className="text-xs text-gray-400 capitalize flex-shrink-0">({site.brand.trim()})</span>
+                )}
                 {site.isPrimary && (
                   <span className="text-xs bg-orange-50 text-orange-600 px-2 py-0.5 rounded-full flex items-center gap-1 flex-shrink-0">
                     <IconStar className="w-3 h-3" /> Primary
@@ -244,7 +257,7 @@ export function SitesManager() {
                 >
                   {connections[site.id]
                     ? `✓ ${connections[site.id].cms_type} · Platform and fixes`
-                    : 'Connect'}
+                    : 'Connect for fixes'}
                 </button>
                 {!site.isPrimary && (
                   <button
@@ -265,6 +278,16 @@ export function SitesManager() {
                   <IconTrash className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+            <div className="text-xs text-gray-500 space-y-0.5" data-testid="site-audit-fixes">
+              <p>{AUDIT_LABEL}</p>
+              <p>
+                Automatic fixes:{' '}
+                {fixStatus[site.id]?.fixes.label ??
+                  (connections[site.id]?.cms_type === 'github'
+                    ? 'Connected via GitHub'
+                    : 'Not connected: connect to let SEORANKO open fix PRs')}
+              </p>
             </div>
             <div className="flex items-center gap-2 pl-6">
               {site.reportShareToken ? (

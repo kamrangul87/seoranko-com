@@ -241,6 +241,8 @@ export type CrawlRunStatus =
   | 'complete'
   | 'failed'
   | 'partial'
+  /** Owner pressed "Cancel crawl" — terminal; never a complete check. */
+  | 'cancelled'
 
 /** What the run is doing right now (shown on the Audit page). */
 export type CrawlProgressPhase =
@@ -251,6 +253,7 @@ export type CrawlProgressPhase =
   | 'complete'
   | 'partial'
   | 'failed'
+  | 'cancelled'
 
 export type CrawlUrlJobStatus =
   | 'queued'
@@ -275,6 +278,8 @@ export type CoverageNote = {
     | 'render_failed'
     | 'rendered'
     | 'render_deferred'
+    /** Fetched, but the page's checks did not finish (shown as "Not fully checked"). */
+    | 'detector_failed'
   detail: string
   url?: string
 }
@@ -435,6 +440,10 @@ export type CrawlRunRecord = {
   pagesSanitised?: number
   tickCount?: number
   lastProgressAt?: string | null
+  /** Pages fetched but not fully checked (detector_failed). Subset of urlsFailed. */
+  urlsDetectorFailed?: number
+  cancelledAt?: string | null
+  cancelledBy?: string | null
 }
 
 export type CrawlUrlJob = {

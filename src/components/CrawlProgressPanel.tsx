@@ -12,17 +12,38 @@
 
 import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
 import {
+  crawlCounters,
+  crawlCountsLine,
   crawlPhaseLabel,
   crawlProgressView,
   formatEta,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 
+/** Confirmation shown once before cancelling. */
+export const CANCEL_CRAWL_CONFIRM = 'Stop this crawl? Pages already checked are kept.'
+
 type Crawl = NonNullable<FindingsListResponse['crawl']>
 
-const FAILURE_CODES = new Set(['fetch_failure', 'stream_incomplete', 'crawler_backoff', 'render_failed'])
+const FAILURE_CODES = new Set([
+  'fetch_failure',
+  'detector_failed',
+  'stream_incomplete',
+  'crawler_backoff',
+  'render_failed',
+])
 
-export function CrawlProgressPanel({ crawl }: { crawl: Crawl }) {
+export function CrawlProgressPanel({
+  crawl,
+  onCancel,
+  cancelling,
+}: {
+  crawl: Crawl
+  /** Site owner only (the server checks ownership again). */
+  onCancel?: () => void
+  cancelling?: boolean
+}) {
   const running = crawl.status === 'queued' || crawl.status === 'running'
+  const k = crawlCounters(crawl)
   const v = crawlProgressView({
     urlsCrawled: crawl.urlsCrawled,
     urlsFailed: crawl.urlsFailed,
@@ -39,11 +60,28 @@ export function CrawlProgressPanel({ crawl }: { crawl: Crawl }) {
       data-testid="crawl-progress"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium">{crawlPhaseLabel(crawl.progressPhase, crawl.status)}</span>
-        <span className="text-foreground-secondary">
-          {v.attempted} of {v.discovered} pages
-          {(crawl.urlsFailed ?? 0) > 0 ? ` · ${crawl.urlsFailed} failed` : ''}
-          {(crawl.pagesRendered ?? 0) > 0 ? ` · ${crawl.pagesRendered} rendered` : ''}
+        <span className="font-medium">
+          {crawl.status === 'cancelled' && crawl.partialReason
+            ? crawl.partialReason
+            : crawlPhaseLabel(crawl.progressPhase, crawl.status)}
+        </span>
+        <span className="flex items-center gap-3 text-foreground-secondary">
+          <span data-testid="crawl-counts">
+            {crawlCountsLine(k)}
+            {(crawl.pagesRendered ?? 0) > 0 ? ` · ${crawl.pagesRendered} rendered` : ''}
+          </span>
+          {running && onCancel && (
+            <button
+              type="button"
+              disabled={cancelling}
+              onClick={() => {
+                if (window.confirm(CANCEL_CRAWL_CONFIRM)) onCancel()
+              }}
+              className="rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground hover:bg-muted disabled:opacity-50"
+            >
+              {cancelling ? 'Cancelling…' : 'Cancel crawl'}
+            </button>
+          )}
         </span>
       </div>
       <div
@@ -71,7 +109,7 @@ export function CrawlProgressPanel({ crawl }: { crawl: Crawl }) {
           </span>
         )}
       </div>
-      {!running && crawl.partialReason && (
+      {!running && crawl.status !== 'cancelled' && crawl.partialReason && (
         <p className="mt-2 text-foreground-secondary">Stopped early: {crawl.partialReason}</p>
       )}
       {!running && failed.length > 0 && (

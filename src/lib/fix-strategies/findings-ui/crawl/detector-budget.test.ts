@@ -108,7 +108,10 @@ describe('Phase 4b detector budget', () => {
     const r = (await store.getRun(run.id))!
     expect(r.urlsCrawled).toBe(0)
     expect(r.urlsFailed).toBe(3)
-    expect(r.partialReason).toBe('not fully checked: 3 page(s) detector_failed')
+    expect(r.partialReason).toBe('Not fully checked: 3 page(s) — checks timed out or failed')
+    expect(r.urlsDetectorFailed).toBe(3)
+    expect(r.coverageNotes.filter((n) => n.code === 'detector_failed').every((n) => n.detail === 'Not fully checked: checks timed out')).toBe(true)
+    expect(r.coverageNotes.some((n) => n.code === 'fetch_failure' && /detector/.test(n.detail))).toBe(false)
   })
 
   it('progress counters match the job rows after every batch (not only at tick end)', async () => {
