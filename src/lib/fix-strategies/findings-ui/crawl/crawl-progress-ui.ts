@@ -201,3 +201,67 @@ export function crawlCountsLine(k: CrawlCounters): string {
   if (k.found > k.discovered) parts.push(`${k.found} found`)
   return parts.join(' · ')
 }
+
+/**
+ * Result of the Audit page's status read. Anything but `ok` means the crawl
+ * state is UNKNOWN: never show the idle state, never enable "Run crawl".
+ */
+export type CrawlStatusState = 'loading' | 'ok' | 'expired' | 'unavailable'
+
+/** HTTP status of the status request (null = network error). */
+export function crawlStatusStateFor(httpStatus: number | null): CrawlStatusState {
+  if (httpStatus == null) return 'unavailable'
+  if (httpStatus === 401 || httpStatus === 403) return 'expired'
+  if (httpStatus >= 200 && httpStatus < 300) return 'ok'
+  return 'unavailable'
+}
+
+export const CRAWL_STATUS_MESSAGES = {
+  expired: 'Your session expired: sign in again',
+  unavailable: "Can't load crawl status",
+} as const
+
+/** "Run crawl" only after a successful status read shows no active crawl. */
+export function canStartCrawl(input: {
+  statusState: CrawlStatusState
+  crawlStatus: string | null | undefined
+  crawling: boolean
+  hasTarget: boolean
+}): boolean {
+  if (input.statusState !== 'ok') return false
+  if (input.crawlStatus === 'queued' || input.crawlStatus === 'running') return false
+  return input.hasTarget && !input.crawling
+}
+
+/** Post-crawl step in plain words: "Analysing results: step 3 of 9 (robots.txt)". */
+export function postCrawlStepLabel(
+  phase: string | null | undefined,
+  phases: readonly string[],
+): string | null {
+  if (!phase || phase === 'done') return null
+  const visible = phases
+  const i = visible.indexOf(phase)
+  if (i < 0) return 'Analysing results'
+  const name = POST_CRAWL_STEP_NAMES[phase]
+  return `Analysing results: step ${i + 1} of ${visible.length}${name ? ` (${name})` : ''}`
+}
+
+const POST_CRAWL_STEP_NAMES: Record<string, string> = {
+  persist_inspection: 'reading sitemaps',
+  persist_graph: 'mapping internal links',
+  link_status: 'checking link targets',
+  topic_22: 'robots.txt',
+  topic_24: 'sitemap reachable',
+  topic_25: 'sitemap XML',
+  topic_28: 'sitemap in robots.txt',
+  topic_26: 'sitemap URLs',
+  topic_15: 'canonical targets',
+  topic_19: 'noindex pages',
+  topic_21: 'blocked resources',
+  topic_55_59: 'Search Console',
+  topic_71: 'pagination',
+  topic_72: 'privacy and consent',
+  full_snapshot: 'whole-site checks',
+  rollup: 'grouping findings',
+  resolve_sources: 'linking findings to source files',
+}

@@ -114,7 +114,7 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
 
       const { data: crawls } = await sb
         .from('fix_strategies_crawl_runs')
-        .select('id, site_id, status, updated_at, tick_lease_until, last_progress_at')
+        .select('id, site_id, status, updated_at, tick_lease_until, last_progress_at, next_tick_not_before')
         .in('status', [...CRAWL_ACTIVE])
         .order('last_progress_at', { ascending: true, nullsFirst: true })
         .limit(200)
@@ -125,6 +125,7 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
           siteId: r.site_id ? String(r.site_id) : null,
           lastProgressAt: String(r.last_progress_at || r.updated_at),
           leaseUntil: r.tick_lease_until ? String(r.tick_lease_until) : null,
+          notBefore: r.next_tick_not_before ? String(r.next_tick_not_before) : null,
         })
       }
 
@@ -196,6 +197,11 @@ export function createSupabaseHeartbeatDeps(): HeartbeatDeps {
     },
 
     async claimRun(kind, id, leaseUntilIso) {
+      if (kind === 'crawl') {
+        // Global concurrent-tick cap + backoff apply to the inline fallback too.
+        const { claimCrawlTickCapped } = await import('./claim-tick-lease')
+        return (await claimCrawlTickCapped(id)) === 'claimed'
+      }
       const sb = createServiceRoleClient()
       const { data, error } = await sb.rpc('claim_run_tick', {
         p_kind: kind,

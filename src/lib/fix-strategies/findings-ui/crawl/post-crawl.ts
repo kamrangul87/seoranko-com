@@ -24,6 +24,7 @@ import {
 } from '@/lib/fix-strategies/shared'
 import { detectTrailingSlashDuplicates, detectIndexHtmlDuplicates } from '@/lib/fix-strategies/topic-8'
 import { createCrawlEvidenceSource } from './crawl-evidence-source'
+import { compactInternalEmits } from './emit-compaction'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import type { RobotsRules } from './crawler-identity'
 import { resolveDuplicateUrlArtefactPath } from '@/lib/fix-strategies/duplicate-url'
@@ -169,7 +170,8 @@ type PhaseCtx = {
   fetchDeps: ReturnType<typeof makeGapFetchDeps>
   deadlineAt: number
   cursor: PostCrawlCursor
-  priorEmits: DetectorEmit[]
+  /** Lazy: only the GSC phase needs the run's prior emits (was read every tick). */
+  loadPriorEmits: () => Promise<DetectorEmit[]>
   jobs: CrawlJobSummary[]
   robotsRules: RobotsRules
 }
@@ -211,11 +213,24 @@ export async function advancePostCrawlPhases(
      */
     sharedTickWithUrlWork?: boolean
     /** Prior run emits (for topic 57 independent-findings linkage). */
-    priorEmits?: DetectorEmit[]
+    priorEmits?: DetectorEmit[] | (() => Promise<DetectorEmit[]>)
     /** Every job of the run (no bodies) — link_status evidence source. */
     jobs?: CrawlJobSummary[]
     /** Never probe robots-disallowed link targets. */
     robotsRules?: RobotsRules
+    /**
+     * Called after every phase / batch with the state so far, so progress is
+     * persisted per batch (a tick killed mid-way keeps its finished phases).
+     * Topic emits passed here are drained (not returned again).
+     */
+    onCheckpoint?: (state: {
+      phase: PostCrawlPhase
+      cursor: PostCrawlCursor | null
+      sitemapInspection: unknown | null
+      linkGraph: unknown | null
+      topicEmits: PostCrawlAdvanceResult['topicEmits']
+      notes: CoverageNote[]
+    }) => Promise<void>
   },
 ): Promise<PostCrawlAdvanceResult> {
   const deadlineAt =
@@ -246,6 +261,12 @@ export async function advancePostCrawlPhases(
     }
   }
 
+  let priorEmitsMemo: Promise<DetectorEmit[]> | null = null
+  const loadPriorEmits = () => {
+    const p = input.priorEmits
+    priorEmitsMemo ??= typeof p === 'function' ? p() : Promise.resolve(p ?? [])
+    return priorEmitsMemo
+  }
   const usableHtml = usableHtmlPages(input.pages)
   const fetchDeps = makeGapFetchDeps({ robotsRules: input.robotsRules })
 
@@ -259,12 +280,24 @@ export async function advancePostCrawlPhases(
     fetchDeps,
     deadlineAt,
     cursor,
-    priorEmits: input.priorEmits ?? [],
+    loadPriorEmits,
     jobs: input.jobs ?? [],
     robotsRules: input.robotsRules ?? { disallows: [], allows: [] },
   })
 
+  let firstIteration = true
   while (phase !== 'done' && Date.now() < deadlineAt) {
+    if (!firstIteration && input.onCheckpoint) {
+      await input.onCheckpoint({
+        phase,
+        cursor: Object.keys(cursor).length ? cursor : null,
+        sitemapInspection: serializedInspection,
+        linkGraph: serializedGraph,
+        topicEmits: topicEmits.splice(0, topicEmits.length),
+        notes: [...notes],
+      })
+    }
+    firstIteration = false
     // Full-snapshot must run on its own tick after graph is persisted —
     // never share a tick with URL work or cursor phases (chunked graphs
     // invented orphans once already).
@@ -857,7 +890,7 @@ async function runGscTopics(ctx: PhaseCtx): Promise<DetectorEmit[]> {
   }
 
   const independentFindingsByUrl = new Map<string, string[]>()
-  for (const e of [...ctx.priorEmits, ...out]) {
+  for (const e of [...(await ctx.loadPriorEmits()), ...out]) {
     if (e.bucket === 'internal') continue
     if (!e.pageUrl || !e.verdict) continue
     const norm =
@@ -1326,10 +1359,11 @@ export async function persistPostCrawlTopicEmits(
   topicEmits: PostCrawlAdvanceResult['topicEmits'],
 ): Promise<void> {
   for (const te of topicEmits) {
+    const emits = compactInternalEmits(te.emits)
     if (te.mode === 'replace') {
-      await store.replaceRunEmitsForTopic(runId, te.topicId, te.emits)
-    } else if (te.emits.length > 0) {
-      await store.appendRunEmits(runId, te.emits)
+      await store.replaceRunEmitsForTopic(runId, te.topicId, emits)
+    } else if (emits.length > 0) {
+      await store.appendRunEmits(runId, emits)
     }
   }
 }
@@ -1354,7 +1388,34 @@ export async function applyPostCrawlTick(
   input: ApplyPostCrawlTickInput,
 ): Promise<PostCrawlAdvanceResult> {
   const { store, run, pages } = input
-  const priorEmits = await store.listRunEmits(run.id)
+  const priorEmits = () => store.listRunEmits(run.id)
+  let lastInspection = run.sitemapInspection
+  let lastGraph = run.linkGraph
+  const persist = async (state: {
+    phase: PostCrawlPhase
+    cursor: PostCrawlCursor | null
+    sitemapInspection: unknown | null
+    linkGraph: unknown | null
+    topicEmits: PostCrawlAdvanceResult['topicEmits']
+  }) => {
+    await persistPostCrawlTopicEmits(store, run.id, state.topicEmits)
+    const patch: Partial<CrawlRunRecord> = {
+      postCrawlPhase: state.phase,
+      postCrawlCursor: state.cursor,
+      lastProgressAt: new Date().toISOString(),
+    }
+    // Large JSON (link graph ~2.6 MB on a 167-page shop) only when it changed.
+    if (state.sitemapInspection !== lastInspection) {
+      patch.sitemapInspection = state.sitemapInspection
+      lastInspection = state.sitemapInspection
+    }
+    if (state.linkGraph !== lastGraph) {
+      patch.linkGraph = state.linkGraph
+      lastGraph = state.linkGraph
+    }
+    const ok = await store.updateActiveRun(run.id, patch)
+    if (!ok) throw new Error('run no longer active')
+  }
   const adv = await advancePostCrawlPhases({
     origin: run.origin,
     pages,
@@ -1368,16 +1429,25 @@ export async function applyPostCrawlTick(
     priorEmits,
     jobs: input.jobs,
     robotsRules: input.robotsRules,
+    onCheckpoint: persist,
   })
+  await persist(adv)
 
-  await persistPostCrawlTopicEmits(store, run.id, adv.topicEmits)
-
-  await store.updateRun(run.id, {
-    postCrawlPhase: adv.phase,
-    postCrawlCursor: adv.cursor,
-    sitemapInspection: adv.sitemapInspection,
-    linkGraph: adv.linkGraph,
-  })
+  // A phase that threw was skipped by advancePostCrawlPhases — record it as a
+  // post-crawl check that did not run (listed in "Complete with errors").
+  const failedPhases = adv.notes
+    .map((n) => n.detail.match(/^post-crawl phase (\S+) failed: (.*)$/))
+    .filter((m): m is RegExpMatchArray => m != null)
+  if (failedPhases.length > 0) {
+    const fresh = (await store.getRun(run.id)) ?? run
+    const errors = [...(fresh.postCrawlErrors ?? [])]
+    for (const m of failedPhases) {
+      if (!errors.some((e) => e.phase === m[1])) {
+        errors.push({ phase: m[1]!, reason: m[2]!.slice(0, 300), at: new Date().toISOString() })
+      }
+    }
+    await store.updateActiveRun(run.id, { postCrawlErrors: errors })
+  }
 
   return adv
 }

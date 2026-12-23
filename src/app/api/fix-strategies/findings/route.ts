@@ -77,6 +77,8 @@ function crawlPayload(latest: CrawlRunRecord): NonNullable<FindingsListResponse[
     pagesSanitised: latest.pagesSanitised ?? 0,
     urlsDetectorFailed: latest.urlsDetectorFailed ?? 0,
     cancelledAt: latest.cancelledAt ?? null,
+    postCrawlPhase: latest.postCrawlPhase ?? null,
+    postCrawlErrors: (latest.postCrawlErrors ?? []).map((e) => ({ phase: e.phase, reason: e.reason })),
   }
 }
 

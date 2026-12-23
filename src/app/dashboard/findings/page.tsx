@@ -18,8 +18,12 @@ import {
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { CrawlProgressPanel } from '@/components/CrawlProgressPanel'
 import {
+  CRAWL_STATUS_MESSAGES,
+  canStartCrawl,
   crawlCounters,
   crawlCountsLine,
+  crawlStatusStateFor,
+  type CrawlStatusState,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
 import { shouldShowFixMySiteButton } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
@@ -106,6 +110,8 @@ export default function FindingsListPage() {
   const [loading, setLoading] = useState(false)
   const [crawling, setCrawling] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  // Unknown until a status read succeeds — never shown as idle.
+  const [statusState, setStatusState] = useState<CrawlStatusState>('loading')
   const tickAbort = useRef(false)
   /** Prevents double auto-resume for the same runId. */
   const resumedRunId = useRef<string | null>(null)
@@ -159,20 +165,31 @@ export default function FindingsListPage() {
     quiet = false,
   ) => {
     if (!id) return
-    if (!quiet) setLoading(true)
+    if (!quiet) {
+      setLoading(true)
+      // A different site/origin: unknown until its status read succeeds.
+      setData(null)
+      setStatusState('loading')
+    }
     setError(null)
     try {
       const q = new URLSearchParams({ siteId: id })
       if (informational) q.set('informational', '1')
-      const res = await fetch(`/api/fix-strategies/findings?${q}`)
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(body.error || `HTTP ${res.status}`)
+      let res: Response
+      try {
+        res = await fetch(`/api/fix-strategies/findings?${q}`)
+      } catch {
+        setStatusState('unavailable')
+        return
       }
+      const state = crawlStatusStateFor(res.status)
+      setStatusState(state)
+      // 401 / 5xx: keep what we last knew; the status line says it is unknown.
+      if (state !== 'ok') return
       setData((await res.json()) as FindingsListResponse)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load findings')
-      setData(null)
+      setStatusState('unavailable')
     } finally {
       setLoading(false)
     }
@@ -181,22 +198,31 @@ export default function FindingsListPage() {
   const loadDetect = useCallback(
     async (origin: string, informational: boolean, quiet = false) => {
       if (!origin) return
-      if (!quiet) setLoading(true)
+      if (!quiet) {
+        setLoading(true)
+        setData(null)
+        setStatusState('loading')
+      }
       setError(null)
       try {
         const q = new URLSearchParams({ detectOrigin: origin })
         if (informational) q.set('informational', '1')
-        const res = await fetch(`/api/fix-strategies/findings?${q}`)
-        if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as { error?: string }
-          throw new Error(body.error || `HTTP ${res.status}`)
+        let res: Response
+        try {
+          res = await fetch(`/api/fix-strategies/findings?${q}`)
+        } catch {
+          setStatusState('unavailable')
+          return
         }
+        const state = crawlStatusStateFor(res.status)
+        setStatusState(state)
+        if (state !== 'ok') return
         const body = (await res.json()) as FindingsListResponse
         setData(body)
         if (body.origin) setDetectOrigin(body.origin)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to load findings')
-        setData(null)
+        setStatusState('unavailable')
       } finally {
         setLoading(false)
       }
@@ -480,15 +506,21 @@ export default function FindingsListPage() {
               : { siteId, action: 'tick', runId },
           ),
         })
+        // Read-only status poll — the server never ticks for the page.
+        const pollState = crawlStatusStateFor(tickRes.status)
+        if (pollState !== 'ok') {
+          setStatusState(pollState)
+          if (pollState === 'expired') break
+          guard--
+          await new Promise((r) => setTimeout(r, 10_000))
+          continue
+        }
         const tickBody = (await tickRes.json()) as {
           error?: string
           done?: boolean
           origin?: string
           skipped?: boolean
           reason?: string
-        }
-        if (!tickRes.ok) {
-          throw new Error(tickBody.error || 'Crawl tick failed')
         }
         // A server-chained tick holds the lease — the crawl is advancing
         // without this tab. Wait and refresh; this does not use up the guard.
@@ -511,6 +543,8 @@ export default function FindingsListPage() {
           await loadConnected(siteId, includeInformational, true)
         }
         if (tickBody.done) break
+        guard--
+        await new Promise((r) => setTimeout(r, 5_000))
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Crawl failed')
@@ -601,11 +635,12 @@ export default function FindingsListPage() {
 
   // A new crawl never overlaps an active one (the server enforces it too).
   const crawlActive = crawl?.status === 'queued' || crawl?.status === 'running'
-  const canRun =
-    !crawlActive &&
-    (mode === 'connected'
-      ? Boolean(siteId) && !crawling
-      : Boolean(detectUrl.trim()) && !crawling)
+  const canRun = canStartCrawl({
+    statusState,
+    crawlStatus: crawl?.status,
+    crawling,
+    hasTarget: mode === 'connected' ? Boolean(siteId) : Boolean(detectUrl.trim()),
+  })
 
   async function cancelCrawl() {
     const runId = crawl?.runId
@@ -736,7 +771,33 @@ export default function FindingsListPage() {
             </button>
           </div>
 
-          {crawlActive && (
+          {statusState === 'expired' && (
+            <div className="mb-4 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" role="alert">
+              {CRAWL_STATUS_MESSAGES.expired}.{' '}
+              <a href="/login" className="text-accent-text underline">
+                Sign in
+              </a>
+            </div>
+          )}
+          {statusState === 'unavailable' && (
+            <div className="mb-4 flex items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" role="alert">
+              <span>{CRAWL_STATUS_MESSAGES.unavailable}.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (mode === 'detect') {
+                    if (detectOrigin) void loadDetect(detectOrigin, includeInformational)
+                  } else if (siteId) {
+                    void loadConnected(siteId, includeInformational)
+                  }
+                }}
+                className="rounded-md border border-border px-2 py-0.5 text-xs hover:bg-muted"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {statusState === 'ok' && crawlActive && (
             <p className="mb-2 text-sm text-foreground-secondary">
               A crawl is already running: cancel it to start again.
             </p>

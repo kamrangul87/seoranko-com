@@ -6,13 +6,14 @@
  * the previous tick when work remains (immediate chaining), by the minute
  * heartbeat, and after a crawl starts. Responds at once:
  *   202 accepted — this invocation holds the lease and works in waitUntil
- *   409 lease_held — another tick is already running; nothing was done
+ *   409 lease_held — another tick is already running (or backoff); nothing done
+ *   429 global_cap — too many crawl ticks running across all runs; nothing done
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { waitUntil } from '@vercel/functions'
 import { requireCronSecret } from '@/lib/cron-auth'
-import { claimTickLease, releaseTickLease } from '@/lib/run-heartbeat'
+import { claimCrawlTickCapped, releaseTickLease } from '@/lib/run-heartbeat'
 import { processCrawlTick } from '@/lib/fix-strategies/findings-ui/crawl/orchestrator'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import {
@@ -38,10 +39,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'runId (uuid) is required' }, { status: 400 })
   }
 
-  // Claim here so the caller learns at once whether this tick will run.
-  const claimed = await claimTickLease('crawl', runId)
-  if (!claimed) {
-    console.info('[crawl-tick] lease held — another tick is running; exiting', { runId })
+  // Claim here so the caller learns at once whether this tick will run:
+  // one tick per run (lease + backoff) and a global cap across all runs.
+  const claim = await claimCrawlTickCapped(runId)
+  if (claim === 'global_cap') {
+    console.info('[crawl-tick] global concurrent-tick cap reached; exiting', { runId })
+    return NextResponse.json({ runId, skipped: true, reason: 'global_cap' }, { status: 429 })
+  }
+  if (claim !== 'claimed') {
+    console.info('[crawl-tick] lease held (or backing off) — not ticking; exiting', { runId })
     return NextResponse.json({ runId, skipped: true, reason: 'lease_held' }, { status: 409 })
   }
 

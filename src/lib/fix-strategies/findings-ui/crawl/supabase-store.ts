@@ -198,6 +198,9 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
     urlsDetectorFailed: Number(row.urls_detector_failed ?? 0),
     cancelledAt: (row.cancelled_at as string | null) ?? null,
     cancelledBy: (row.cancelled_by as string | null) ?? null,
+    noProgressTicks: Number(row.no_progress_ticks ?? 0),
+    nextTickNotBefore: (row.next_tick_not_before as string | null) ?? null,
+    postCrawlErrors: (row.post_crawl_errors as CrawlRunRecord['postCrawlErrors']) ?? [],
   }
 }
 
@@ -332,6 +335,9 @@ function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
   if (patch.urlsDetectorFailed != null) row.urls_detector_failed = patch.urlsDetectorFailed
   if (patch.cancelledAt !== undefined) row.cancelled_at = patch.cancelledAt
   if (patch.cancelledBy !== undefined) row.cancelled_by = patch.cancelledBy
+  if (patch.noProgressTicks != null) row.no_progress_ticks = patch.noProgressTicks
+  if (patch.nextTickNotBefore !== undefined) row.next_tick_not_before = patch.nextTickNotBefore
+  if (patch.postCrawlErrors !== undefined) row.post_crawl_errors = pgJson(patch.postCrawlErrors)
   if (patch.postCrawlPhase !== undefined)
     row.post_crawl_phase = patch.postCrawlPhase
   if (patch.postCrawlCursor !== undefined)
@@ -351,6 +357,7 @@ export function createSupabaseFindingsStore(
   const db = () => client ?? createServiceRoleClient()
 
   return {
+    backend: 'supabase',
     async createRun({ siteId, userId, origin, detectOnly, trigger }) {
       const originNorm = origin.replace(/\/$/, '')
       const { data, error } = await db()
@@ -593,7 +600,7 @@ export function createSupabaseFindingsStore(
       // statement timeout" in post-crawl).
       const data = await selectAllKeyset<Record<string, unknown>>({
         label: 'listJobsForRun',
-        sortColumn: 'created_at',
+        // (run_id, id) keyset: index condition, not a filter (see migration 20261223160000).
         pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
         build: () =>
           db().from('fix_strategies_crawl_url_jobs').select('*').eq('run_id', runId),
@@ -604,7 +611,7 @@ export function createSupabaseFindingsStore(
     async listJobSummariesForRun(runId) {
       const data = await selectAllKeyset<Record<string, unknown>>({
         label: 'listJobSummariesForRun',
-        sortColumn: 'created_at',
+        // (run_id, id) keyset: index condition, not a filter (see migration 20261223160000).
         build: () =>
           db()
             .from('fix_strategies_crawl_url_jobs')
@@ -1004,7 +1011,7 @@ export function createSupabaseFindingsStore(
       // made 13 findings flap resolved → regressed.
       const data = await selectAllKeyset<Record<string, unknown>>({
         label: 'listRunEmits',
-        sortColumn: 'created_at',
+        // (run_id, id) keyset: index condition, not a filter (see migration 20261223160000).
         build: () =>
           db()
             .from('fix_strategies_run_emits')

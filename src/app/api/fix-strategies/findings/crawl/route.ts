@@ -4,7 +4,6 @@ import { cookies } from 'next/headers'
 import {
   CRAWL_URL_CHUNK_SIZE,
   startCrawlRun,
-  processCrawlTick,
   failAbandonedCrawlRuns,
   getFindingsStore,
 } from '@/lib/fix-strategies/findings-ui/crawl'
@@ -15,7 +14,12 @@ import {
 } from '@/lib/fix-strategies/findings-ui/crawl/rate-limit'
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { PlanLimits } from '@/lib/stripe/plan-limits'
-import { claimTickLease, releaseTickLease } from '@/lib/run-heartbeat'
+import { releaseTickLease } from '@/lib/run-heartbeat'
+import { crawlPollStatus } from '@/lib/fix-strategies/findings-ui/crawl/poll-status'
+import {
+  ACTIVE_CRAWL_MESSAGE,
+  findActiveCrawlRun,
+} from '@/lib/fix-strategies/findings-ui/crawl/active-crawl'
 import { scheduleCrawlTick } from '@/lib/fix-strategies/findings-ui/crawl/tick-runner'
 import {
   cancelCrawlRun,
@@ -63,8 +67,6 @@ async function resolvePlanLimits(user: { id: string; email?: string | null }): P
   }
 }
 
-/** A new crawl never resumes or overlaps an active one. */
-const ACTIVE_CRAWL_MESSAGE = 'A crawl is already running: cancel it to start again.'
 
 /** Owner-only cancel (ownership of the run/site is checked by the caller). */
 async function handleCancel(store: FindingsStore, runId: string, userId: string) {
@@ -151,9 +153,7 @@ export async function POST(request: Request) {
           store,
           await store.listRunsForDetectOrigin(user.id, origin),
         )
-        const active = (await store.listRunsForDetectOrigin(user.id, origin)).find(
-          (r) => r.status === 'queued' || r.status === 'running',
-        )
+        const active = findActiveCrawlRun(await store.listRunsForDetectOrigin(user.id, origin))
         if (active) {
           await releaseCrawlStart(user.id)
           return NextResponse.json(
@@ -215,26 +215,9 @@ export async function POST(request: Request) {
       ) {
         return NextResponse.json({ error: 'Run not found' }, { status: 404 })
       }
-      const claimed = await claimTickLease('crawl', body.runId)
-      if (!claimed) {
-        return NextResponse.json({
-          runId: body.runId,
-          status: run.status,
-          processedThisTick: 0,
-          remainingQueued: 0,
-          done: false,
-          skipped: true,
-          reason: 'lease_held',
-          detectOnly: true,
-          origin: run.origin,
-        })
-      }
-      try {
-        const tick = await processCrawlTick(body.runId, { store })
-        return NextResponse.json({ ...tick, detectOnly: true, origin: run.origin })
-      } finally {
-        await releaseTickLease('crawl', body.runId)
-      }
+      // Read-only poll: never runs or triggers a tick.
+      const polled = await crawlPollStatus(store, body.runId)
+      return NextResponse.json({ ...polled, detectOnly: true, origin: run.origin })
     }
 
     return NextResponse.json(
@@ -282,9 +265,7 @@ export async function POST(request: Request) {
         store,
         await store.listRunsForSite(siteId),
       )
-      const active = (await store.listRunsForSite(siteId)).find(
-        (r) => r.status === 'queued' || r.status === 'running',
-      )
+      const active = findActiveCrawlRun(await store.listRunsForSite(siteId))
       if (active) {
         await releaseCrawlStart(user.id)
         return NextResponse.json(
@@ -340,24 +321,8 @@ export async function POST(request: Request) {
     if (!run || run.userId !== user.id || run.siteId !== siteId) {
       return NextResponse.json({ error: 'Run not found' }, { status: 404 })
     }
-    const claimed = await claimTickLease('crawl', body.runId)
-    if (!claimed) {
-      return NextResponse.json({
-        runId: body.runId,
-        status: run.status,
-        processedThisTick: 0,
-        remainingQueued: 0,
-        done: false,
-        skipped: true,
-        reason: 'lease_held',
-      })
-    }
-    try {
-      const tick = await processCrawlTick(body.runId, { store })
-      return NextResponse.json(tick)
-    } finally {
-      await releaseTickLease('crawl', body.runId)
-    }
+    // Read-only poll: never runs or triggers a tick.
+    return NextResponse.json(await crawlPollStatus(store, body.runId))
   }
 
   return NextResponse.json(

@@ -66,6 +66,7 @@ function fakeClient(rows: Row[]) {
       const orders: Array<keyof Row> = []
       let runId = ''
       let after: { sort: string; id: string } | null = null
+      let afterId: string | null = null
       let lim = 1000
       const sortedPage = () => {
         request += 1
@@ -93,10 +94,16 @@ function fakeClient(rows: Row[]) {
           lim = n
           return q
         },
+        /** Keyset on the unique id: `id > Y` (index condition on (run_id, id)). */
+        gt(_col: string, v: string) {
+          afterId = v
+          return q
+        },
         then(resolve: (v: { data: unknown[]; error: null }) => void) {
           const a = after
           const page = sortedPage()
             .filter((r) => !a || r.created_at > a.sort || (r.created_at === a.sort && r.id > a.id))
+            .filter((r) => !afterId || r.id > afterId)
             .slice(0, Math.min(lim, 1000)) // PostgREST max-rows
             .map((r) => ({ id: r.id, created_at: r.created_at, payload: r.payload }))
           resolve({ data: page, error: null })

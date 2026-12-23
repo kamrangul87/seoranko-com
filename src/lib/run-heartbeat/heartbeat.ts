@@ -43,6 +43,8 @@ export type ScheduledRun = {
   needsHumanAttention?: boolean
   lastProgressAt: string
   leaseUntil: string | null
+  /** Crawl backoff after a no-progress tick: do not tick before this. */
+  notBefore?: string | null
 }
 
 export type HeartbeatDeps = {
@@ -64,7 +66,9 @@ export type HeartbeatDeps = {
    * its own 300 s function (that route claims the lease). `accepted` or
    * `lease_held` = handled; `failed` = fall back to the inline tick below.
    */
-  kickCrawl?: (id: string) => Promise<'accepted' | 'lease_held' | 'failed'>
+  kickCrawl?: (
+    id: string,
+  ) => Promise<'accepted' | 'lease_held' | 'busy' | 'loop_detected' | 'failed'>
 }
 
 export type HeartbeatResult = {
@@ -175,8 +179,14 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
       continue
     }
 
+    if (run.kind === 'crawl' && run.notBefore && Date.parse(run.notBefore) > nowMs) {
+      // Backing off after a no-progress tick.
+      skipped += 1
+      continue
+    }
+
     if (run.kind === 'crawl' && deps.kickCrawl) {
-      let kicked: 'accepted' | 'lease_held' | 'failed' = 'failed'
+      let kicked: 'accepted' | 'lease_held' | 'busy' | 'loop_detected' | 'failed' = 'failed'
       try {
         kicked = await deps.kickCrawl(run.id)
       } catch {
@@ -186,7 +196,8 @@ export async function runHeartbeat(deps: HeartbeatDeps): Promise<HeartbeatResult
         ticked.push({ kind: run.kind, id: run.id })
         continue
       }
-      if (kicked === 'lease_held') {
+      if (kicked === 'lease_held' || kicked === 'busy' || kicked === 'loop_detected') {
+        // busy = global concurrent-tick cap; never bypass it with an inline tick.
         skipped += 1
         continue
       }
