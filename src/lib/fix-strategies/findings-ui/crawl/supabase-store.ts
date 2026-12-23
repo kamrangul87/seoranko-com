@@ -14,7 +14,7 @@ import type {
   PersistedEvidenceRow,
   PersistedFindingRow,
 } from './constants'
-import { normalizeAssessedPageUrl, type FindingsStore } from './store'
+import type { FindingsStore } from './store'
 import type { DetectorEmit } from './run-detectors'
 import type { UrlObservationRecord } from './observation-timeline'
 import { idsToSupersedeAsPresentDuplicates } from './dedupe-present-findings'

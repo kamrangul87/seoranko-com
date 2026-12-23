@@ -4,6 +4,7 @@ import {
   resetMemoryFindingsStore,
   useMemoryFindingsStore,
 } from './crawl/index'
+import { crawledJobs } from './crawl/test-helpers'
 import type { RolledPersistCandidate } from './crawl/run-detectors'
 import {
   buildShareableReport,
@@ -181,7 +182,7 @@ describe('buildShareableReport', () => {
     await store.upsertFindings({ siteId: 'site-b', userId: 'user-a', runId: run2.id, findings: [], internalEvidence: [] })
     await store.resolveAbsentFindings({
       siteId: 'site-b', userId: 'user-a', runId: run2.id,
-      assessedPageUrls: ['https://example.com/page'], fullCoverage: true,
+      crawlStatus: 'complete', jobs: crawledJobs(['https://example.com/page']),
     })
 
     const report = await buildShareableReport({ siteId: 'site-b', origin: 'https://example.com', store, loadOutcomes })
