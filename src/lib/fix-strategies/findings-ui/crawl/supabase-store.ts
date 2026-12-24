@@ -564,6 +564,7 @@ export function createSupabaseFindingsStore(
     async updateUrlJob(jobId, patch) {
       const row: Record<string, unknown> = {}
       if (patch.status != null) row.status = patch.status
+      if (patch.attemptCount != null) row.attempt_count = patch.attemptCount
       if (patch.httpStatus !== undefined) row.http_status = patch.httpStatus
       if (patch.finalUrl !== undefined) row.final_url = patch.finalUrl
       if (patch.streamComplete !== undefined)

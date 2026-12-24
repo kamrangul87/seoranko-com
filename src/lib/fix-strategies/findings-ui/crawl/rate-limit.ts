@@ -129,9 +129,30 @@ export function effectivePageGapMs(urlOrOrigin: string): number {
  * - Page fetches (`kind: 'page'`, the default) are additionally spaced by the
  *   site's robots.txt Crawl-delay when that is stricter.
  */
+/**
+ * The host's next politeness turn would start after the caller's deadline.
+ * Not a fetch failure: the caller re-queues the URL for a later tick.
+ */
+export class HostSlotDeadlineError extends Error {
+  constructor(readonly host: string, readonly waitMs: number) {
+    super(`politeness_wait:${host}:${waitMs}ms`)
+    this.name = 'HostSlotDeadlineError'
+  }
+}
+
+export function isHostSlotDeadlineError(err: unknown): err is HostSlotDeadlineError {
+  return err instanceof HostSlotDeadlineError
+}
+
 export async function acquireHostFetchSlot(
   urlOrOrigin: string,
-  opts?: { kind?: 'page' | 'probe' },
+  opts?: {
+    kind?: 'page' | 'probe'
+    /** Give up (HostSlotDeadlineError) rather than start after this (epoch ms). */
+    deadlineAt?: number
+    /** Called once the slot is held — e.g. to start a request timeout. */
+    onAcquired?: () => void
+  },
 ): Promise<() => void> {
   const host = hostKey(urlOrOrigin)
   const kind = opts?.kind ?? 'page'
@@ -149,6 +170,7 @@ export async function acquireHostFetchSlot(
       hostLastAt.set(host, now)
       if (kind === 'page') hostLastPageAt.set(host, now)
       let released = false
+      opts?.onAcquired?.()
       return () => {
         if (released) return
         released = true
@@ -156,6 +178,9 @@ export async function acquireHostFetchSlot(
       }
     }
     const wait = Math.max(gap - sinceAny, pageGap - sincePage, 25)
+    if (opts?.deadlineAt != null && now + wait > opts.deadlineAt) {
+      throw new HostSlotDeadlineError(host, wait)
+    }
     await new Promise((r) => setTimeout(r, wait))
   }
 }

@@ -95,7 +95,7 @@ describe('crawl stall guards', () => {
     })
   })
 
-  it('cuts off a hanging page step and completes the run with that URL failed', async () => {
+  it('cuts off a hanging page step, retries it once, then completes the run with that URL failed', async () => {
     await expect(
       withStepTimeout(
         'fetch',
@@ -119,8 +119,12 @@ describe('crawl stall guards', () => {
       'https://example.com/hang',
     ])
 
-    crawlOneUrlMock.mockImplementation(async (url: string) => {
+    let hangAttempts = 0
+    crawlOneUrlMock.mockImplementation(async (url: string, opts?: { onSlotAcquired?: () => void }) => {
+      // Like crawlOneUrl: the request clock starts once the host slot is held.
+      opts?.onSlotAcquired?.()
       if (String(url).endsWith('/hang')) {
+        hangAttempts++
         await new Promise(() => {
           /* never resolves — step timeout must cut this off */
         })
@@ -128,12 +132,16 @@ describe('crawl stall guards', () => {
       return okPage(String(url))
     })
 
-    await processCrawlTick(run.id, {
-      store,
-      chunkSize: 2,
-      deadlineMs: 5_000,
-      stepTimeoutMs: 80,
-    })
+    // A timed-out fetch is re-queued once (transient), then failed.
+    for (let i = 0; i < 2; i++) {
+      await processCrawlTick(run.id, {
+        store,
+        chunkSize: 2,
+        deadlineMs: 5_000,
+        stepTimeoutMs: 80,
+      })
+    }
+    expect(hangAttempts).toBe(2)
     const jobs = await store.listJobsForRun(run.id)
     const hang = jobs.find((j) => j.url.endsWith('/hang'))
     const ok = jobs.find((j) => j.url.endsWith('/ok'))

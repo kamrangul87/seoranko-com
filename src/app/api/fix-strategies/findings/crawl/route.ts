@@ -102,22 +102,62 @@ async function handleCancel(store: FindingsStore, runId: string, userId: string)
  * Detect-only: { mode: 'detect', url, action: 'start' | 'tick', runId? }
  *   — public URL, no connected_sites row, no repo, no stored site credentials.
  */
+type CrawlPostBody = {
+  siteId?: string
+  mode?: 'detect' | 'connected'
+  url?: string
+  action?: 'start' | 'tick' | 'cancel'
+  runId?: string
+  maxUrls?: number
+}
+
 export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as CrawlPostBody
+  if (body.action !== 'start') return handlePost(body)
+  // A crawl start never fails silently: every outcome is logged here and the
+  // page shows the error (2026-12-24: a signed-out start returned 401 and the
+  // page wiped the message, so it looked like a no-op).
+  const target = body.mode === 'detect' ? { mode: 'detect', url: body.url } : { siteId: body.siteId }
+  let res: Response
+  try {
+    res = await handlePost(body)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    console.error('[crawl-start] failed', { ...target, status: 500, error: detail })
+    return NextResponse.json(
+      { error: `The crawl could not be started: ${detail}`, code: 'CRAWL_START_FAILED' },
+      { status: 500 },
+    )
+  }
+  const info = (await res.clone().json().catch(() => ({}))) as {
+    runId?: string
+    error?: string
+    code?: string
+  }
+  if (res.ok && info.runId) {
+    console.info('[crawl-start] started', { ...target, runId: info.runId })
+  } else {
+    console.warn('[crawl-start] refused', {
+      ...target,
+      status: res.status,
+      code: info.code ?? null,
+      error: info.error ?? null,
+      activeRunId: info.code === 'CRAWL_ACTIVE' ? info.runId : undefined,
+    })
+  }
+  return res
+}
+
+async function handlePost(body: CrawlPostBody): Promise<Response> {
   const supabase = authClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
-  const body = (await request.json().catch(() => ({}))) as {
-    siteId?: string
-    mode?: 'detect' | 'connected'
-    url?: string
-    action?: 'start' | 'tick' | 'cancel'
-    runId?: string
-    maxUrls?: number
+    return NextResponse.json(
+      { error: 'Your session expired: sign in again', code: 'UNAUTHORIZED' },
+      { status: 401 },
+    )
   }
 
   const detectOnly = body.mode === 'detect'
