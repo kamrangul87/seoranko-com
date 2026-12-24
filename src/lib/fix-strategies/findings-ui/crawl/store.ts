@@ -64,6 +64,13 @@ export type FindingsStore = {
   listRecoverableFailedRuns(limit: number): Promise<CrawlRunRecord[]>
   /** Clear stored page HTML of a finished run (batched). Returns rows cleared. */
   clearRunBodies(runId: string): Promise<number>
+  /** Replace every internal ("left alone") emit of a run with `emits`. */
+  replaceInternalRunEmits(runId: string, emits: DetectorEmit[]): Promise<void>
+  /**
+   * Delete the run's per-edge link rows (no reader; the run's link graph
+   * JSON keeps the same graph). Returns rows deleted.
+   */
+  deleteRunLinkEdges(runId: string): Promise<number>
   /** Queued/running runs only (light) — start guard, abandon sweep. */
   listActiveRuns(scope: RunScope): Promise<CrawlRunRecord[]>
   /**
@@ -413,6 +420,15 @@ export function createMemoryFindingsStore(): FindingsStore {
         )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, limit)
+    },
+
+    async replaceInternalRunEmits(runId, emits) {
+      const cur = state().runEmits.get(runId) ?? []
+      state().runEmits.set(runId, cur.filter((e) => e.bucket !== 'internal').concat(emits))
+    },
+
+    async deleteRunLinkEdges() {
+      return 0
     },
 
     async clearRunBodies(runId) {

@@ -7,6 +7,7 @@
 import { POST_CRAWL_PHASE_IDS, type CrawlRunRecord, type PostCrawlError } from './constants'
 import { COMPLETE_WITH_ERRORS, allPagesReached, postCrawlCheckLabel, skippedCheckLine } from './crawl-progress-ui'
 import { rollupAndClassify } from './run-detectors'
+import { finishRunStorage } from './run-storage'
 import type { FindingsStore } from './store'
 
 export async function publishPageFindings(
@@ -98,6 +99,7 @@ export async function recoverFailedRunsWithCheckedPages(
       partialReason: completeWithErrorsReason(errors),
       pageFindingsPublishedAt: run.pageFindingsPublishedAt ?? new Date().toISOString(),
     })
+    await finishRunStorage(store, run.id)
     console.info('[crawl-recover] failed run with checked pages → Complete with errors', {
       runId: run.id,
       checksNotRun: errors.length,
