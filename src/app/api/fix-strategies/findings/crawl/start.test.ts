@@ -19,6 +19,8 @@ import {
 
 const auth = vi.hoisted(() => ({ user: { id: 'owner-1', email: 'owner@example.test' } as { id: string; email: string } | null }))
 const SITE = { id: 'site-m', domain: 'shop.example.test', brand: '' }
+/** The store instance the routes use (so spies see their calls). */
+const storeRef = vi.hoisted(() => ({ store: null as unknown }))
 
 vi.mock('next/headers', () => ({ cookies: () => ({ get: () => undefined }) }))
 vi.mock('@/lib/supabase/ssr-client', () => ({
@@ -38,7 +40,7 @@ vi.mock('@/lib/fix-strategies/findings-ui/crawl', async (orig) => {
   const real = await orig<typeof import('@/lib/fix-strategies/findings-ui/crawl')>()
   return {
     ...real,
-    getFindingsStore: () => real.createMemoryFindingsStore(),
+    getFindingsStore: () => storeRef.store ?? real.createMemoryFindingsStore(),
     // Discovery hits the network; a started run is what matters here.
     startCrawlRun: async (input: { siteId: string | null; userId: string; origin: string; store: ReturnType<typeof real.createMemoryFindingsStore> }) => {
       const run = await input.store.createRun({ siteId: input.siteId, userId: input.userId, origin: input.origin })
@@ -124,6 +126,39 @@ describe('starting a crawl from the Audit page', () => {
     expect(crawlStartErrorFor(409, body).message).toBe('A crawl is already running: cancel it to start again.')
     expect(warn).toHaveBeenCalledWith('[crawl-start] refused', expect.objectContaining({ status: 409, activeRunId: first.runId }))
     warn.mockRestore()
+  })
+
+  it('Audit GET with 300 runs carrying large JSON answers in < 1 s and never reads run history', async () => {
+    const store = createMemoryFindingsStore()
+    const bigGraph = { nodes: Array.from({ length: 20_000 }, (_, i) => ({ url: `https://shop.example.test/p/${i}`, inbound: i })) }
+    for (let i = 0; i < 300; i++) {
+      const r = await store.createRun({ siteId: SITE.id, userId: 'owner-1', origin: 'https://shop.example.test' })
+      await store.updateRun(r.id, {
+        status: i % 3 === 0 ? 'complete' : 'failed',
+        linkGraph: bigGraph,
+        sitemapInspection: { locs: bigGraph.nodes.map((n) => n.url) },
+        coverageNotes: Array.from({ length: 200 }, (_, k) => ({ code: 'fetch_failure' as const, detail: `note ${k}` })),
+        finishedAt: new Date().toISOString(),
+      })
+    }
+    storeRef.store = store
+    const history = vi.spyOn(store, 'listRunsForSite')
+    const audit = vi.spyOn(store, 'latestRunsForAudit')
+    const active = vi.spyOn(store, 'listActiveRuns')
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const started = performance.now()
+    const res = await GET(new Request(`http://localhost/api/fix-strategies/findings?siteId=${SITE.id}`))
+    const ms = performance.now() - started
+    expect(res.status).toBe(200)
+    expect(ms).toBeLessThan(1000)
+    const body = (await res.json()) as { crawl: { runId: string } | null }
+    expect(body.crawl?.runId).toBeTruthy()
+    expect(history).not.toHaveBeenCalled()
+    expect(audit).toHaveBeenCalledTimes(1)
+    expect(active).toHaveBeenCalledTimes(1)
+    storeRef.store = null
+    expect(info).toHaveBeenCalledWith('[findings-get] timing', expect.objectContaining({ scope: 'site', totalMs: expect.any(Number) }))
+    info.mockRestore()
   })
 
   it('a server error while starting → 500 with the reason, never an empty page', () => {

@@ -107,6 +107,32 @@ export function nextPostCrawlPhase(
   return POST_CRAWL_PHASE_IDS[idx + 1]!
 }
 
+/**
+ * Post-crawl phases that read page HTML. Only these load bodies; the
+ * robots/sitemap phases (22, 24, 25, 28, 26) never do. Before 24 Dec every
+ * tick loaded all 54 MB of a 167-page shop's HTML first, whatever the phase.
+ */
+export const POST_CRAWL_PHASES_NEEDING_PAGES: ReadonlySet<string> = new Set([
+  'persist_graph',
+  'link_status',
+  'topic_15',
+  'topic_19',
+  'topic_21',
+  'topic_55_59',
+  'topic_71',
+  'topic_72',
+  'full_snapshot',
+])
+
+/** Phases that read the stored sitemap inspection / link graph. */
+export function postCrawlPhaseNeedsLargeJson(phase: PostCrawlPhase | null): boolean {
+  return phase != null && phase !== 'done' && phase !== 'rollup' && phase !== 'resolve_sources'
+}
+
+export function postCrawlPhaseNeedsPages(phase: PostCrawlPhase | null): boolean {
+  return phase != null && POST_CRAWL_PHASES_NEEDING_PAGES.has(phase)
+}
+
 export function isPostCrawlComplete(phase: PostCrawlPhase | null): boolean {
   return phase === 'done'
 }
@@ -219,6 +245,11 @@ export async function advancePostCrawlPhases(
     /** Never probe robots-disallowed link targets. */
     robotsRules?: RobotsRules
     /**
+     * False when this tick did not load page HTML: the loop stops before any
+     * phase that needs it (never runs a page check on an empty page list).
+     */
+    pagesLoaded?: boolean
+    /**
      * Called after every phase / batch with the state so far, so progress is
      * persisted per batch (a tick killed mid-way keeps its finished phases).
      * Topic emits passed here are drained (not returned again).
@@ -298,6 +329,10 @@ export async function advancePostCrawlPhases(
       })
     }
     firstIteration = false
+    if (input.pagesLoaded === false && postCrawlPhaseNeedsPages(phase)) {
+      // Next tick loads the pages this phase needs.
+      break
+    }
     // Full-snapshot must run on its own tick after graph is persisted —
     // never share a tick with URL work or cursor phases (chunked graphs
     // invented orphans once already).
@@ -1377,6 +1412,18 @@ export type ApplyPostCrawlTickInput = {
   /** Every job of the run (no bodies) — link_status evidence source. */
   jobs?: CrawlJobSummary[]
   robotsRules?: RobotsRules
+  /** False when page HTML was not loaded this tick (see advancePostCrawlPhases). */
+  pagesLoaded?: boolean
+  /**
+   * Stored sitemap inspection + link graph (getRunLargeJson). Omitted →
+   * taken from `run` (memory store / tests).
+   */
+  largeJson?: { sitemapInspection: unknown | null; linkGraph: unknown | null }
+}
+
+export type ApplyPostCrawlTickResult = PostCrawlAdvanceResult & {
+  /** Time spent writing checkpoints (emits + run patch), not checking. */
+  persistMs: number
 }
 
 /**
@@ -1386,11 +1433,16 @@ export type ApplyPostCrawlTickInput = {
  */
 export async function applyPostCrawlTick(
   input: ApplyPostCrawlTickInput,
-): Promise<PostCrawlAdvanceResult> {
+): Promise<ApplyPostCrawlTickResult> {
   const { store, run, pages } = input
   const priorEmits = () => store.listRunEmits(run.id)
-  let lastInspection = run.sitemapInspection
-  let lastGraph = run.linkGraph
+  const stored = input.largeJson ?? {
+    sitemapInspection: run.sitemapInspection ?? null,
+    linkGraph: run.linkGraph ?? null,
+  }
+  let lastInspection = stored.sitemapInspection
+  let lastGraph = stored.linkGraph
+  let persistMs = 0
   const persist = async (state: {
     phase: PostCrawlPhase
     cursor: PostCrawlCursor | null
@@ -1398,6 +1450,7 @@ export async function applyPostCrawlTick(
     linkGraph: unknown | null
     topicEmits: PostCrawlAdvanceResult['topicEmits']
   }) => {
+    const persistStarted = Date.now()
     await persistPostCrawlTopicEmits(store, run.id, state.topicEmits)
     const patch: Partial<CrawlRunRecord> = {
       postCrawlPhase: state.phase,
@@ -1414,6 +1467,7 @@ export async function applyPostCrawlTick(
       lastGraph = state.linkGraph
     }
     const ok = await store.updateActiveRun(run.id, patch)
+    persistMs += Date.now() - persistStarted
     if (!ok) throw new Error('run no longer active')
   }
   const adv = await advancePostCrawlPhases({
@@ -1422,9 +1476,10 @@ export async function applyPostCrawlTick(
     siteId: run.siteId,
     phase: run.postCrawlPhase,
     cursor: run.postCrawlCursor,
-    sitemapInspection: run.sitemapInspection,
-    linkGraph: run.linkGraph,
+    sitemapInspection: stored.sitemapInspection,
+    linkGraph: stored.linkGraph,
     deadlineAt: input.deadlineAt,
+    pagesLoaded: input.pagesLoaded,
     sharedTickWithUrlWork: input.sharedTickWithUrlWork,
     priorEmits,
     jobs: input.jobs,
@@ -1449,5 +1504,5 @@ export async function applyPostCrawlTick(
     await store.updateActiveRun(run.id, { postCrawlErrors: errors })
   }
 
-  return adv
+  return { ...adv, persistMs }
 }

@@ -186,6 +186,21 @@ export const CRAWL_LINK_STATUS_MAX_PROBES_PER_RUN = 150
  */
 export const CRAWL_MAX_NO_PROGRESS_TICKS = 3
 
+/**
+ * Tick time a post-crawl phase may use, summed across ticks. Over it the
+ * phase is recorded in post_crawl_errors and skipped (the run ends
+ * "Complete with errors"). Probing phases get more: link_status is capped at
+ * 150 probes at 2 req/s (~75 s); topic_26 checks sitemap URLs.
+ */
+export const CRAWL_POST_CRAWL_PHASE_BUDGET_MS = 60_000
+export const CRAWL_POST_CRAWL_PHASE_BUDGET_OVERRIDES_MS: Readonly<Record<string, number>> = {
+  link_status: 120_000,
+  topic_26: 120_000,
+}
+export function postCrawlPhaseBudgetMs(phase: string): number {
+  return CRAWL_POST_CRAWL_PHASE_BUDGET_OVERRIDES_MS[phase] ?? CRAWL_POST_CRAWL_PHASE_BUDGET_MS
+}
+
 /** Backoff after the n-th no-progress tick: base × 2^(n-1), capped. */
 export const CRAWL_NO_PROGRESS_BACKOFF_BASE_MS = 15_000
 export const CRAWL_NO_PROGRESS_BACKOFF_MAX_MS = 5 * 60_000
@@ -462,6 +477,8 @@ export type CrawlRunRecord = {
   urlsDetectorFailed?: number
   cancelledAt?: string | null
   cancelledBy?: string | null
+  /** Tick time spent on the current post-crawl phase, across ticks (phase budget). */
+  postCrawlPhaseMs?: number
   /** Consecutive ticks with no progress (URL queue, post-crawl phase or cursor). */
   noProgressTicks?: number
   /** Backoff: no tick starts before this (ISO). */

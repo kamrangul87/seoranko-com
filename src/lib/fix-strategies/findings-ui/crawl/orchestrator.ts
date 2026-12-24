@@ -28,6 +28,7 @@ import {
   CRAWL_MAX_DISCOVERED,
   CRAWL_MAX_JOB_ATTEMPTS,
   CRAWL_MAX_NO_PROGRESS_TICKS,
+  postCrawlPhaseBudgetMs,
   CRAWL_NO_PROGRESS_BACKOFF_BASE_MS,
   CRAWL_NO_PROGRESS_BACKOFF_MAX_MS,
   CRAWL_PROGRESSIVE_UPSERT_MAX_URLS,
@@ -41,6 +42,7 @@ import {
   type CoverageNote,
   type CrawlProgressPhase,
   type CrawlRunRecord,
+  type CrawlJobSummary,
   type CrawlUrlJob,
 } from './constants'
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
@@ -63,6 +65,8 @@ import {
   applyPostCrawlTick,
   isPostCrawlComplete,
   nextPostCrawlPhase,
+  postCrawlPhaseNeedsLargeJson,
+  postCrawlPhaseNeedsPages,
   wholeSitePagesFromJobs,
 } from './post-crawl'
 import { getFindingsStore, type FindingsStore } from './store'
@@ -113,6 +117,12 @@ export type TickPhaseTimings = {
   resolveSourcesMs: number
   /** Chunks claimed this tick (multi-chunk drain). */
   chunksClaimed: number
+  /** Post-crawl time spent in checks (postCrawlMs minus checkpoint writes). */
+  postCrawlChecksMs?: number
+  /** Everything outside check work: totalMs − (fetch + detectors + post-crawl checks + upsert + resolve). */
+  overheadMs?: number
+  /** Wall ms per named step (reads, writes, loads). */
+  steps?: Record<string, number>
   /** Total wall ms for the tick. */
   totalMs: number
 }
@@ -362,6 +372,16 @@ export async function processCrawlTick(
   const detectorBudgetMs = opts?.detectorBudgetMs ?? CRAWL_DETECTOR_BATCH_BUDGET_MS
   const stepTimeoutMs = opts?.stepTimeoutMs ?? CRAWL_STEP_TIMEOUT_MS
   const tickStartedAt = Date.now()
+  /** Per-step wall time, logged with every tick (24 Dec: 17–47 s unexplained). */
+  const steps: Record<string, number> = {}
+  const timed = async <T,>(name: string, fn: () => Promise<T>): Promise<T> => {
+    const t = Date.now()
+    try {
+      return await fn()
+    } finally {
+      steps[name] = (steps[name] ?? 0) + (Date.now() - t)
+    }
+  }
   const softBudgetMs = opts?.deadlineMs ?? CRAWL_TICK_TIME_BUDGET_MS
   /** Stop starting new URL work after this. */
   const deadline = tickStartedAt + softBudgetMs
@@ -370,7 +390,7 @@ export async function processCrawlTick(
     tickStartedAt + Math.max(softBudgetMs + 30_000, Math.min(CRAWL_TICK_HARD_DEADLINE_MS, softBudgetMs + 60_000))
   const nowMs = opts?.nowMs ?? Date.now()
 
-  const initial = await store.getRun(runId)
+  const initial = await timed('getRun', () => store.getRun(runId))
   if (!initial) throw new Error(`run not found: ${runId}`)
   let run: CrawlRunRecord = initial
 
@@ -421,14 +441,14 @@ export async function processCrawlTick(
   // Reclaim jobs left `running` by a previous killed/crashed tick — otherwise
   // done never becomes true and finished_at stays null. Safe because the
   // tick lease guarantees no other tick is working on this run.
-  await store.requeueOrphanedRunningJobs(runId)
+  await timed('requeueOrphans', () => store.requeueOrphanedRunningJobs(runId))
 
-  const started = await store.updateActiveRun(runId, {
+  const started = await timed('startRun', () => store.updateActiveRun(runId, {
     status: 'running',
     startedAt: run.startedAt ?? new Date().toISOString(),
     progressPhase: run.postCrawlPhase != null ? 'post_crawl' : 'crawling',
     tickCount: (run.tickCount ?? 0) + 1,
-  })
+  }))
   if (!started) {
     console.info('[crawl-tick] run no longer active — not ticking', { runId })
     const counts = await store.countJobsByStatus(runId)
@@ -451,7 +471,10 @@ export async function processCrawlTick(
     discovered: run.urlsDiscovered,
     phase: run.postCrawlPhase,
     cursor: JSON.stringify(run.postCrawlCursor ?? null),
+    phaseMs: run.postCrawlPhaseMs ?? 0,
   }
+  let postCrawlBlockMs = 0
+  let postCrawlChecksMs = 0
 
   let urlFetchMs = 0
   let detectorsMs = 0
@@ -481,7 +504,7 @@ export async function processCrawlTick(
     fromLinkGraph: 0,
   }
 
-  const robotsRules = await robotsForRun(runId, run.origin)
+  const robotsRules = await timed('robots', () => robotsForRun(runId, run.origin))
   let priorFiveXXByUrl: Map<string, PriorFiveXXObservation> | null = null
 
   /**
@@ -1037,7 +1060,7 @@ export async function processCrawlTick(
       notes.push({ code: 'time_limit', detail: 'Tick time budget reached before claiming URL work' })
     }
 
-    let counts = await store.countJobsByStatus(runId)
+    let counts = await timed('counts', () => store.countJobsByStatus(runId))
     if (chunksClaimed === 0 && claimCameBackEmpty && counts.queued > 0) {
       // Queued rows that cannot be claimed — fail loudly instead of stalling.
       run = await store.updateRun(runId, {
@@ -1068,25 +1091,44 @@ export async function processCrawlTick(
     let didRollup = false
     let needsSourceResolve = run.postCrawlPhase === 'resolve_sources'
     if (frontierDrained && !postCrawlComplete && Date.now() < hardDeadline - 10_000) {
+      const blockStarted = Date.now()
       try {
-        await store.updateRun(runId, { progressPhase: 'post_crawl' })
-        const fresh = (await store.getRun(runId)) ?? run
-        const allJobs = await store.listJobsForRun(runId)
-        const wholeSitePages = wholeSitePagesFromJobs(allJobs)
+        const fresh = await timed('pc.markPhase', () => store.updateRun(runId, { progressPhase: 'post_crawl' }))
+        // Load only what the current phase needs (24 Dec: every tick read all
+        // 54 MB of page HTML in 100-row statements and hit the 8 s timeout
+        // before any check ran).
+        const currentPhase = fresh.postCrawlPhase ?? 'persist_inspection'
+        const needPages = postCrawlPhaseNeedsPages(currentPhase)
+        let wholeSitePages: ReturnType<typeof wholeSitePagesFromJobs> = []
+        let summaries: CrawlJobSummary[] = []
+        if (needPages) {
+          summaries = await timed('pc.jobSummaries', () => store.listJobSummariesForRun(runId))
+          const usable = summaries.filter((j) => j.status === 'crawled' || j.status === 'client_only')
+          const bodies = await timed('pc.pageBodies', () =>
+            store.listJobBodies(runId, usable.filter((j) => !j.clientOnly).map((j) => j.id)),
+          )
+          wholeSitePages = wholeSitePagesFromJobs(
+            usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null }) as CrawlUrlJob),
+          )
+        }
+        const largeJson = postCrawlPhaseNeedsLargeJson(currentPhase)
+          ? await timed('pc.largeJson', () => store.getRunLargeJson(runId))
+          : { sitemapInspection: null, linkGraph: null }
         const postCrawlStarted = Date.now()
         const adv = await applyPostCrawlTick({
           store,
           run: fresh,
           pages: wholeSitePages,
-          jobs: allJobs.map(({ html: _html, ...rest }) => {
-            void _html
-            return rest
-          }),
+          pagesLoaded: needPages,
+          largeJson,
+          jobs: summaries,
           robotsRules,
           sharedTickWithUrlWork: urlWorkThisTick,
           deadlineAt: Math.min(hardDeadline - 10_000, Math.max(deadline, Date.now() + 5_000)),
         })
         postCrawlMs += Date.now() - postCrawlStarted
+        postCrawlChecksMs += Math.max(0, Date.now() - postCrawlStarted - adv.persistMs)
+        steps['pc.checkpointWrites'] = (steps['pc.checkpointWrites'] ?? 0) + adv.persistMs
         notes.push(...adv.notes)
         didRollup = adv.didRollup || adv.phase === 'rollup'
         needsSourceResolve = adv.phase === 'resolve_sources' || needsSourceResolve
@@ -1094,7 +1136,7 @@ export async function processCrawlTick(
         if (adv.notes.some((n) => n.code === 'fetch_failure')) {
           postCrawlFailed = true
         }
-        run = (await store.getRun(runId)) ?? fresh
+        run = (await timed('pc.getRun', () => store.getRun(runId))) ?? fresh
         progressMade = true
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err)
@@ -1103,6 +1145,7 @@ export async function processCrawlTick(
         // Leave phase as-is so the next tick can retry; do not terminalise.
         postCrawlComplete = false
       }
+      postCrawlBlockMs += Date.now() - blockStarted
     }
 
     // Progressive upsert while URLs are still draining. Final rollup after
@@ -1122,7 +1165,7 @@ export async function processCrawlTick(
       (!atRollup && (postCrawlComplete || postCrawlFailed) && urlsDiscovered <= CRAWL_PROGRESSIVE_UPSERT_MAX_URLS)
     if (shouldUpsert) {
       const upsertStarted = Date.now()
-      const allEmits = await store.listRunEmits(runId)
+      const allEmits = await timed('upsert.listEmits', () => store.listRunEmits(runId))
       const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId })
       await store.clearRunEvidence(runId)
       await store.upsertFindings({
@@ -1214,8 +1257,8 @@ export async function processCrawlTick(
         detail: `${linkTargetsNotChecked} internal link target(s) not checked (robots.txt disallows them or the per-crawl probe cap was reached)`,
       })
     }
-    // ── No-progress breaker ───────────────────────────────────────────────
-    const latest = (await store.getRun(runId)) ?? run
+    // ── No-progress breaker + phase budget ────────────────────────────────
+    const latest = (await timed('breaker.getRun', () => store.getRun(runId))) ?? run
     const progressedNow =
       done ||
       counts.crawled + counts.failed + counts.client_only !== progressBefore.terminal ||
@@ -1224,28 +1267,51 @@ export async function processCrawlTick(
       latest.postCrawlPhase !== progressBefore.phase ||
       JSON.stringify(latest.postCrawlCursor ?? null) !== progressBefore.cursor
     let noProgressTicks = progressedNow ? 0 : (run.noProgressTicks ?? 0) + 1
+    // Tick time on the current phase, summed across ticks (persisted), reset
+    // when the phase changes.
+    let postCrawlPhaseMs =
+      latest.postCrawlPhase === progressBefore.phase ? progressBefore.phaseMs + postCrawlBlockMs : 0
+    const budgetPhase = latest.postCrawlPhase
+    const overBudget =
+      frontierDrained &&
+      budgetPhase != null &&
+      budgetPhase !== 'done' &&
+      budgetPhase !== 'rollup' &&
+      budgetPhase !== 'resolve_sources' &&
+      postCrawlPhaseMs > postCrawlPhaseBudgetMs(budgetPhase)
     const postCrawlErrors = [...(latest.postCrawlErrors ?? [])]
     let breakerStop: string | null = null
-    if (noProgressTicks >= CRAWL_MAX_NO_PROGRESS_TICKS) {
+    if (noProgressTicks >= CRAWL_MAX_NO_PROGRESS_TICKS || overBudget) {
       const stuck = latest.postCrawlPhase
-      const lastErr =
-        [...notes].reverse().find((n) => /post-crawl failed|resolve_sources failed/.test(n.detail))
-          ?.detail ?? `no progress for ${noProgressTicks} ticks`
+      const lastFailure = [...notes]
+        .reverse()
+        .find((n) => /post-crawl failed|resolve_sources failed/.test(n.detail))?.detail
+      const lastErr = overBudget
+        ? `over its ${Math.round(postCrawlPhaseBudgetMs(stuck!) / 1000)} s budget (${Math.round(postCrawlPhaseMs / 1000)} s across ticks)${lastFailure ? `; last error: ${lastFailure}` : ''}`
+        : (lastFailure ?? `no progress for ${noProgressTicks} ticks`)
       const at = new Date().toISOString()
       if (frontierDrained && stuck && stuck !== 'done' && stuck !== 'rollup' && stuck !== 'resolve_sources') {
         // Mark that check failed and move on — never loop on it.
         postCrawlErrors.push({ phase: stuck, reason: lastErr, at })
-        await store.updateActiveRun(runId, {
-          postCrawlPhase: nextPostCrawlPhase(stuck),
-          postCrawlCursor: null,
-          postCrawlErrors,
-        })
-        console.error('[crawl-breaker] post-crawl phase failed after no-progress ticks — skipped', {
+        await timed('breaker.skip', () =>
+          store.updateActiveRun(runId, {
+            postCrawlPhase: nextPostCrawlPhase(stuck),
+            postCrawlCursor: null,
+            postCrawlErrors,
+            postCrawlPhaseMs: 0,
+          }),
+        )
+        console.error('[crawl-breaker] post-crawl phase failed — skipped', {
           runId,
           phase: stuck,
+          next: nextPostCrawlPhase(stuck),
+          trigger: overBudget ? 'phase_budget' : 'no_progress_ticks',
+          noProgressTicks,
+          phaseMs: postCrawlPhaseMs,
           reason: lastErr,
         })
         noProgressTicks = 0
+        postCrawlPhaseMs = 0
       } else {
         breakerStop = frontierDrained
           ? `${stuck ?? 'post-crawl'} did not finish: ${lastErr}`
@@ -1307,13 +1373,15 @@ export async function processCrawlTick(
         : 'crawling'
     const advanced = urlWorkThisTick || done || progressMade
 
-    const finalRun = await store.updateActiveRun(runId, {
+    const detectorFailedCount = await timed('countDetectorFailed', () => store.countDetectorFailed(runId))
+    const finalRun = await timed('finalWrite', () => store.updateActiveRun(runId, {
       status,
       progressPhase: phase,
       noProgressTicks,
+      postCrawlPhaseMs,
       nextTickNotBefore: done ? null : nextTickNotBefore,
       postCrawlErrors,
-      urlsDetectorFailed: await store.countDetectorFailed(runId),
+      urlsDetectorFailed: detectorFailedCount,
       urlsCrawled: counts.crawled,
       urlsFailed: counts.failed,
       urlsClientOnly: counts.client_only,
@@ -1333,7 +1401,7 @@ export async function processCrawlTick(
       finishedAt: done ? new Date().toISOString() : null,
       errorDetail: null,
       ...(advanced ? { lastProgressAt: new Date().toISOString() } : {}),
-    })
+    }))
     if (!finalRun) throw new RunNoLongerActiveError(runId)
 
     // Phase 4 resolution rule (resolution.ts): resolved only when this run
@@ -1347,19 +1415,24 @@ export async function processCrawlTick(
         runId,
         crawlStatus: status,
         jobs,
-        sitemapInspection: finalRun.sitemapInspection,
+        sitemapInspection: (await store.getRunLargeJson(runId)).sitemapInspection,
       })
       console.info('[crawl-resolve]', { runId, ...r })
     }
 
+    const totalMs = Date.now() - tickStartedAt
+    const checkWorkMs = urlFetchMs + detectorsMs + postCrawlChecksMs + upsertMs + resolveSourcesMs
     const timings: TickPhaseTimings = {
       urlFetchMs,
       detectorsMs,
       postCrawlMs,
+      postCrawlChecksMs,
       upsertMs,
       resolveSourcesMs,
       chunksClaimed,
-      totalMs: Date.now() - tickStartedAt,
+      totalMs,
+      overheadMs: Math.max(0, totalMs - checkWorkMs),
+      steps,
     }
     console.info('[crawl-tick]', {
       runId,
