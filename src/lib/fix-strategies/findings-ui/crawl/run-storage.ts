@@ -6,12 +6,19 @@
  * evidence snippets (separate table).
  */
 import { detectPlatformFromHtml } from '@/lib/site-fix-status'
+import { aggregateInternalEmits } from './emit-compaction'
 import type { FindingsStore } from './store'
 
 export async function finishRunStorage(
   store: FindingsStore,
   runId: string,
-): Promise<{ platform: string | null; bodiesCleared: number }> {
+): Promise<{
+  platform: string | null
+  bodiesCleared: number
+  internalEmitsBefore: number
+  internalEmitsAfter: number
+  linkEdgesDeleted: number
+}> {
   let platform: string | null = null
   try {
     const run = await store.getRun(runId)
@@ -43,6 +50,23 @@ export async function finishRunStorage(
     })
   }
   const bodiesCleared = await store.clearRunBodies(runId)
-  console.info('[crawl-storage] finished run: page HTML cleared', { runId, bodiesCleared, platform })
-  return { platform, bodiesCleared }
+
+  // Run detail kept small (target ≤ 5 MB per site): "left alone" emits
+  // aggregated per (check, verdict); per-edge link rows dropped (the run's
+  // link graph JSON keeps the graph).
+  const emits = await store.listRunEmits(runId)
+  const internal = emits.filter((e) => e.bucket === 'internal')
+  const aggregated = aggregateInternalEmits(internal)
+  if (internal.length > aggregated.length) await store.replaceInternalRunEmits(runId, aggregated)
+  const linkEdgesDeleted = await store.deleteRunLinkEdges(runId)
+
+  const out = {
+    platform,
+    bodiesCleared,
+    internalEmitsBefore: internal.length,
+    internalEmitsAfter: Math.min(internal.length, aggregated.length),
+    linkEdgesDeleted,
+  }
+  console.info('[crawl-storage] finished run: page HTML cleared, detail compacted', { runId, ...out })
+  return out
 }

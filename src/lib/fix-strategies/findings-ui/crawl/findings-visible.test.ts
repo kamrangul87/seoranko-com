@@ -11,6 +11,7 @@ import { advancePostCrawlPhases, crawlFetchCache } from './post-crawl'
 import { recoverFailedRunsWithCheckedPages } from './page-findings'
 import { finishRunStorage } from './run-storage'
 import { compactStoredHtml } from './html-compact'
+import { aggregateInternalEmits } from './emit-compaction'
 import {
   crawlCoverageLine,
   crawlProgressLabel,
@@ -251,8 +252,60 @@ describe('storage', () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
     const r = await finishRunStorage(store, run.id)
     info.mockRestore()
-    expect(r).toEqual({ platform: 'wordpress', bodiesCleared: 3 })
+    expect(r).toEqual({
+      platform: 'wordpress',
+      bodiesCleared: 3,
+      internalEmitsBefore: 0,
+      internalEmitsAfter: 0,
+      linkEdgesDeleted: 0,
+    })
     expect((await store.listJobsForRun(run.id)).every((j) => j.html == null)).toBe(true)
     expect((await store.getRun(run.id))!.detectedPlatform).toBe('wordpress')
+  })
+})
+
+describe('"left alone" emits after a run finishes', () => {
+  const emit = (verdict: string, page: string, bucket = 'internal') =>
+    ({
+      topicId: '74',
+      kind: 'k',
+      verdict,
+      severity: null,
+      detail: 'd',
+      pageUrl: page,
+      declarationSite: null,
+      autoFixable: false,
+      proposedDiff: null,
+      evidenceValues: null,
+      bucket,
+    }) as never
+
+  it('are kept aggregated only: one row per (check, verdict), page count, five sample pages', () => {
+    const pages = Array.from({ length: 167 }, (_, i) => `https://shop.example.test/p/${i}`)
+    const out = aggregateInternalEmits([
+      ...pages.map((p) => emit('not_origin_prefixed_external', p)),
+      ...pages.slice(0, 10).map((p) => emit('suppress-unknown-type', p)),
+      emit('missing-title', pages[0]!, 'actionable'),
+    ])
+    expect(out).toHaveLength(2)
+    expect(out[0]!.evidenceValues).toEqual({ aggregated: true, pages: 167, samplePages: pages.slice(0, 5) })
+    expect(out[1]!.evidenceValues).toMatchObject({ aggregated: true, pages: 10 })
+    // Re-aggregating aggregated rows keeps the counts.
+    expect(aggregateInternalEmits(out)[0]!.evidenceValues).toMatchObject({ pages: 167 })
+  })
+
+  it('finishRunStorage replaces a finished run\'s internal emits with the aggregate', async () => {
+    resetMemoryFindingsStore()
+    useMemoryFindingsStore()
+    const store = createMemoryFindingsStore()
+    const run = await pagesCheckedRun(store)
+    await store.appendRunEmits(run.id, [emit('a', 'https://s/1'), emit('a', 'https://s/2'), emit('b', 'https://s/1')])
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const r = await finishRunStorage(store, run.id)
+    info.mockRestore()
+    expect(r).toMatchObject({ internalEmitsBefore: 3, internalEmitsAfter: 2 })
+    const left = await store.listRunEmits(run.id)
+    expect(left.filter((e) => e.bucket === 'actionable')).toHaveLength(1)
+    expect(left.filter((e) => e.bucket === 'internal')).toHaveLength(2)
   })
 })

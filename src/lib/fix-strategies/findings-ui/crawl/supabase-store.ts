@@ -473,6 +473,25 @@ export function createSupabaseFindingsStore(
         .slice(0, limit)
     },
 
+    async replaceInternalRunEmits(runId, emits) {
+      const { error } = await db()
+        .from('fix_strategies_run_emits')
+        .delete()
+        .eq('run_id', runId)
+        .filter('payload->>bucket', 'eq', 'internal')
+      if (error) throw new Error(error.message)
+      if (emits.length > 0) await this.appendRunEmits(runId, emits)
+    },
+
+    async deleteRunLinkEdges(runId) {
+      const { count, error } = await db()
+        .from('fix_strategies_crawl_link_edges')
+        .delete({ count: 'exact' })
+        .eq('run_id', runId)
+      if (error) throw new Error(error.message)
+      return count ?? 0
+    },
+
     async clearRunBodies(runId) {
       // Batched by id so no statement touches megabytes of HTML at once.
       let cleared = 0

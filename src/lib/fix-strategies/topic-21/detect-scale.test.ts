@@ -37,13 +37,20 @@ describe('topic 21 at shop scale', () => {
       indexable: true,
     }))
     expect(pages[0]!.html.length).toBeGreaterThan(300_000)
-    const started = performance.now()
+    const small = pages.slice(0, 20)
+    let t = performance.now()
+    detectBlockedRenderResources(small, inspection)
+    const ms20 = performance.now() - t
+    t = performance.now()
     const result = detectBlockedRenderResources(pages, inspection)
-    const ms = performance.now() - started
+    const ms = performance.now() - t
     // The 30 disallowed plugin scripts are reported, each with all referrers.
     expect(result.findings).toHaveLength(ASSETS / 2)
     expect(result.findings[0]!.referencedBy).toHaveLength(PAGES)
-    expect(ms).toBeLessThan(5_000)
-    console.info('[topic-21 scale] ms', Math.round(ms))
+    // Linear in pages: 167/20 ≈ 8×. The old per-(asset, referrer) parse grew
+    // with pages² (≈ 70×: 20.8 s at 20 pages → ≈ 1,450 s at 167). Machine
+    // speed cancels out of the ratio; the ceiling is far below the old time.
+    expect(ms / Math.max(ms20, 1)).toBeLessThan(25)
+    expect(ms).toBeLessThan(30_000)
   }, 600_000)
 })
