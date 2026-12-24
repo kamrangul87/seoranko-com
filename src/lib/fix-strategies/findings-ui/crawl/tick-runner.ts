@@ -179,3 +179,39 @@ export function scheduleCrawlTick(runId: string): void {
   // No-op outside a Vercel request context (tests, scripts): p still runs.
   waitUntil(p)
 }
+
+/**
+ * Chain the next tick from the DATABASE (pg_net, request_crawl_tick), not by
+ * an HTTP self-call: a self-call carries the caller's trace and Vercel's loop
+ * detection answered 508 after a few hops (run 0f13283c, 24 Dec 09:39:29).
+ * A pg_net request starts fresh, like the minute heartbeat. Falls back to the
+ * HTTP call if the RPC is unavailable.
+ */
+export async function requestCrawlTickViaDb(
+  runId: string,
+  deps: {
+    rpc?: (runId: string) => Promise<{ ok: boolean; error?: string }>
+    httpFallback?: (runId: string) => Promise<boolean>
+  } = {},
+): Promise<'db' | 'http' | 'failed'> {
+  const rpc =
+    deps.rpc ??
+    (async (id: string) => {
+      const { createServiceRoleClient } = await import('@/lib/supabase/service-role')
+      const { data, error } = await createServiceRoleClient().rpc('request_crawl_tick', { p_run_id: id })
+      return { ok: !error && data != null, error: error?.message }
+    })
+  const r = await rpc(runId).catch((e: unknown) => ({ ok: false, error: String(e) }))
+  if (r.ok) {
+    console.info('[crawl-tick] chained via database (pg_net)', { runId })
+    return 'db'
+  }
+  console.warn('[crawl-tick] database chain unavailable — HTTP fallback', { runId, error: r.error })
+  const ok = await (deps.httpFallback ?? requestCrawlTick)(runId)
+  return ok ? 'http' : 'failed'
+}
+
+/** Chained ticks: via the database (see requestCrawlTickViaDb). */
+export function scheduleChainedCrawlTick(runId: string): void {
+  waitUntil(requestCrawlTickViaDb(runId))
+}

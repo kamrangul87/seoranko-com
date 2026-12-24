@@ -17,6 +17,10 @@ import type { PlanLimits } from '@/lib/stripe/plan-limits'
 import { releaseTickLease } from '@/lib/run-heartbeat'
 import { crawlPollStatus } from '@/lib/fix-strategies/findings-ui/crawl/poll-status'
 import {
+  StorageLimitError,
+  assertCrawlFitsStorage,
+} from '@/lib/fix-strategies/findings-ui/crawl/storage-budget'
+import {
   ACTIVE_CRAWL_MESSAGE,
   findActiveCrawlRun,
 } from '@/lib/fix-strategies/findings-ui/crawl/active-crawl'
@@ -29,6 +33,11 @@ import { waitUntil } from '@vercel/functions'
 import type { FindingsStore } from '@/lib/fix-strategies/findings-ui/crawl/store'
 
 export const dynamic = 'force-dynamic'
+/**
+ * Run next to the database (Supabase eu-west-2, London). From bom1 / iad1
+ * every round trip cost ~250 ms (24 Dec: Audit GET 1.0–1.6 s with 0 findings).
+ */
+export const preferredRegion = 'lhr1'
 /** Hobby Fluid Compute ceiling is 300s; whole-site finalize needs ~2min on small sites. */
 export const maxDuration = 300
 
@@ -122,6 +131,10 @@ export async function POST(request: Request) {
   try {
     res = await handlePost(body)
   } catch (err) {
+    if (err instanceof StorageLimitError) {
+      console.warn('[crawl-start] refused', { ...target, status: 507, code: 'STORAGE_LIMIT', error: err.message })
+      return NextResponse.json({ error: err.message, code: 'STORAGE_LIMIT' }, { status: 507 })
+    }
     const detail = err instanceof Error ? err.message : String(err)
     console.error('[crawl-start] failed', { ...target, status: 500, error: detail })
     return NextResponse.json(
@@ -208,6 +221,7 @@ async function handlePost(body: CrawlPostBody): Promise<Response> {
           store,
           maxUrls,
           planPageLimit: { planLabel: limits.planLabel },
+          storageCheck: (pages) => assertCrawlFitsStorage(pages),
         }))
       } catch (err) {
         await releaseCrawlStart(user.id)
@@ -316,6 +330,7 @@ async function handlePost(body: CrawlPostBody): Promise<Response> {
         store,
         maxUrls,
         planPageLimit: { planLabel: limits.planLabel },
+        storageCheck: (pages) => assertCrawlFitsStorage(pages),
       }))
     } catch (err) {
       await releaseCrawlStart(user.id)

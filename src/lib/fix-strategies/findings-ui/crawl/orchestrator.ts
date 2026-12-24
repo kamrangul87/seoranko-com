@@ -42,13 +42,15 @@ import {
   type CoverageNote,
   type CrawlProgressPhase,
   type CrawlRunRecord,
-  type CrawlJobSummary,
   type CrawlUrlJob,
 } from './constants'
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
 import { isHostSlotDeadlineError, setHostCrawlDelay } from './rate-limit'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import { compactInternalEmits } from './emit-compaction'
+import { compactStoredHtml } from './html-compact'
+import { completeWithErrorsReason, publishPageFindings } from './page-findings'
+import { finishRunStorage } from './run-storage'
 import {
   isStepTimeoutError,
   withStepTimeout,
@@ -66,7 +68,6 @@ import {
   isPostCrawlComplete,
   nextPostCrawlPhase,
   postCrawlPhaseNeedsLargeJson,
-  postCrawlPhaseNeedsPages,
   wholeSitePagesFromJobs,
 } from './post-crawl'
 import { getFindingsStore, type FindingsStore } from './store'
@@ -81,6 +82,11 @@ import { buildRawRenderMismatch } from '@/lib/crawl-render/raw-render-mismatch'
 import { persistEdgesFromHtml } from '@/lib/internal-link-map'
 
 export type StartCrawlInput = {
+  /**
+   * Storage budget check with the discovered URL count, before any page is
+   * stored (Supabase free plan). Throws StorageLimitError to refuse.
+   */
+  storageCheck?: (pages: number) => Promise<unknown>
   /** Connected site id, or null for detection-only. */
   siteId: string | null
   userId: string
@@ -259,6 +265,22 @@ export async function startCrawlRun(
     detail: `Seed discovery: robots Sitemap locs=${discovered.seeds.fromRobotsSitemaps}, sitemap fallback=${discovered.seeds.fromSitemapFallback}, homepage=${discovered.seeds.fromHomepage}; link-graph expansion during ticks`,
   })
 
+  if (input.storageCheck) {
+    try {
+      await input.storageCheck(urls.length)
+    } catch (err) {
+      // Refused before storing a page: close the empty run with the reason.
+      await store.updateRun(run.id, {
+        status: 'failed',
+        progressPhase: 'failed',
+        finishedAt: new Date().toISOString(),
+        errorDetail: err instanceof Error ? err.message : String(err),
+        partialReason: err instanceof Error ? err.message : String(err),
+        isPartial: true,
+      })
+      throw err
+    }
+  }
   const enqueued = await store.enqueueUrlsReturningNew(run.id, urls)
   await store.updateRun(run.id, {
     status: 'queued',
@@ -443,7 +465,13 @@ export async function processCrawlTick(
   // tick lease guarantees no other tick is working on this run.
   await timed('requeueOrphans', () => store.requeueOrphanedRunningJobs(runId))
 
+  // Pessimistic: count this tick as no-progress up front. A tick killed by
+  // the 300 s function limit never reaches its final write (run 0f13283c,
+  // topic_21), so the count must already be on the row; the final write sets
+  // the real value.
+  let priorNoProgress = run.noProgressTicks ?? 0
   const started = await timed('startRun', () => store.updateActiveRun(runId, {
+    noProgressTicks: priorNoProgress + 1,
     status: 'running',
     startedAt: run.startedAt ?? new Date().toISOString(),
     progressPhase: run.postCrawlPhase != null ? 'post_crawl' : 'crawling',
@@ -464,6 +492,44 @@ export async function processCrawlTick(
     }
   }
   run = started
+  // A post-crawl phase whose last CRAWL_MAX_NO_PROGRESS_TICKS ticks made no
+  // progress (or were killed) is skipped before it runs again.
+  if (
+    priorNoProgress >= CRAWL_MAX_NO_PROGRESS_TICKS &&
+    run.postCrawlPhase != null &&
+    run.postCrawlPhase !== 'done' &&
+    run.postCrawlPhase !== 'rollup' &&
+    run.postCrawlPhase !== 'resolve_sources'
+  ) {
+    const stuck = run.postCrawlPhase
+    const errors = [
+      ...(run.postCrawlErrors ?? []),
+      {
+        phase: stuck,
+        reason: `no result after ${priorNoProgress} ticks (a tick was stopped at the time limit or failed)`,
+        at: new Date().toISOString(),
+      },
+    ]
+    const skipped = await timed('breaker.skipAtStart', () =>
+      store.updateActiveRun(runId, {
+        postCrawlPhase: nextPostCrawlPhase(stuck),
+        postCrawlCursor: null,
+        postCrawlErrors: errors,
+        postCrawlPhaseMs: 0,
+        // The next phase starts with a clean count (this tick, pessimistically).
+        noProgressTicks: 1,
+      }),
+    )
+    console.error('[crawl-breaker] post-crawl phase failed — skipped', {
+      runId,
+      phase: stuck,
+      next: nextPostCrawlPhase(stuck),
+      trigger: 'killed_or_stalled_ticks',
+      noProgressTicks: priorNoProgress,
+    })
+    priorNoProgress = 0
+    if (skipped) run = skipped
+  }
   // No-progress breaker: what this tick must move (URL queue, post-crawl
   // phase or cursor). Compared at the end of the tick.
   const progressBefore = {
@@ -706,12 +772,16 @@ export async function processCrawlTick(
         bodySanitised: sanitised,
         bodySanitisedChars: bodyForStore.removedChars + rawSanitised.removedChars,
         verdictSource,
+        xRobotsTag: page.headers?.get('x-robots-tag') ?? null,
       }
       // Detectors judge the sanitised text too, so stored evidence matches.
       if (sanitised) {
         page.html = bodyForStore.text
         page.rawHtml = rawSanitised.text
       }
+      // What is stored is compacted (CSS/SVG contents dropped); detectors
+      // above keep the full in-memory page.
+      const storedHtml = compactStoredHtml(bodyForStore.text)
 
       /** Store the job; a storage error is recorded as a failure, never dropped. */
       const storeTerminal = async (patch: Partial<CrawlUrlJob>): Promise<boolean> => {
@@ -737,7 +807,7 @@ export async function processCrawlTick(
           ...storeFields,
           status: 'client_only',
           clientOnly: true,
-          html: bodyForStore.text,
+          html: storedHtml,
           errorDetail: page.errorDetail,
         })
         if (!ok) return null
@@ -751,7 +821,7 @@ export async function processCrawlTick(
           runId,
           siteId: run.siteId,
           userId: run.userId,
-          html: bodyForStore.text,
+          html: storedHtml,
           pageUrl: page.finalUrl || job.url,
           origin: run.origin,
         })
@@ -784,7 +854,7 @@ export async function processCrawlTick(
         ...storeFields,
         status: 'running',
         clientOnly: false,
-        html: bodyForStore.text,
+        html: storedHtml,
         // render_failed is recorded with its reason; content detectors skip it.
         errorDetail: renderFailedReason,
       })
@@ -954,7 +1024,9 @@ export async function processCrawlTick(
           },
         ]
       })
-      await store.appendRunEmits(runId, compactInternalEmits([...emits, ...mismatchEmits]))
+      await timed('batch.appendEmits', () =>
+        store.appendRunEmits(runId, compactInternalEmits([...emits, ...mismatchEmits])),
+      )
       try {
         const { persistPageRenderEvidenceBatch } = await import('@/lib/crawl-render/persist-evidence')
         await persistPageRenderEvidenceBatch({
@@ -966,7 +1038,7 @@ export async function processCrawlTick(
       } catch {
         /* memory store / missing table */
       }
-      await store.markJobsCrawled(ids)
+      await timed('batch.markCrawled', () => store.markJobsCrawled(ids))
       const ms = Date.now() - detectorsStarted
       detectorsMs += ms
       console.info('[detector-stats]', {
@@ -1034,7 +1106,7 @@ export async function processCrawlTick(
       !renderBudgetExhausted &&
       hardDeadline - Date.now() > minRoomMs
     ) {
-      const jobs = await store.claimUrlChunk(runId, nextBatch)
+      const jobs = await timed('batch.claim', () => store.claimUrlChunk(runId, nextBatch))
       if (jobs.length === 0) {
         claimCameBackEmpty = true
         break
@@ -1046,7 +1118,7 @@ export async function processCrawlTick(
       const batchPages = pages.filter((p): p is CrawledPage => p != null)
       crawled.push(...batchPages)
       const msPerPage = await detectBatch(batchPages, jobIdByUrl, jobsById)
-      await flushProgress('crawling')
+      await timed('batch.flushProgress', () => flushProgress('crawling'))
       if (msPerPage != null && msPerPage > 0) {
         nextBatch = Math.max(
           1,
@@ -1084,6 +1156,23 @@ export async function processCrawlTick(
     const frontierDrained = counts.queued === 0 && counts.running === 0
     const urlWorkThisTick = processedThisTick > 0 || crawled.length > 0
 
+    // Every page checked → publish its findings now, before any site-wide
+    // check: a failing post-crawl check can never hide them.
+    if (frontierDrained && !run.pageFindingsPublishedAt) {
+      const publishStarted = Date.now()
+      try {
+        await publishPageFindings(store, run)
+        run = (await timed('publish.getRun', () => store.getRun(runId))) ?? run
+        progressMade = true
+      } catch (err) {
+        console.error('[crawl-publish] page findings publish failed — retried next tick', {
+          runId,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      }
+      upsertMs += Date.now() - publishStarted
+    }
+
     // Resumable post-crawl after frontier drain. Never mark complete while
     // phases remain — rollup/upsert then resolve_sources are the last phases.
     let postCrawlComplete = isPostCrawlComplete(run.postCrawlPhase)
@@ -1098,18 +1187,24 @@ export async function processCrawlTick(
         // 54 MB of page HTML in 100-row statements and hit the 8 s timeout
         // before any check ran).
         const currentPhase = fresh.postCrawlPhase ?? 'persist_inspection'
-        const needPages = postCrawlPhaseNeedsPages(currentPhase)
-        let wholeSitePages: ReturnType<typeof wholeSitePagesFromJobs> = []
-        let summaries: CrawlJobSummary[] = []
-        if (needPages) {
-          summaries = await timed('pc.jobSummaries', () => store.listJobSummariesForRun(runId))
+        // Page HTML is loaded at most once per tick, only when the loop
+        // reaches a phase that reads it (and cached for the rest of the tick).
+        const loadPages = async () => {
+          const summaries = await timed('pc.jobSummaries', () => store.listJobSummariesForRun(runId))
           const usable = summaries.filter((j) => j.status === 'crawled' || j.status === 'client_only')
           const bodies = await timed('pc.pageBodies', () =>
             store.listJobBodies(runId, usable.filter((j) => !j.clientOnly).map((j) => j.id)),
           )
-          wholeSitePages = wholeSitePagesFromJobs(
+          const byUrl = new Map(usable.map((j) => [j.finalUrl || j.url, j]))
+          const pages = wholeSitePagesFromJobs(
             usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null }) as CrawlUrlJob),
-          )
+          ).map((p) => {
+            const j = byUrl.get(p.url)
+            const headers = new Headers({ 'content-type': 'text/html; charset=utf-8' })
+            if (j?.xRobotsTag) headers.set('x-robots-tag', j.xRobotsTag)
+            return { ...p, headers }
+          })
+          return { pages, jobs: summaries }
         }
         const largeJson = postCrawlPhaseNeedsLargeJson(currentPhase)
           ? await timed('pc.largeJson', () => store.getRunLargeJson(runId))
@@ -1118,10 +1213,11 @@ export async function processCrawlTick(
         const adv = await applyPostCrawlTick({
           store,
           run: fresh,
-          pages: wholeSitePages,
-          pagesLoaded: needPages,
+          pages: [],
+          pagesLoaded: false,
+          loadPages,
           largeJson,
-          jobs: summaries,
+          jobs: [],
           robotsRules,
           sharedTickWithUrlWork: urlWorkThisTick,
           deadlineAt: Math.min(hardDeadline - 10_000, Math.max(deadline, Date.now() + 5_000)),
@@ -1266,7 +1362,7 @@ export async function processCrawlTick(
       urlWorkThisTick ||
       latest.postCrawlPhase !== progressBefore.phase ||
       JSON.stringify(latest.postCrawlCursor ?? null) !== progressBefore.cursor
-    let noProgressTicks = progressedNow ? 0 : (run.noProgressTicks ?? 0) + 1
+    let noProgressTicks = progressedNow ? 0 : priorNoProgress + 1
     // Tick time on the current phase, summed across ticks (persisted), reset
     // when the phase changes.
     let postCrawlPhaseMs =
@@ -1282,7 +1378,8 @@ export async function processCrawlTick(
     const postCrawlErrors = [...(latest.postCrawlErrors ?? [])]
     let breakerStop: string | null = null
     if (noProgressTicks >= CRAWL_MAX_NO_PROGRESS_TICKS || overBudget) {
-      const stuck = latest.postCrawlPhase
+      // Null after every page was checked = the first site-wide phase.
+      const stuck = latest.postCrawlPhase ?? (frontierDrained ? 'persist_inspection' : null)
       const lastFailure = [...notes]
         .reverse()
         .find((n) => /post-crawl failed|resolve_sources failed/.test(n.detail))?.detail
@@ -1341,13 +1438,15 @@ export async function processCrawlTick(
       detectorFailedPages,
     })
     if (done && postCrawlErrors.length > 0) {
-      // "Complete with errors": every page checked, these whole-site checks
-      // did not run. Partial status so site-level findings are not resolved
-      // from checks that never ran.
-      const list = postCrawlErrors.map((e) => `${e.phase} (${e.reason})`).join('; ')
-      partialReason = breakerStop
-        ? `Stopped: ${breakerStop}`
-        : `Complete with errors: post-crawl checks not run: ${list}${partialReason ? `; ${partialReason}` : ''}`
+      // "Complete with errors": every page checked (findings published), these
+      // site-wide checks did not finish — named in plain words. Partial
+      // status, so site-level findings are not resolved from checks that
+      // never ran. "Stopped" only when pages were not all reached.
+      const other = partialReason && !partialReason.startsWith('error:') ? partialReason : null
+      partialReason =
+        breakerStop && !frontierDrained
+          ? `Stopped: ${breakerStop}`
+          : completeWithErrorsReason(postCrawlErrors, other)
     }
     let status: CrawlRunRecordStatus = 'running'
     if (done) status = partialReason ? 'partial' : 'complete'
@@ -1404,6 +1503,12 @@ export async function processCrawlTick(
     }))
     if (!finalRun) throw new RunNoLongerActiveError(runId)
 
+    // Finished: keep the platform fingerprint, then clear page HTML (working
+    // data only — Supabase free plan, 500 MB).
+    if (done) {
+      await timed('finish.storage', () => finishRunStorage(store, runId))
+    }
+
     // Phase 4 resolution rule (resolution.ts): resolved only when this run
     // re-fetched the finding's evidence source; otherwise not_rechecked.
     if (status === 'complete' || status === 'partial') {
@@ -1421,7 +1526,10 @@ export async function processCrawlTick(
     }
 
     const totalMs = Date.now() - tickStartedAt
-    const checkWorkMs = urlFetchMs + detectorsMs + postCrawlChecksMs + upsertMs + resolveSourcesMs
+    // Time outside check work = the sequential non-check steps, each timed
+    // (fetch/detector times are summed across concurrent pages, so a
+    // subtraction from wall time is meaningless during the crawl).
+    const overheadMs = Object.values(steps).reduce((a, b) => a + b, 0)
     const timings: TickPhaseTimings = {
       urlFetchMs,
       detectorsMs,
@@ -1431,7 +1539,7 @@ export async function processCrawlTick(
       resolveSourcesMs,
       chunksClaimed,
       totalMs,
-      overheadMs: Math.max(0, totalMs - checkWorkMs),
+      overheadMs,
       steps,
     }
     console.info('[crawl-tick]', {

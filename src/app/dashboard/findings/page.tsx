@@ -22,8 +22,13 @@ import {
   canStartCrawl,
   crawlCounters,
   crawlCountsLine,
+  allPagesReached,
+  crawlCoverageLine,
   crawlStartErrorFor,
   crawlStatusStateFor,
+  isCompleteWithErrors,
+  postCrawlCheckLabel,
+  skippedCheckLine,
   type CrawlStartError,
   type CrawlStatusState,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
@@ -649,8 +654,13 @@ export default function FindingsListPage() {
   }
 
   const crawl = data?.crawl ?? null
+  // "Complete with errors": every page checked, some site-wide checks didn't
+  // finish. "Partial coverage" is only for pages not reached.
+  const completeWithErrors =
+    Boolean(crawl) && isCompleteWithErrors(crawl!) && allPagesReached(crawl!)
   const showPartialBanner =
     Boolean(crawl) &&
+    !completeWithErrors &&
     (crawl!.isPartial || crawl!.status === 'partial')
   const uncrawledFound =
     crawl && crawl.urlsFound > crawl.urlsCrawled
@@ -932,6 +942,27 @@ export default function FindingsListPage() {
                   Detect-only
                 </span>
               )}
+            </div>
+          )}
+
+          {completeWithErrors && crawl && (
+            <div className="mb-6 rounded-[10px] border border-amber-200 bg-amber-50 text-amber-950 px-4 py-3 text-sm" data-testid="complete-with-errors">
+              <p className="font-medium">{crawlCoverageLine(crawl)}</p>
+              <p className="mt-1 text-amber-900/80">
+                Every page was checked and its findings are below. These site-wide checks are not included:
+              </p>
+              <ul className="mt-2 list-disc pl-5 space-y-1 text-amber-900/80">
+                {Array.from(new Set((crawl.postCrawlErrors ?? []).map((e) => e.phase))).map((phase) => {
+                  const e = crawl.postCrawlErrors!.find((x) => x.phase === phase)!
+                  return (
+                    <li key={phase}>
+                      {/^not run/.test(e.reason)
+                        ? `${postCrawlCheckLabel(phase)} didn't run: results for it aren't included`
+                        : skippedCheckLine(phase)}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )}
 

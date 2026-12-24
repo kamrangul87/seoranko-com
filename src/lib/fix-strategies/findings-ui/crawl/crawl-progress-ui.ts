@@ -15,6 +15,79 @@ export type CrawlProgressKind = 'stalled' | 'still_working' | 'normal'
 export type CrawlProgressInput = {
   status: string | null | undefined
   errorDetail?: string | null
+  partialReason?: string | null
+}
+
+/** Prefix of a run whose pages were all checked but some site-wide checks didn't finish. */
+export const COMPLETE_WITH_ERRORS = 'Complete with errors'
+
+/** Site-wide (post-crawl) checks in plain words. */
+export const POST_CRAWL_CHECK_LABELS: Readonly<Record<string, string>> = {
+  persist_inspection: 'Sitemap and robots.txt read',
+  persist_graph: 'Internal link map',
+  link_status: 'Internal link check',
+  topic_22: 'robots.txt check',
+  topic_24: 'Sitemap reachable check',
+  topic_25: 'Sitemap XML check',
+  topic_28: 'Sitemap listed in robots.txt check',
+  topic_26: 'Sitemap URL check',
+  topic_15: 'Canonical target check',
+  topic_19: 'Noindex page check',
+  topic_21: 'Blocked CSS/JS check',
+  topic_55_59: 'Search Console checks',
+  topic_71: 'Pagination check',
+  topic_72: 'Privacy and consent check',
+  full_snapshot: 'Whole-site checks',
+  rollup: 'Grouping findings',
+  resolve_sources: 'Linking findings to source files',
+  crawl: 'Page crawl',
+}
+
+export function postCrawlCheckLabel(phase: string): string {
+  return POST_CRAWL_CHECK_LABELS[phase] ?? 'A site-wide check'
+}
+
+/** "Sitemap URL check didn't finish: results for it aren't included". */
+export function skippedCheckLine(phase: string): string {
+  return `${postCrawlCheckLabel(phase)} didn't finish: results for it aren't included`
+}
+
+export function isCompleteWithErrors(crawl: CrawlProgressInput): boolean {
+  return crawl.status === 'partial' && String(crawl.partialReason ?? '').startsWith(COMPLETE_WITH_ERRORS)
+}
+
+/** Every discovered page was attempted (checked, failed with a reason, or client-only). */
+export function allPagesReached(c: {
+  urlsFound?: number
+  urlsDiscovered?: number
+  urlsCrawled?: number
+  urlsFailed?: number
+  urlsClientOnly?: number
+}): boolean {
+  const total = Math.max(c.urlsFound ?? 0, c.urlsDiscovered ?? 0)
+  const reached = (c.urlsCrawled ?? 0) + (c.urlsFailed ?? 0) + (c.urlsClientOnly ?? 0)
+  return total > 0 && reached >= total
+}
+
+/**
+ * "All 167 pages checked · 1 site-wide check didn't finish" — only when every
+ * page was reached. "Partial coverage" is reserved for pages not reached.
+ */
+export function crawlCoverageLine(c: {
+  urlsFound?: number
+  urlsDiscovered?: number
+  urlsCrawled?: number
+  urlsFailed?: number
+  urlsClientOnly?: number
+  postCrawlErrors?: Array<{ phase: string }>
+}): string | null {
+  if (!allPagesReached(c)) return null
+  const total = Math.max(c.urlsFound ?? 0, c.urlsDiscovered ?? 0)
+  const skipped = new Set((c.postCrawlErrors ?? []).map((e) => e.phase)).size
+  const pages = `All ${total} page${total === 1 ? '' : 's'} checked`
+  return skipped > 0
+    ? `${pages} · ${skipped} site-wide check${skipped === 1 ? '' : 's'} didn't finish`
+    : pages
 }
 
 /**
@@ -39,6 +112,7 @@ export function crawlProgressLabel(crawl: CrawlProgressInput): string {
   if (kind === 'stalled') return 'Crawl stalled'
   if (kind === 'still_working') return 'Still working…'
   if (!crawl.status) return 'No crawl yet'
+  if (isCompleteWithErrors(crawl)) return COMPLETE_WITH_ERRORS
   if (crawl.status === 'partial') return 'Partial coverage'
   if (crawl.status === 'complete') return 'Complete'
   if (crawl.status === 'failed') return 'Failed'
@@ -287,6 +361,9 @@ export function crawlStartErrorFor(
   }
   if (httpStatus == null) {
     return { kind: 'error', message: "The crawl could not be started: the server didn't answer. Try again." }
+  }
+  if (body?.code === 'STORAGE_LIMIT' && body.error) {
+    return { kind: 'error', message: body.error }
   }
   const detail = body?.error?.trim()
   return {

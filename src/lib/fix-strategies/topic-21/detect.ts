@@ -130,6 +130,31 @@ export function detectBlockedRenderResources(
     { path: string; referrers: string[]; crossOrigin: boolean }
   >()
 
+  // Each page's robots directives, parsed ONCE. Before 24 Dec this was
+  // re-parsed (full HTML) for every (resource, referrer) pair: on a 167-page
+  // shop with site-wide theme CSS/JS that is tens of thousands of full parses
+  // of ~330 KB pages in one synchronous loop — the tick hit the 300 s
+  // function limit (run 0f13283c).
+  const pageByUrl = new Map<string, DetectTopic21Page>()
+  const noindexByUrl = new Map<string, boolean>()
+  for (const page of pages) {
+    if (!pageByUrl.has(page.url)) pageByUrl.set(page.url, page)
+  }
+  const pageHasNoindex = (url: string): boolean => {
+    const cached = noindexByUrl.get(url)
+    if (cached !== undefined) return cached
+    const page = pageByUrl.get(url)
+    // Robots meta lives in <head>: parse only that (a 330 KB page → ~2 KB).
+    const headEnd = page ? page.html.search(/<\/head\s*>/i) : -1
+    const headHtml = page && headEnd > 0 ? page.html.slice(0, headEnd + 7) : (page?.html ?? '')
+    const v = page
+      ? extractPageRobotsDirectives(page.headers ?? new Headers(), headHtml, page.contentType ?? 'text/html')
+          .hasNoindex
+      : true
+    noindexByUrl.set(url, v)
+    return v
+  }
+
   for (const page of pages) {
     const assets = collectSameOriginAssets(page.html, page.url)
     const origin = new URL(page.url).origin
@@ -185,14 +210,9 @@ export function detectBlockedRenderResources(
 
     // Also verify referrers aren't noindex in their HTML
     const indexableReferrers = info.referrers.filter((ref) => {
-      const page = pages.find((p) => p.url === ref)
+      const page = pageByUrl.get(ref)
       if (!page?.indexable) return false
-      const dirs = extractPageRobotsDirectives(
-        page.headers ?? new Headers(),
-        page.html,
-        page.contentType ?? 'text/html',
-      )
-      return !dirs.hasNoindex
+      return !pageHasNoindex(ref)
     })
 
     if (indexableReferrers.length === 0) {

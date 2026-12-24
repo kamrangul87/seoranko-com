@@ -477,6 +477,10 @@ export type CrawlRunRecord = {
   urlsDetectorFailed?: number
   cancelledAt?: string | null
   cancelledBy?: string | null
+  /** Per-page findings published (before post-crawl). */
+  pageFindingsPublishedAt?: string | null
+  /** Platform fingerprint kept after page HTML is cleared. */
+  detectedPlatform?: string | null
   /** Tick time spent on the current post-crawl phase, across ticks (phase budget). */
   postCrawlPhaseMs?: number
   /** Consecutive ticks with no progress (URL queue, post-crawl phase or cursor). */
@@ -515,6 +519,8 @@ export type CrawlUrlJob = {
   bodySanitisedChars?: number
   /** Which HTML the page's content verdicts used. */
   verdictSource?: 'raw' | 'rendered' | null
+  /** X-Robots-Tag header the crawl saw (post-crawl checks reuse it). */
+  xRobotsTag?: string | null
   /** Row creation time — keyset paging key. */
   createdAt?: string
   /** Times this job was claimed by a tick. */

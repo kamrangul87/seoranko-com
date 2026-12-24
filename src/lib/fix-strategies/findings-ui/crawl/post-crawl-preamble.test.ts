@@ -147,11 +147,13 @@ describe('a post-crawl tick loads only what its phase needs', () => {
     applyMock.impl = null
   })
 
-  it('robots/sitemap phases (22, 24, 25, 28, 26) never load page HTML; page phases do', () => {
-    for (const p of ['persist_inspection', 'topic_22', 'topic_24', 'topic_25', 'topic_28', 'topic_26', 'rollup', 'resolve_sources']) {
+  it('robots/sitemap phases (22, 24, 25, 28) never load page HTML; page phases do', () => {
+    for (const p of ['persist_inspection', 'topic_22', 'topic_24', 'topic_25', 'topic_28', 'rollup', 'resolve_sources']) {
       expect(postCrawlPhaseNeedsPages(p as never)).toBe(false)
     }
-    for (const p of ['persist_graph', 'link_status', 'topic_15', 'topic_19', 'topic_21', 'topic_55_59', 'topic_71', 'topic_72', 'full_snapshot']) {
+    // topic_26 reads the crawl's stored pages so it re-requests only URLs the
+    // crawl never fetched.
+    for (const p of ['persist_graph', 'link_status', 'topic_26', 'topic_15', 'topic_19', 'topic_21', 'topic_55_59', 'topic_71', 'topic_72', 'full_snapshot']) {
       expect(postCrawlPhaseNeedsPages(p as never)).toBe(true)
     }
     for (const p of POST_CRAWL_PHASE_IDS) expect(typeof postCrawlPhaseNeedsPages(p)).toBe('boolean')
@@ -180,7 +182,9 @@ describe('a post-crawl tick loads only what its phase needs', () => {
     const fullJobs = vi.spyOn(store, 'listJobsForRun')
     let seen: Array<{ html: string }> = []
     applyMock.impl = async (input) => {
-      seen = (input as { pages: Array<{ html: string }> }).pages
+      // The phase loop asks for pages when it reaches a page phase.
+      const loaded = await (input as { loadPages: () => Promise<{ pages: Array<{ html: string }> }> }).loadPages()
+      seen = loaded.pages
       return { phase: 'topic_19', complete: false, notes: [], didRollup: false, topicEmits: [], persistMs: 0 }
     }
     await processCrawlTick(run.id, { store, deadlineMs: 10_000 })
@@ -202,8 +206,9 @@ describe('a post-crawl tick loads only what its phase needs', () => {
       deadlineAt: Date.now() + 20_000,
       pagesLoaded: false,
     })
-    // topic_28 and topic_26 ran (no inspection → nothing to report); topic_15 is left for a tick with pages.
-    expect(adv.phase).toBe('topic_15')
+    // topic_28 ran (no inspection → nothing to report); topic_26 reads pages,
+    // so with no loader it is left for a tick that has them.
+    expect(adv.phase).toBe('topic_26')
     expect(adv.complete).toBe(false)
   })
 

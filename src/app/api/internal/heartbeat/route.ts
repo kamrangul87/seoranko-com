@@ -7,6 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { runAsBackgroundDbWork } from '@/lib/supabase/db-egress-background'
 import { requireCronSecret } from '@/lib/cron-auth'
 import {
   createSupabaseHeartbeatDeps,
@@ -14,15 +15,26 @@ import {
 } from '@/lib/run-heartbeat'
 import { recoverStaleFixReceipts } from '@/lib/fix-strategies/findings-ui/fix-run/recover-stale-prs'
 import { reconcileMissingOutcomes } from '@/lib/fix-strategies/findings-ui/fix-run/outcomes'
+import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
+import { recoverFailedRunsWithCheckedPages } from '@/lib/fix-strategies/findings-ui/crawl/page-findings'
+import { checkStorageGuard } from '@/lib/fix-strategies/findings-ui/crawl/storage-budget'
 
 export const dynamic = 'force-dynamic'
+/**
+ * Run next to the database (Supabase eu-west-2, London). From bom1 / iad1
+ * every round trip cost ~250 ms (24 Dec: Audit GET 1.0–1.6 s with 0 findings).
+ */
+export const preferredRegion = 'lhr1'
 export const maxDuration = 300
 
 
 export async function POST(req: NextRequest) {
   const denied = requireCronSecret(req)
   if (denied) return denied
+  return runAsBackgroundDbWork('heartbeat', () => heartbeat())
+}
 
+async function heartbeat() {
   try {
     const result = await runHeartbeat(createSupabaseHeartbeatDeps())
     let receipts: Awaited<ReturnType<typeof recoverStaleFixReceipts>> | null =
@@ -38,11 +50,23 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error('[internal/heartbeat] reconcile outcomes', err)
     }
+    // Runs marked failed although every page was checked → publish their
+    // page findings and relabel "Complete with errors" (one per minute).
+    let recoveredRuns: string[] = []
+    try {
+      recoveredRuns = await recoverFailedRunsWithCheckedPages(getFindingsStore(), { limit: 1 })
+    } catch (err) {
+      console.error('[internal/heartbeat] recover failed runs', err)
+    }
+    // Supabase free plan: error + Sentry above 70 % of 500 MB.
+    const storage = await checkStorageGuard()
     return NextResponse.json({
       ok: true,
       ...result,
       receiptRecovery: receipts,
       outcomeReconcile: outcomes,
+      recoveredRuns,
+      storagePct: storage?.pct ?? null,
     })
   } catch (err) {
     console.error('[internal/heartbeat]', err)
