@@ -1,5 +1,8 @@
 {
   "framework": "nextjs",
+  "regions": [
+    "lhr1"
+  ],
   "github": {
     "silent": true
   },
