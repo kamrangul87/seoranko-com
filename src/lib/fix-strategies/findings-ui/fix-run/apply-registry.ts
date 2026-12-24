@@ -267,15 +267,6 @@ const topic40AddArticleJsonLd: TransformHandler = async (ctx) => {
   return { ok: true, path: ctx.path, newContent: html, updated: updated ?? 0 }
 }
 
-const topic41AddFaqJsonLd: TransformHandler = async (ctx) => {
-  const jsonLd = proposedJsonLdFromFinding(ctx.finding)
-  if (!jsonLd || typeof jsonLd !== 'object') {
-    return { ok: false, error: 'Missing proposed JSON-LD for topic 41' }
-  }
-  const { html, updated } = addJsonLdScript(ctx.fileContent, jsonLd)
-  return { ok: true, path: ctx.path, newContent: html, updated: updated ?? 0 }
-}
-
 const verifyJsonLdPresence: TransformVerifier = async (ctx) => {
   // Protected previews: return actionable message
   if (
@@ -288,12 +279,7 @@ const verifyJsonLdPresence: TransformVerifier = async (ctx) => {
         'Your preview is protected by a login; turn off Vercel Authentication for previews',
     }
   }
-  const type =
-    ctx.finding.topicId === '40'
-      ? '"@type":"Article"'
-      : ctx.finding.topicId === '41'
-        ? '"@type":"FAQPage"'
-        : ''
+  const type = ctx.finding.topicId === '40' ? '"@type":"Article"' : ''
   if (type && ctx.body.includes(type)) {
     return { ok: true, detail: `Found ${type} JSON-LD on the live page` }
   }
@@ -846,14 +832,6 @@ const REGISTRY: RegistryEntry[] = [
     topicId: '40',
     verdict: 'auto-add-article-json-ld',
     handler: topic40AddArticleJsonLd,
-    resolvePath: storedSourcePath,
-    previewVerifier: verifyJsonLdPresence,
-    productionVerifier: verifyJsonLdPresence,
-  },
-  {
-    topicId: '41',
-    verdict: 'auto-add-faq-json-ld',
-    handler: topic41AddFaqJsonLd,
     resolvePath: storedSourcePath,
     previewVerifier: verifyJsonLdPresence,
     productionVerifier: verifyJsonLdPresence,

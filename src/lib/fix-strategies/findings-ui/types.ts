@@ -51,6 +51,14 @@ export type LeftAloneItem = {
 export type UiFinding = {
   id: string
   siteId?: string | null
+  /** Plain-English title for customers (docs/FINDINGS-CLASSIFICATION.md). */
+  title?: string
+  /** One sentence on why it matters for indexing (or why it doesn't block it). */
+  whyItMatters?: string | null
+  /** BLOCKS_INDEXING | QUALITY | ENHANCEMENT | TOOL_LIMITATION */
+  findingClass?: string
+  /** Primary source (Google Search Central) for the classification. */
+  classSource?: { title: string; url: string } | null
   topicId: string
   kind: string
   verdict: string

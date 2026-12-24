@@ -73,7 +73,7 @@ export function CrawlProgressPanel({
         <span className="font-medium">
           {crawl.status === 'cancelled' && crawl.partialReason
             ? crawl.partialReason
-            : step ?? crawlPhaseLabel(crawl.progressPhase, crawl.status)}
+            : step ?? crawlPhaseLabel(crawl.progressPhase, crawl.status, crawl)}
         </span>
         <span className="flex items-center gap-3 text-foreground-secondary">
           <span data-testid="crawl-counts">

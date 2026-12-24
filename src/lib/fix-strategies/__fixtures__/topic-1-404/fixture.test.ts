@@ -244,6 +244,23 @@ describe('topic-1 404 decision-tree fixture', () => {
     }
   })
 
+  it('no connected repo: a 200 + noindex link target is "linked page is noindex", never a soft 404', async () => {
+    const html = `<!doctype html><html><body><a href="/category/empty/">Empty category</a></body></html>`
+    const deps: FetchDeps = {
+      ...depsWithStatus({}),
+      fetch: vi.fn(async () =>
+        new Response('<html><head><meta name="robots" content="noindex, follow"></head><body>No products were found</body></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        }),
+      ) as unknown as typeof fetch,
+    }
+    const result = await detectBrokenInternalLinks(html, `${HOST}/shop/`, { deps, livePages: [] })
+    const finding = result.findings.find((f) => f.href === '/category/empty/')
+    expect(finding?.kind).toBe('broken-internal-link/200-noindex')
+    expect(result.findings.some((f) => f.kind === 'broken-internal-link/soft-404')).toBe(false)
+  })
+
   it('treats missing runGit as history-unavailable, not recreate-scaffold', async () => {
     const html = `<!doctype html><html><body>
       <a href="/orphan-404">orphan</a>

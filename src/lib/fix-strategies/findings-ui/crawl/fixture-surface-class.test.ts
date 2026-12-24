@@ -162,15 +162,20 @@ describe('rollupAndClassify — Sentry crawl_compare homepage rows', () => {
       href: '/https://www.gov.uk/check-mot-history',
     })
     const { findings } = rollupAndClassify(out)
-    expect(findings[0]!.surfaceClass).toBe('finding')
+    // Topic 74 is QUALITY (docs/FINDINGS-CLASSIFICATION.md): informational.
+    expect(findings[0]!.bucket).toBe('informational')
+    expect(findings[0]!.surfaceClass).toBe('informational')
     expect(evidenceNeedleForResolution(persistedFromRolled(findings[0]!))?.needle).toBe(
       '/https://www.gov.uk/check-mot-history',
     )
   })
 })
 
-describe('fixture homepage 42/74 promote after source resolve', () => {
-  it('detects origin-prefixed href on fixture index.html and promotes after resolve', async () => {
+// Topics 42 (links through redirects) and 74 (origin-prefixed external
+// hrefs) don't block indexing (QUALITY): they are informational and are never
+// promoted to a fix, even once the source file is resolved.
+describe('fixture homepage 42/74 stay informational after source resolve', () => {
+  it('detects origin-prefixed href on fixture index.html; not promoted after resolve', async () => {
     const detected = detectOriginPrefixedExternalHrefs(INDEX_HTML, `${ORIGIN}/`)
     expect(detected.findings[0]?.verdict).toBe('auto-unwrap-origin-prefix')
 
@@ -187,7 +192,7 @@ describe('fixture homepage 42/74 promote after source resolve', () => {
       (f) => f.topicId === '74' && f.verdict === 'auto-unwrap-origin-prefix',
     )
     expect(rolled).toBeTruthy()
-    expect(rolled!.surfaceClass).toBe('finding')
+    expect(rolled!.bucket).toBe('informational')
     expect(rolled!.autoFixable).toBe(false)
 
     const patch = await resolveOneFindingSource({
@@ -198,11 +203,11 @@ describe('fixture homepage 42/74 promote after source resolve', () => {
       readFile: async (path) => (path === 'index.html' ? INDEX_HTML : null),
     })
     expect(patch.sourcePath).toBe('index.html')
-    expect(patch.autoFixable).toBe(true)
-    expect(patch.surfaceClass).toBe('auto-fixable')
+    expect(patch.autoFixable).toBe(false)
+    expect(patch.surfaceClass).not.toBe('auto-fixable')
   })
 
-  it('promotes topic 42 auto-rewrite on fixture homepage after resolve', async () => {
+  it('topic 42 auto-rewrite on fixture homepage is not promoted after resolve', async () => {
     const out: DetectorEmit[] = []
     takeBuckets(
       '42',
@@ -226,7 +231,7 @@ describe('fixture homepage 42/74 promote after source resolve', () => {
       (f) => f.topicId === '42' && f.verdict === 'auto-rewrite',
     )
     expect(rolled).toBeTruthy()
-    expect(rolled!.surfaceClass).toBe('finding')
+    expect(rolled!.bucket).toBe('informational')
 
     const patch = await resolveOneFindingSource({
       siteId: 'fixture',
@@ -236,7 +241,50 @@ describe('fixture homepage 42/74 promote after source resolve', () => {
       readFile: async (path) => (path === 'index.html' ? INDEX_HTML : null),
     })
     expect(patch.sourcePath).toBe('index.html')
-    expect(patch.autoFixable).toBe(true)
-    expect(patch.surfaceClass).toBe('auto-fixable')
+    expect(patch.autoFixable).toBe(false)
+    expect(patch.surfaceClass).not.toBe('auto-fixable')
+  })
+})
+
+describe('grouping by cause', () => {
+  it('8 pages linking to one soft-404 target are one finding that affects 8 pages', () => {
+    const target = 'https://shop.example.test/wardrobes/hinged-wardrobes/'
+    const pages = Array.from({ length: 8 }, (_, i) => `https://shop.example.test/wardrobes/p${i}/`)
+    const emits: DetectorEmit[] = pages.map((pageUrl) => ({
+      topicId: '1',
+      kind: 'broken-internal-link/soft-404',
+      verdict: 'human-review',
+      severity: null,
+      detail: '',
+      pageUrl,
+      declarationSite: null,
+      autoFixable: false,
+      proposedDiff: null,
+      evidenceValues: { href: target },
+      bucket: 'actionable',
+    }))
+    const { findings } = rollupAndClassify(emits)
+    expect(findings).toHaveLength(1)
+    expect(findings[0]!.affectedUrlCount).toBe(8)
+    expect(findings[0]!.bucket).toBe('actionable')
+  })
+
+  it('the same non-blocking cause on many pages is one informational finding', () => {
+    const emits: DetectorEmit[] = Array.from({ length: 5 }, (_, i) => ({
+      topicId: '31',
+      kind: 'head/meta-description',
+      verdict: 'informational-missing',
+      severity: 'informational',
+      detail: 'No meta description',
+      pageUrl: `https://shop.example.test/p${i}/`,
+      declarationSite: null,
+      autoFixable: false,
+      proposedDiff: null,
+      evidenceValues: null,
+      bucket: 'informational',
+    }))
+    const { findings } = rollupAndClassify(emits)
+    expect(findings).toHaveLength(1)
+    expect(findings[0]!.affectedUrlCount).toBe(5)
   })
 })

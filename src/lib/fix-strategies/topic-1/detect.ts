@@ -73,11 +73,27 @@ export type FindingIndeterminateNoindex = {
   reason: string
 }
 
+/**
+ * 200 + noindex link target on a site without a connected repo: the page you
+ * link to is kept out of Google. No platform-specific inference.
+ */
+export type FindingNoindexTarget = {
+  kind: 'broken-internal-link/200-noindex'
+  sourceUrl: string
+  targetUrl: string
+  href: string
+  cause: 'noindex-target'
+  verdict: 'human-review'
+  action: 'confirm-noindex'
+  reason: string
+}
+
 export type Topic1Finding =
   | Finding410
   | Finding404
   | FindingSoft404
   | FindingIndeterminateNoindex
+  | FindingNoindexTarget
 
 export type DetectTopic1Result = {
   findings: Topic1Finding[]
@@ -313,6 +329,24 @@ export async function detectBrokenInternalLinks(
 
       const resolved = resolveRoute(options.repoRoot, routeRoots, path)
       const appDir = appDirFor(options.repoRoot, routeRoots)
+
+      if (!options.repoRoot) {
+        // No connected repo: all we know is that the linked page is served
+        // 200 + noindex. "Injected noindex = soft 404" is a Next.js inference
+        // (streamed notFound()); on WordPress, Shopify or static sites the
+        // fact is simply that a page you link to is marked noindex.
+        findings.push({
+          kind: 'broken-internal-link/200-noindex',
+          sourceUrl,
+          targetUrl,
+          href: anchor.href,
+          cause: 'noindex-target',
+          verdict: 'human-review',
+          action: 'confirm-noindex',
+          reason: 'Linked page is served 200 with noindex — confirm it is meant to be kept out of Google',
+        })
+        continue
+      }
 
       if (!resolved?.routeFile || !appDir) {
         // No route file to inspect → repo does not declare noindex → injected.

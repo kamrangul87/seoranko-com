@@ -12,6 +12,7 @@ import {
   extractStructuredData,
   type StructuredDataExtraction,
 } from '@/lib/fix-strategies/shared'
+import { detectPageType } from '@/lib/fix-strategies/shared/page-type'
 
 export type Topic40Verdict = 'auto-add-article-json-ld' | 'ok' | 'suppress-not-article'
 
@@ -44,14 +45,6 @@ function pickText(html: string, selector: RegExp): string | null {
   const raw = m[1] ?? ''
   const txt = raw.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
   return txt || null
-}
-
-function isLikelyArticle(html: string): boolean {
-  if (/<article\b/i.test(html)) return true
-  if (/<meta\s+property=["']og:type["']\s+content=["']article["']/i.test(html)) return true
-  if (/<meta\s+property=["']article:published_time["']/i.test(html)) return true
-  if (/<time\b[^>]*datetime=["'][^"']+["']/i.test(html) && /<h1\b/i.test(html)) return true
-  return false
 }
 
 function extractArticleFacts(html: string): {
@@ -95,8 +88,15 @@ export function detectArticleSchemaMissing(input: {
     suppressed.push({ verdict: 'ok', detail: 'Article/BlogPosting JSON-LD already present' })
     return { findings, suppressed }
   }
-  if (!isLikelyArticle(input.html)) {
-    suppressed.push({ verdict: 'suppress-not-article', detail: 'Page does not look like an article' })
+  // Only real article pages (blog post, news, guide) — never legal,
+  // contact, shop, category or product pages, even when a CMS wraps them
+  // in <article> or an SEO plugin tags them og:type=article.
+  const pageType = detectPageType({ html: input.html, url: input.pageUrl, extraction })
+  if (pageType.type !== 'article') {
+    suppressed.push({
+      verdict: 'suppress-not-article',
+      detail: `Page type is ${pageType.type}${pageType.signals.length ? ` (${pageType.signals.join(', ')})` : ''} — Article markup only applies to article pages`,
+    })
     return { findings, suppressed }
   }
 

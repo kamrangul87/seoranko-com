@@ -243,7 +243,12 @@ function checkEntityKind(
   const objs = Array.isArray(val) ? val : [val]
   for (const obj of objs) {
     if (!obj || typeof obj !== 'object') continue
-    const t = (obj as Record<string, unknown>)['@type']
+    // A node reference ({"@id": "…#organization"}) is valid JSON-LD: the
+    // type lives on the referenced node (how Yoast, Rank Math and most
+    // graph generators emit publisher/author). Not a missing type.
+    const rec = obj as Record<string, unknown>
+    if (typeof rec['@id'] === 'string' && Object.keys(rec).every((k) => k === '@id')) continue
+    const t = rec['@type']
     const typeStr = t != null ? String(t) : null
     if (typeStr === 'Thing' || typeStr == null) {
       if (repoKind) {

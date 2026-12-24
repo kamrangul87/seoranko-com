@@ -219,7 +219,7 @@ export async function resolveOneFindingSource(input: {
       })
       const ev = { ...(finding.evidenceValues ?? {}) }
       delete ev.sourceUnresolvedWhy
-      const canAuto = verdictLooksAuto(finding.verdict) && !finding.reportOnly
+      const canAuto = verdictLooksAuto(finding.verdict) && !finding.reportOnly && finding.bucket === 'actionable'
       return {
         sourcePath: chosen.path,
         sourceBlobSha: chosen.sha,
@@ -272,7 +272,7 @@ export async function resolveOneFindingSource(input: {
         : finding.verdict
     // Promote when the verdict is an auto-* mechanical fix and not report-only.
     // isCommitableFinding still requires a registered transform + path+SHA.
-    const canAuto = verdictLooksAuto(nextVerdict) && !finding.reportOnly
+    const canAuto = verdictLooksAuto(nextVerdict) && !finding.reportOnly && finding.bucket === 'actionable'
     return {
       sourcePath: result.path,
       sourceBlobSha: result.blobSha,

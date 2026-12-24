@@ -44,3 +44,16 @@ describe('crawl progress view (Audit page)', () => {
     expect(crawlPhaseLabel(null, 'queued')).toBe('Starting')
   })
 })
+
+describe('one status label per run', () => {
+  it('a finished run shows the header label in the progress panel too', async () => {
+    const { crawlPhaseLabel, crawlProgressLabel } = await import('./crawl-progress-ui')
+    const run = {
+      status: 'partial',
+      partialReason: "Complete with errors: Blocked CSS/JS check didn't finish: results for it aren't included",
+      progressPhase: 'partial',
+    }
+    expect(crawlProgressLabel(run as never)).toBe('Complete with errors')
+    expect(crawlPhaseLabel(run.progressPhase, run.status, run as never)).toBe('Complete with errors')
+  })
+})

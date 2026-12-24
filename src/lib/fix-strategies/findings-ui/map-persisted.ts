@@ -9,6 +9,7 @@ import {
   whyNotFixedOrFallback,
 } from './owner-copy'
 import { sourceById, sourcesForTopic } from './sources'
+import { classifyFinding, findingCopy } from './finding-class'
 import type {
   InternalEvidenceItem,
   LeftAloneItem,
@@ -87,9 +88,14 @@ export function persistedToUiFinding(
       ? buildRegressionReport(row, { fixFlow: opts?.fixFlow })
       : null
 
+  const copy = findingCopy({ kind: row.kind, verdict: row.verdict, topicId: row.topicId })
   return {
     id: row.id,
     siteId: row.siteId,
+    title: copy?.title ?? ownerPlainEnglish(row.verdict) ?? 'Site check',
+    whyItMatters: copy?.why ?? null,
+    findingClass: classifyFinding({ kind: row.kind, verdict: row.verdict, topicId: row.topicId }),
+    classSource: copy?.source ?? null,
     topicId: row.topicId,
     kind: row.kind,
     verdict: row.verdict,

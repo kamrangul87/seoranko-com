@@ -41,8 +41,9 @@ describe('fixture expected.json contract', () => {
         f.pageUrl === home,
     )
     expect(topic1).toMatchObject({ surfaceClass: 'report-only', autoFixable: false })
-    expect(topic42).toMatchObject({ surfaceClass: 'auto-fixable', autoFixable: true })
-    expect(topic74).toMatchObject({ surfaceClass: 'auto-fixable', autoFixable: true })
+    // 42/74 don't block indexing (docs/FINDINGS-CLASSIFICATION.md): informational.
+    expect(topic42).toMatchObject({ surfaceClass: 'informational', autoFixable: false })
+    expect(topic74).toMatchObject({ surfaceClass: 'informational', autoFixable: false })
   })
 })
 

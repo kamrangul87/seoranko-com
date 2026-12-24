@@ -112,15 +112,39 @@ export const SCHEMA_ORG_TYPE_PROPERTIES: Record<string, readonly string[]> = {
     'telephone',
     'address',
   ],
-  Organization: ['logo', 'address', 'email', 'telephone', 'contactPoint', 'founder', 'foundingDate'],
+  Organization: [
+    'logo', 'address', 'email', 'telephone', 'contactPoint', 'founder', 'foundingDate',
+    // Google "Organization" structured data (recommended properties)
+    'legalName', 'areaServed', 'hasMerchantReturnPolicy', 'hasShippingService', 'vatID', 'taxID',
+    'iso6523Code', 'duns', 'leiCode', 'naics', 'globalLocationNumber', 'numberOfEmployees',
+    'brand', 'department', 'parentOrganization', 'subOrganization', 'member', 'memberOf',
+    'slogan', 'award', 'knowsAbout', 'knowsLanguage', 'location', 'review', 'aggregateRating',
+    'hasOfferCatalog', 'makesOffer', 'faxNumber', 'keywords', 'publishingPrinciples', 'diversityPolicy',
+  ],
   ImageObject: ['contentUrl', 'width', 'height', 'caption', 'encodingFormat'],
   Question: ['acceptedAnswer', 'suggestedAnswer', 'answerCount', 'upvoteCount', 'name', 'text'],
   Answer: ['text', 'upvoteCount', 'dateCreated', 'author'],
   BreadcrumbList: ['itemListElement'],
   ItemList: ['itemListElement', 'numberOfItems', 'itemListOrder'],
   ListItem: ['position', 'item', 'name', 'url'],
-  Product: ['brand', 'sku', 'offers', 'aggregateRating', 'review', 'gtin', 'mpn'],
-  Offer: ['price', 'priceCurrency', 'availability', 'url', 'seller', 'priceValidUntil'],
+  Product: [
+    'brand', 'sku', 'offers', 'aggregateRating', 'review', 'gtin', 'mpn',
+    // Google "Product" / merchant listing structured data
+    'gtin8', 'gtin12', 'gtin13', 'gtin14', 'category', 'color', 'material', 'pattern', 'size',
+    'model', 'manufacturer', 'additionalProperty', 'audience', 'hasMerchantReturnPolicy',
+    'isVariantOf', 'inProductGroupWithID', 'productID', 'weight', 'width', 'height', 'depth',
+    'itemCondition', 'releaseDate', 'award', 'logo', 'isRelatedTo', 'isSimilarTo',
+    'hasEnergyConsumptionDetails', 'hasCertification', 'countryOfOrigin', 'slogan',
+  ],
+  Offer: [
+    'price', 'priceCurrency', 'availability', 'url', 'seller', 'priceValidUntil',
+    // Google merchant listing structured data
+    'priceSpecification', 'itemCondition', 'shippingDetails', 'hasMerchantReturnPolicy',
+    'availabilityStarts', 'availabilityEnds', 'validFrom', 'validThrough', 'sku', 'gtin',
+    'mpn', 'itemOffered', 'eligibleRegion', 'ineligibleRegion', 'areaServed', 'inventoryLevel',
+    'deliveryLeadTime', 'warranty', 'category', 'businessFunction', 'acceptedPaymentMethod',
+    'eligibleQuantity', 'lowPrice', 'highPrice', 'offerCount',
+  ],
   Event: ['startDate', 'endDate', 'location', 'organizer', 'performer', 'eventStatus', 'offers'],
   Place: ['address', 'geo', 'telephone'],
   LocalBusiness: ['openingHours', 'priceRange', 'servesCuisine'],
@@ -177,8 +201,21 @@ export function isPropertyValidForType(
   // nested validity is contextual.
   const top = prop.split('.')[0]!
   if (props.has(top) || props.has(prop)) return 'valid'
-  return 'invalid'
+  // The snapshot lists common and Google-documented properties, not all of
+  // schema.org, so "not listed" is not "invalid". Only a near-misspelling of
+  // a listed property (e.g. "jobTitel" for "jobTitle") is a proven error;
+  // anything else may be valid schema.org and is never raised.
+  if (top.length >= 4 && !ALL_LISTED_PROPERTIES.has(top)) {
+    for (const p of props) {
+      if (p.length >= 4 && Math.abs(p.length - top.length) <= 2 && editDistance(p.toLowerCase(), top.toLowerCase()) <= 2) {
+        return 'invalid'
+      }
+    }
+  }
+  return 'indeterminate'
 }
+
+const ALL_LISTED_PROPERTIES = new Set(Object.values(SCHEMA_ORG_TYPE_PROPERTIES).flat())
 
 /** Levenshtein distance (small strings). */
 function editDistance(a: string, b: string): number {

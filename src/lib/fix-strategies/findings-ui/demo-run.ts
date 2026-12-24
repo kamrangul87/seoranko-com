@@ -1,5 +1,5 @@
 /**
- * Demo findings run — mirrors post-rollup autodun.com sample (11 pages).
+ * Demo findings run — mirrors post-rollup example.com sample (11 pages).
  * Shape matches detector buckets; detectors themselves are not invoked here.
  */
 
@@ -104,7 +104,7 @@ function buildFinding(
  * Matches AUDIT_FOUR_FIXES_AUTODUN_ROLLUP + consolidation audit counts.
  */
 export function buildDemoFindings(): UiFinding[] {
-  const origin = 'https://autodun.com'
+  const origin = 'https://www.example.com'
 
   const actionable: UiFinding[] = [
     buildFinding({
@@ -114,17 +114,17 @@ export function buildDemoFindings(): UiFinding[] {
       verdict: 'human-review-entity-url-mismatch',
       severity: 'high',
       detail:
-        '10 pages inherit human-review-entity-url-mismatch from generator:autodun-blog-jsonld. Entity url ≠ page url carrying the markup (D6). Both are site claims — syndication may be deliberate.',
+        '10 pages inherit human-review-entity-url-mismatch from generator:blog-jsonld. Entity url ≠ page url carrying the markup (D6). Both are site claims — syndication may be deliberate.',
       pageUrl: `${origin}/blog`,
-      declarationSite: 'generator:autodun-blog-jsonld',
+      declarationSite: 'generator:blog-jsonld',
       affectedUrlCount: 10,
       rolledUp: true,
       autoFixable: false,
       reportOnly: true,
       proposedDiff: null,
       evidenceValues: {
-        left: 'https://autodun.com/',
-        right: 'https://autodun.com/blog/electric-car-charger-map-uk.html',
+        left: 'https://www.example.com/',
+        right: 'https://www.example.com/blog/getting-started-guide.html',
         leftLabel: 'Entity url (example)',
         rightLabel: 'Page url (example)',
       },
@@ -146,9 +146,9 @@ export function buildDemoFindings(): UiFinding[] {
       verdict: 'human-review-no-height-auto',
       severity: 'high',
       detail:
-        '5 pages inherit human-review-no-height-auto from generator:autodun-blog-images. CSS height:auto with missing dimensions — human review.',
+        '5 pages inherit human-review-no-height-auto from generator:blog-images. CSS height:auto with missing dimensions — human review.',
       pageUrl: `${origin}/blog`,
-      declarationSite: 'generator:autodun-blog-images',
+      declarationSite: 'generator:blog-images',
       affectedUrlCount: 5,
       rolledUp: true,
       autoFixable: false,
@@ -164,9 +164,9 @@ export function buildDemoFindings(): UiFinding[] {
       verdict: 'finding-wrong-ratio',
       severity: 'moderate',
       detail:
-        '2 pages inherit finding-wrong-ratio from generator:autodun-blog-images. Declared width/height ratio disagrees with intrinsic.',
+        '2 pages inherit finding-wrong-ratio from generator:blog-images. Declared width/height ratio disagrees with intrinsic.',
       pageUrl: `${origin}/blog/mot-cost-uk-2026.html`,
-      declarationSite: 'generator:autodun-blog-images',
+      declarationSite: 'generator:blog-images',
       affectedUrlCount: 2,
       rolledUp: true,
       autoFixable: false,
@@ -175,7 +175,7 @@ export function buildDemoFindings(): UiFinding[] {
         summary: 'Align width/height attributes to intrinsic ratio',
         before: '<img src="hero.jpg" width="800" height="600">',
         after: '<img src="hero.jpg" width="800" height="450">',
-        targetPath: 'generator:autodun-blog-images',
+        targetPath: 'generator:blog-images',
       },
       evidenceValues: {
         left: '800×600 (declared)',
@@ -194,7 +194,7 @@ export function buildDemoFindings(): UiFinding[] {
       detail:
         'Missing width/height; intrinsic size readable from image headers — auto-set dimensions.',
       pageUrl: `${origin}/blog/ulez-checker-uk.html`,
-      declarationSite: 'generator:autodun-blog-images',
+      declarationSite: 'generator:blog-images',
       affectedUrlCount: 1,
       rolledUp: false,
       autoFixable: true,
@@ -203,7 +203,7 @@ export function buildDemoFindings(): UiFinding[] {
         summary: 'Set width and height from intrinsic size',
         before: '<img src="/images/ulez.png" alt="ULEZ">',
         after: '<img width="640" height="360" src="/images/ulez.png" alt="ULEZ">',
-        targetPath: 'generator:autodun-blog-images',
+        targetPath: 'generator:blog-images',
       },
       evidenceValues: null,
       internalEvidence: [],
@@ -298,7 +298,7 @@ export function buildDemoFindings(): UiFinding[] {
       verdict: 'moderate-out-of-scope',
       severity: 'moderate',
       detail:
-        'loc host mot.autodun.com outside sitemap host autodun.com (S5/S6)',
+        'loc host shop.example.com outside sitemap host example.com (S5/S6)',
       pageUrl: `${origin}/sitemap.xml`,
       declarationSite: null,
       affectedUrlCount: 1,
@@ -393,7 +393,7 @@ export function buildDemoFindings(): UiFinding[] {
 }
 
 export const DEMO_RUN_META = {
-  origin: 'https://autodun.com',
+  origin: 'https://www.example.com',
   crawledAt: '2026-09-17T08:00:00.000Z',
   demo: true as const,
   /** Internal rows from the live audit — not listed; count for UI chrome. */

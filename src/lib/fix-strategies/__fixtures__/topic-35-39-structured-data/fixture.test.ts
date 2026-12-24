@@ -344,13 +344,14 @@ describe('topic 37 — invalid or mismatched type', () => {
         ?.suggestion,
     ).toBe('Person')
 
-    // 4. invalid property → human-review
+    // 4. misspelt property → human-review; an unlisted but valid schema.org
+    //    property (hasMerchantReturnPolicy on Organization) is never raised.
     const r4 = detectInvalidOrMismatchedType({
       html: page(
         JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'Person',
-          notARealPropertyXYZ: true,
+          jobTitel: 'Editor',
           name: 'Jane',
         }),
       ),
@@ -359,6 +360,21 @@ describe('topic 37 — invalid or mismatched type', () => {
     expect(
       r4.findings.some((f) => f.verdict === 'human-review-invalid-property'),
     ).toBe(true)
+    const r4b = detectInvalidOrMismatchedType({
+      html: page(
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: 'Shop',
+          hasMerchantReturnPolicy: { '@type': 'MerchantReturnPolicy' },
+          notARealPropertyXYZ: true,
+        }),
+      ),
+      pageUrl: ORIGIN,
+    })
+    expect(
+      r4b.findings.some((f) => f.verdict === 'human-review-invalid-property'),
+    ).toBe(false)
 
     // 5. @context absent → auto
     const r5 = detectInvalidOrMismatchedType({
