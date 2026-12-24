@@ -32,4 +32,12 @@ describe('docs/FINDINGS-CLASSIFICATION.md', () => {
     expect(classifyFinding({ kind: 'performance/img-missing-dimensions', verdict: 'human-review-unreadable-dimensions' })).toBe('TOOL_LIMITATION')
     expect(classifyFinding({ kind: 'not/a-known-code', verdict: 'auto-x' })).toBe('QUALITY')
   })
+
+  it('customer titles and explanations name no domain, brand or market (CLAUDE.md privacy rule)', () => {
+    for (const e of FINDING_CLASSIFICATION) {
+      const text = `${e.title} ${e.why}`
+      expect(text, e.kind).not.toMatch(/\b[a-z0-9-]+\.(com|co\.uk|org|net|io|uk)\b/i)
+      expect(text, e.kind).not.toMatch(/autodun|gov\.uk|\bMOT\b|WordPress|Shopify|WooCommerce|Vercel|Yoast/i)
+    }
+  })
 })
