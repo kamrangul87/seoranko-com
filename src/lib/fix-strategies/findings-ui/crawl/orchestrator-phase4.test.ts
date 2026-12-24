@@ -71,7 +71,9 @@ describe('Phase 4 crawl tick', () => {
     expect(tick.status).toBe('complete')
     const [job] = await store.listJobsForRun(run.id)
     expect(job!.status).toBe('crawled')
-    expect(job!.html).not.toContain('\u0000')
+    // The finished run's page HTML is cleared (storage retention); what was
+    // stored was sanitised and that is recorded on the job.
+    expect(job!.html).toBeNull()
     expect(job!.bodySanitised).toBe(true)
     expect(job!.rawBodySha256).toMatch(/^[0-9a-f]{64}$/)
     expect((await store.getRun(run.id))!.pagesSanitised).toBe(1)

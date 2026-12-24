@@ -115,6 +115,8 @@ export function nextPostCrawlPhase(
 export const POST_CRAWL_PHASES_NEEDING_PAGES: ReadonlySet<string> = new Set([
   'persist_graph',
   'link_status',
+  // Sitemap URLs the crawl already fetched are judged from that fetch.
+  'topic_26',
   'topic_15',
   'topic_19',
   'topic_21',
@@ -128,6 +130,9 @@ export const POST_CRAWL_PHASES_NEEDING_PAGES: ReadonlySet<string> = new Set([
 export function postCrawlPhaseNeedsLargeJson(phase: PostCrawlPhase | null): boolean {
   return phase != null && phase !== 'done' && phase !== 'rollup' && phase !== 'resolve_sources'
 }
+
+/** Write post-crawl progress at most this often within one long phase. */
+export const POST_CRAWL_CHECKPOINT_MAX_MS = 20_000
 
 export function postCrawlPhaseNeedsPages(phase: PostCrawlPhase | null): boolean {
   return phase != null && POST_CRAWL_PHASES_NEEDING_PAGES.has(phase)
@@ -246,9 +251,15 @@ export async function advancePostCrawlPhases(
     robotsRules?: RobotsRules
     /**
      * False when this tick did not load page HTML: the loop stops before any
-     * phase that needs it (never runs a page check on an empty page list).
+     * phase that needs it (never runs a page check on an empty page list)
+     * unless `loadPages` is given.
      */
     pagesLoaded?: boolean
+    /**
+     * Loads page HTML + job summaries the first time a phase needs them —
+     * at most once per tick (cached for every later phase of the tick).
+     */
+    loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
     /**
      * Called after every phase / batch with the state so far, so progress is
      * persisted per batch (a tick killed mid-way keeps its finished phases).
@@ -298,12 +309,15 @@ export async function advancePostCrawlPhases(
     priorEmitsMemo ??= typeof p === 'function' ? p() : Promise.resolve(p ?? [])
     return priorEmitsMemo
   }
-  const usableHtml = usableHtmlPages(input.pages)
+  let pages = input.pages
+  let jobs = input.jobs ?? []
+  let usableHtml = usableHtmlPages(pages)
+  let pagesReady = input.pagesLoaded !== false
   const fetchDeps = makeGapFetchDeps({ robotsRules: input.robotsRules })
 
   const ctxBase = (): PhaseCtx => ({
     origin: input.origin,
-    pages: input.pages,
+    pages,
     usableHtml,
     siteId: input.siteId,
     inspection,
@@ -312,13 +326,21 @@ export async function advancePostCrawlPhases(
     deadlineAt,
     cursor,
     loadPriorEmits,
-    jobs: input.jobs ?? [],
+    jobs,
     robotsRules: input.robotsRules ?? { disallows: [], allows: [] },
   })
 
+  // Checkpoints: once per phase, or every POST_CRAWL_CHECKPOINT_MAX_MS within
+  // a long phase (24 Dec: one write per batch cost 2.5–3.1 s a tick).
+  let lastCheckpointPhase: PostCrawlPhase = phase
+  let lastCheckpointAt = Date.now()
   let firstIteration = true
   while (phase !== 'done' && Date.now() < deadlineAt) {
-    if (!firstIteration && input.onCheckpoint) {
+    const checkpointDue =
+      phase !== lastCheckpointPhase || Date.now() - lastCheckpointAt >= POST_CRAWL_CHECKPOINT_MAX_MS
+    if (!firstIteration && input.onCheckpoint && checkpointDue) {
+      lastCheckpointPhase = phase
+      lastCheckpointAt = Date.now()
       await input.onCheckpoint({
         phase,
         cursor: Object.keys(cursor).length ? cursor : null,
@@ -329,9 +351,13 @@ export async function advancePostCrawlPhases(
       })
     }
     firstIteration = false
-    if (input.pagesLoaded === false && postCrawlPhaseNeedsPages(phase)) {
-      // Next tick loads the pages this phase needs.
-      break
+    if (!pagesReady && postCrawlPhaseNeedsPages(phase)) {
+      if (!input.loadPages) break // next tick loads the pages this phase needs
+      const loaded = await input.loadPages()
+      pages = loaded.pages
+      jobs = loaded.jobs
+      usableHtml = usableHtmlPages(pages)
+      pagesReady = true
     }
     // Full-snapshot must run on its own tick after graph is persisted —
     // never share a tick with URL work or cursor phases (chunked graphs
@@ -644,6 +670,45 @@ async function runDetectorPhase(
   return empty()
 }
 
+/**
+ * A fetch that answers from the crawl's own result for same-host pages it
+ * fetched with a 2xx (no request), and goes to the network otherwise.
+ */
+export function crawlFetchCache(pages: WholeSitePageInput[]) {
+  const byUrl = new Map<string, WholeSitePageInput>()
+  for (const p of pages) {
+    if (p.clientOnly || p.status == null || p.status < 200 || p.status >= 300 || !p.html) continue
+    byUrl.set(cacheKey(p.url), p)
+  }
+  const stats = { reused: 0, fetched: 0 }
+  const wrap =
+    (real: typeof fetch): typeof fetch =>
+    async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase()
+      const hit = method === 'GET' || method === 'HEAD' ? byUrl.get(cacheKey(url)) : undefined
+      if (hit) {
+        stats.reused++
+        const headers = new Headers(hit.headers ?? undefined)
+        if (!headers.has('content-type')) headers.set('content-type', 'text/html; charset=utf-8')
+        return new Response(method === 'HEAD' ? null : hit.html, { status: hit.status!, headers })
+      }
+      stats.fetched++
+      return real(input, init)
+    }
+  return { wrap, stats, size: byUrl.size }
+}
+
+function cacheKey(u: string): string {
+  try {
+    const x = new URL(u)
+    x.hash = ''
+    return x.href.replace(/\/$/, '')
+  } catch {
+    return u.replace(/\/$/, '')
+  }
+}
+
 async function runTopic26Chunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
   const topicEmits: PostCrawlAdvanceResult['topicEmits'] = []
   const out: DetectorEmit[] = []
@@ -659,6 +724,12 @@ async function runTopic26Chunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
     topicEmits.push({ topicId: '26', emits: [], mode: 'replace' })
   }
 
+  // Sitemap URLs the crawl already fetched (2xx, same URL) are judged from
+  // that fetch: status, headers (content-type, X-Robots-Tag) and stored HTML
+  // (meta robots + canonical are kept by compactStoredHtml). Only URLs the
+  // crawl never fetched — or that redirected / failed — are requested again.
+  const reuse = crawlFetchCache(ctx.pages)
+  const deps = { ...ctx.fetchDeps, fetch: reuse.wrap(ctx.fetchDeps.fetch) }
   const start = locIndex
   let processed = 0
   while (locIndex < locs.length && Date.now() < ctx.deadlineAt) {
@@ -677,7 +748,7 @@ async function runTopic26Chunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
         appDir: 'app',
         siteOrigin: ctx.origin,
       },
-      ctx.fetchDeps,
+      deps,
     )
     takeBuckets(
       '26',
@@ -699,6 +770,12 @@ async function runTopic26Chunk(ctx: PhaseCtx): Promise<DetectorPhaseResult> {
 
   topicEmits.push({ topicId: '26', emits: out, mode: 'append' })
   const phaseComplete = locIndex >= locs.length
+  console.info('[post-crawl] topic_26 requests', {
+    locsChecked: locIndex - start,
+    locsTotal: locs.length,
+    reusedFromCrawl: reuse.stats.reused,
+    fetched: reuse.stats.fetched,
+  })
   return {
     topicEmits,
     cursor: phaseComplete ? {} : { locIndex },
@@ -1414,6 +1491,8 @@ export type ApplyPostCrawlTickInput = {
   robotsRules?: RobotsRules
   /** False when page HTML was not loaded this tick (see advancePostCrawlPhases). */
   pagesLoaded?: boolean
+  /** Loads page HTML + jobs once, when the first page phase is reached. */
+  loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
   /**
    * Stored sitemap inspection + link graph (getRunLargeJson). Omitted →
    * taken from `run` (memory store / tests).
@@ -1480,6 +1559,7 @@ export async function applyPostCrawlTick(
     linkGraph: stored.linkGraph,
     deadlineAt: input.deadlineAt,
     pagesLoaded: input.pagesLoaded,
+    loadPages: input.loadPages,
     sharedTickWithUrlWork: input.sharedTickWithUrlWork,
     priorEmits,
     jobs: input.jobs,

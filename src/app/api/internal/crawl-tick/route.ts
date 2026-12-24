@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { runAsBackgroundDbWork } from '@/lib/supabase/db-egress-background'
 import { waitUntil } from '@vercel/functions'
 import { requireCronSecret } from '@/lib/cron-auth'
 import { claimCrawlTickCapped, releaseTickLease } from '@/lib/run-heartbeat'
@@ -18,10 +19,15 @@ import { processCrawlTick } from '@/lib/fix-strategies/findings-ui/crawl/orchest
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import {
   runLeasedCrawlTick,
-  scheduleCrawlTick,
+  scheduleChainedCrawlTick,
 } from '@/lib/fix-strategies/findings-ui/crawl/tick-runner'
 
 export const dynamic = 'force-dynamic'
+/**
+ * Run next to the database (Supabase eu-west-2, London). From bom1 / iad1
+ * every round trip cost ~250 ms (24 Dec: Audit GET 1.0–1.6 s with 0 findings).
+ */
+export const preferredRegion = 'lhr1'
 export const maxDuration = 300
 
 export async function POST(req: NextRequest) {
@@ -58,8 +64,10 @@ export async function POST(req: NextRequest) {
       release: async (id) => {
         await releaseTickLease('crawl', id)
       },
-      tick: (id) => processCrawlTick(id, { store: getFindingsStore() }),
-      chain: (id) => scheduleCrawlTick(id),
+      tick: (id) =>
+        runAsBackgroundDbWork('crawl-tick', () => processCrawlTick(id, { store: getFindingsStore() })),
+      // Chained via the database (pg_net): no 508 loop detection.
+      chain: (id) => scheduleChainedCrawlTick(id),
     }).then((r) => {
       console.info('[crawl-tick] finished', r)
     }),

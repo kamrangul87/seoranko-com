@@ -57,6 +57,13 @@ export type FindingsStore = {
     detectOrigin: string,
     opts?: { limit?: number },
   ): Promise<CrawlRunRecord[]>
+  /**
+   * Failed runs (last 7 days) whose pages were checked but that are not yet
+   * "Complete with errors" — the heartbeat recovery sweep.
+   */
+  listRecoverableFailedRuns(limit: number): Promise<CrawlRunRecord[]>
+  /** Clear stored page HTML of a finished run (batched). Returns rows cleared. */
+  clearRunBodies(runId: string): Promise<number>
   /** Queued/running runs only (light) — start guard, abandon sweep. */
   listActiveRuns(scope: RunScope): Promise<CrawlRunRecord[]>
   /**
@@ -392,6 +399,31 @@ export function createMemoryFindingsStore(): FindingsStore {
         )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, opts?.limit ?? RUN_LIST_LIMIT)
+    },
+
+    async listRecoverableFailedRuns(limit) {
+      const weekAgo = Date.now() - 7 * 86_400_000
+      return Array.from(state().runs.values())
+        .filter(
+          (r) =>
+            r.status === 'failed' &&
+            r.urlsCrawled > 0 &&
+            Date.parse(r.createdAt) >= weekAgo &&
+            !String(r.partialReason ?? '').startsWith('Complete with errors'),
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+    },
+
+    async clearRunBodies(runId) {
+      let n = 0
+      for (const j of state().jobs.values()) {
+        if (j.runId === runId && j.html != null) {
+          j.html = null
+          n++
+        }
+      }
+      return n
     },
 
     async listActiveRuns(scope) {

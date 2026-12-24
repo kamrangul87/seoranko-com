@@ -5,6 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { runAsBackgroundDbWork } from '@/lib/supabase/db-egress-background'
 import { requireCronSecret } from '@/lib/cron-auth'
 import {
   startE2eRunIfIdle,
@@ -22,6 +23,10 @@ export const maxDuration = 300
 
 
 export async function GET(req: NextRequest) {
+  return runAsBackgroundDbWork('cron', () => handle(req))
+}
+
+async function handle(req: NextRequest) {
   const denied = requireCronSecret(req)
   if (denied) return denied
 

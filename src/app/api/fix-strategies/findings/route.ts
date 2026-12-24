@@ -26,6 +26,11 @@ import { countsForViewer } from '@/lib/fix-strategies/findings-ui/customer-count
 import { ownerFacingFindingCounts } from '@/lib/fix-strategies/findings-ui/list-groups'
 
 export const dynamic = 'force-dynamic'
+/**
+ * Run next to the database (Supabase eu-west-2, London). From bom1 / iad1
+ * every round trip cost ~250 ms (24 Dec: Audit GET 1.0–1.6 s with 0 findings).
+ */
+export const preferredRegion = 'lhr1'
 
 function authClient() {
   const cookieStore = cookies()
@@ -115,21 +120,15 @@ export async function GET(request: Request) {
     }
     const scope = { userId: user.id, detectOrigin: origin }
     const t0 = Date.now()
-    await failAbandonedCrawlRuns(store, await store.listActiveRuns(scope))
-    // Two bounded reads (LIMIT 1 each, light columns) — never the run history.
-    const { latest, recentTerminals } = await store.latestRunsForAudit(scope)
+    // Parallel, bounded reads (latest run LIMIT 1, recent finished LIMIT 10).
+    const [, { latest, recentTerminals }, rows, counts, paused] = await Promise.all([
+      store.listActiveRuns(scope).then((active) => failAbandonedCrawlRuns(store, active)),
+      store.latestRunsForAudit(scope),
+      store.listFindings({ detectOrigin: origin, userId: user.id, includeInformational }),
+      store.counts({ detectOrigin: origin, userId: user.id }),
+      loadPausedFixTypeSet(),
+    ])
     const runsMs = Date.now() - t0
-    const rows = await store.listFindings({
-      detectOrigin: origin,
-      userId: user.id,
-      includeInformational,
-    })
-    const counts = await store.counts({
-      detectOrigin: origin,
-      userId: user.id,
-    })
-
-    const paused = await loadPausedFixTypeSet()
     const evidenceRows = await store.listEvidenceForFindingIds(rows.map((r) => r.id))
     const evidenceByFinding = new Map<string, typeof evidenceRows>()
     for (const ev of evidenceRows) {
@@ -181,6 +180,8 @@ export async function GET(request: Request) {
     )
   }
 
+  // Ownership first; every read after it runs in parallel (one round trip
+  // each instead of seven in a row).
   const { data: site, error: siteErr } = await supabase
     .from('connected_sites')
     .select('id, domain, brand')
@@ -193,15 +194,16 @@ export async function GET(request: Request) {
   }
 
   const t0 = Date.now()
-  await failAbandonedCrawlRuns(store, await store.listActiveRuns({ siteId }))
-  // Two bounded reads (LIMIT 1 each, light columns) — never the run history
+  // Two bounded reads (LIMIT 1 + 10, light columns) — never the run history
   // (24 Dec: select=* over every run timed out at 8 s under crawl load).
-  const { latest, recentTerminals } = await store.latestRunsForAudit({ siteId })
+  const [, { latest, recentTerminals }, rows, counts, paused] = await Promise.all([
+    store.listActiveRuns({ siteId }).then((active) => failAbandonedCrawlRuns(store, active)),
+    store.latestRunsForAudit({ siteId }),
+    store.listFindings({ siteId, includeInformational }),
+    store.counts({ siteId }),
+    loadPausedFixTypeSet(),
+  ])
   const runsMs = Date.now() - t0
-  const rows = await store.listFindings({ siteId, includeInformational })
-  const counts = await store.counts({ siteId })
-
-  const paused = await loadPausedFixTypeSet()
   const evidenceRows = await store.listEvidenceForFindingIds(rows.map((r) => r.id))
   const evidenceByFinding = new Map<string, typeof evidenceRows>()
   for (const ev of evidenceRows) {

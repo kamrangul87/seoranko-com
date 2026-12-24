@@ -39,14 +39,14 @@ import type { CrawlJobSummary } from './constants'
  * getRun / PATCH … select=* took 3–11 s under load (24 Dec, run b2b55687).
  */
 export const RUN_LIGHT_COLUMNS =
-  'id, site_id, user_id, origin, status, chunk_size, urls_discovered, urls_crawled, urls_failed, urls_client_only, urls_skipped_off_host, coverage_notes, is_partial, error_detail, started_at, finished_at, created_at, updated_at, urls_found, url_cap, discovery_seeds, detect_only, detect_origin, pages_rendered, pages_render_failed, total_render_time_ms, trigger, post_crawl_phase, post_crawl_cursor, tick_lease_until, last_progress_at, urls_queued, progress_phase, partial_reason, invariant_violation, pages_sanitised, tick_count, cancelled_at, cancelled_by, urls_detector_failed, no_progress_ticks, next_tick_not_before, post_crawl_errors, post_crawl_phase_ms'
+  'id, site_id, user_id, origin, status, chunk_size, urls_discovered, urls_crawled, urls_failed, urls_client_only, urls_skipped_off_host, coverage_notes, is_partial, error_detail, started_at, finished_at, created_at, updated_at, urls_found, url_cap, discovery_seeds, detect_only, detect_origin, pages_rendered, pages_render_failed, total_render_time_ms, trigger, post_crawl_phase, post_crawl_cursor, tick_lease_until, last_progress_at, urls_queued, progress_phase, partial_reason, invariant_violation, pages_sanitised, tick_count, cancelled_at, cancelled_by, urls_detector_failed, no_progress_ticks, next_tick_not_before, post_crawl_errors, post_crawl_phase_ms, page_findings_published_at, detected_platform'
 
 /** Page HTML per request when post-crawl loads bodies (≈8 × 330 KB). */
 export const JOB_BODY_BATCH = 8
 export const JOB_BODY_CONCURRENCY = 4
 
 const JOB_SUMMARY_COLUMNS =
-  'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source'
+  'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source, x_robots_tag'
 
 /** Run `fn` over items with at most `limit` in flight. */
 async function runWithConcurrency<T>(
@@ -209,6 +209,8 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
     sitemapInspection: 'sitemap_inspection' in row ? (row.sitemap_inspection ?? null) : undefined,
     linkGraph: 'link_graph' in row ? (row.link_graph ?? null) : undefined,
     postCrawlPhaseMs: Number(row.post_crawl_phase_ms ?? 0),
+    pageFindingsPublishedAt: (row.page_findings_published_at as string | null) ?? null,
+    detectedPlatform: (row.detected_platform as string | null) ?? null,
     startedAt: (row.started_at as string | null) ?? null,
     finishedAt: (row.finished_at as string | null) ?? null,
     createdAt: String(row.created_at),
@@ -253,6 +255,7 @@ function mapJob(row: Record<string, unknown>): CrawlUrlJob {
     bodySanitisedChars: Number(row.body_sanitised_chars ?? 0),
     verdictSource:
       (row.verdict_source as CrawlUrlJob['verdictSource']) ?? null,
+    xRobotsTag: (row.x_robots_tag as string | null) ?? null,
     createdAt: row.created_at == null ? undefined : String(row.created_at),
     attemptCount: Number(row.attempt_count ?? 0),
   }
@@ -363,6 +366,8 @@ function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
   if (patch.cancelledBy !== undefined) row.cancelled_by = patch.cancelledBy
   if (patch.noProgressTicks != null) row.no_progress_ticks = patch.noProgressTicks
   if (patch.postCrawlPhaseMs != null) row.post_crawl_phase_ms = Math.round(patch.postCrawlPhaseMs)
+  if (patch.pageFindingsPublishedAt !== undefined) row.page_findings_published_at = patch.pageFindingsPublishedAt
+  if (patch.detectedPlatform !== undefined) row.detected_platform = patch.detectedPlatform
   if (patch.nextTickNotBefore !== undefined) row.next_tick_not_before = patch.nextTickNotBefore
   if (patch.postCrawlErrors !== undefined) row.post_crawl_errors = pgJson(patch.postCrawlErrors)
   if (patch.postCrawlPhase !== undefined)
@@ -450,6 +455,44 @@ export function createSupabaseFindingsStore(
         .limit(opts?.limit ?? RUN_LIST_LIMIT)
       if (error) throw new Error(error.message)
       return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => mapRun(r))
+    },
+
+    async listRecoverableFailedRuns(limit) {
+      const { data, error } = await db()
+        .from('fix_strategies_crawl_runs')
+        .select(RUN_LIGHT_COLUMNS)
+        .eq('status', 'failed')
+        .gt('urls_crawled', 0)
+        .gte('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(limit * 5)
+      if (error) throw new Error(error.message)
+      return ((data ?? []) as unknown as Record<string, unknown>[])
+        .map((r) => mapRun(r))
+        .filter((r) => !String(r.partialReason ?? '').startsWith('Complete with errors'))
+        .slice(0, limit)
+    },
+
+    async clearRunBodies(runId) {
+      // Batched by id so no statement touches megabytes of HTML at once.
+      let cleared = 0
+      for (;;) {
+        const { data: ids, error: selErr } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .select('id')
+          .eq('run_id', runId)
+          .not('body_html', 'is', null)
+          .limit(50)
+        if (selErr) throw new Error(selErr.message)
+        const batch = ((ids ?? []) as Array<{ id: string }>).map((r) => r.id)
+        if (batch.length === 0) return cleared
+        const { error } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .update({ body_html: null })
+          .in('id', batch)
+        if (error) throw new Error(error.message)
+        cleared += batch.length
+      }
     },
 
     async listActiveRuns(scope) {
@@ -641,6 +684,7 @@ export function createSupabaseFindingsStore(
       if (patch.bodySanitisedChars !== undefined)
         row.body_sanitised_chars = patch.bodySanitisedChars
       if (patch.verdictSource !== undefined) row.verdict_source = patch.verdictSource
+      if (patch.xRobotsTag !== undefined) row.x_robots_tag = patch.xRobotsTag
       if (patch.renderMode !== undefined) row.render_mode = patch.renderMode
       if (patch.rawHtmlHash !== undefined) row.raw_html_hash = patch.rawHtmlHash
       if (patch.renderedHtmlHash !== undefined)

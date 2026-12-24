@@ -49,12 +49,16 @@ export async function GET() {
       // homepage). Last 5 runs, one stored body.
       const { data: runs } = await db
         .from('fix_strategies_crawl_runs')
-        .select('id')
+        .select('id, detected_platform')
         .eq('site_id', siteId)
         .order('created_at', { ascending: false })
         .limit(5)
+      // Finished runs keep the fingerprint on the run row (page HTML is
+      // cleared when a run finishes). Older runs: any stored body left.
+      const saved = (runs ?? []).find((r) => r.detected_platform)?.detected_platform
+      if (saved) detected = String(saved) as NonNullable<typeof detected>
       const runIds = (runs ?? []).map((r) => String(r.id))
-      if (runIds.length > 0) {
+      if (!detected && runIds.length > 0) {
         const { data: stored } = await db
           .from('fix_strategies_crawl_url_jobs')
           .select('body_html')

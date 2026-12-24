@@ -93,7 +93,7 @@ describe('post-crawl no-progress breaker', () => {
     const end = (await store.getRun(run.id))!
     expect(end.status).toBe('partial')
     expect(end.partialReason).toMatch(
-      /^Complete with errors: post-crawl checks not run: topic_22 \(post-crawl failed: canceling statement due to statement timeout\)/,
+      /^Complete with errors: robots\.txt check didn't finish: results for it aren't included/,
     )
   })
 })
