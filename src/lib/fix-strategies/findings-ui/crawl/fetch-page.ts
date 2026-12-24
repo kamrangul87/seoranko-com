@@ -186,7 +186,15 @@ function emptyPage(
  */
 export async function crawlOneUrl(
   url: string,
-  opts?: { gapMs?: number; robotsRules?: RobotsRules; skipRender?: boolean },
+  opts?: {
+    gapMs?: number
+    robotsRules?: RobotsRules
+    skipRender?: boolean
+    /** Politeness wait (robots Crawl-delay) must not start after this. */
+    slotDeadlineAt?: number
+    /** Called when the host slot is held — the request clock starts here. */
+    onSlotAcquired?: () => void
+  },
 ): Promise<CrawledPage> {
   if (!isSafePublicUrl(url)) {
     return emptyPage(url, 'blocked_unsafe_url')
@@ -198,7 +206,10 @@ export async function crawlOneUrl(
 
   const gapMs =
     opts?.gapMs ?? FIX_STRATEGY_PRODUCT_DECISIONS.crawlPerHostMinGapMs
-  const release = await acquireHostFetchSlot(url)
+  const release = await acquireHostFetchSlot(url, {
+    deadlineAt: opts?.slotDeadlineAt,
+    onAcquired: opts?.onSlotAcquired,
+  })
   try {
     const deps = makeDeps(gapMs)
     const evidence = await fetchWithEvidence(url, deps)

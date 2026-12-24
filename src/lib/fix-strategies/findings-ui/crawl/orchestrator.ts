@@ -26,6 +26,7 @@ import {
   CRAWL_FETCH_CONCURRENCY,
   CRAWL_TICK_FIRST_BATCH_SIZE,
   CRAWL_MAX_DISCOVERED,
+  CRAWL_MAX_JOB_ATTEMPTS,
   CRAWL_MAX_NO_PROGRESS_TICKS,
   CRAWL_NO_PROGRESS_BACKOFF_BASE_MS,
   CRAWL_NO_PROGRESS_BACKOFF_MAX_MS,
@@ -43,12 +44,13 @@ import {
   type CrawlUrlJob,
 } from './constants'
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
-import { setHostCrawlDelay } from './rate-limit'
+import { isHostSlotDeadlineError, setHostCrawlDelay } from './rate-limit'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import { compactInternalEmits } from './emit-compaction'
 import {
   isStepTimeoutError,
   withStepTimeout,
+  withStepTimeoutFromStart,
 } from './step-timeout'
 import { discoverSameHostUrls, extractSameHostLinks } from './discover'
 import { crawlOneUrl, type CrawledPage } from './fetch-page'
@@ -560,8 +562,18 @@ export async function processCrawlTick(
         rendersThisTick < CRAWL_RENDER_MAX_PER_TICK &&
         remaining > CRAWL_RENDER_WORST_CASE_MS
       const fetchStarted = Date.now()
-      const page = await withStepTimeout('fetch', stepTimeoutMs, () =>
-        crawlOneUrl(job.url, { robotsRules, skipRender: !allowRender }),
+      // The fetch clock starts when the host's politeness slot is held: a
+      // robots Crawl-delay queue is not a slow page (fixture run 2be177e8
+      // failed about.html and /blog/ with step_timeout while only waiting).
+      const page = await withStepTimeoutFromStart('fetch', stepTimeoutMs, (start) =>
+        crawlOneUrl(job.url, {
+          robotsRules,
+          skipRender: !allowRender,
+          slotDeadlineAt: hardDeadline - stepTimeoutMs,
+          onSlotAcquired: start,
+        }),
+        // Latest slot turn + full request budget = the tick's hard deadline.
+        Math.max(stepTimeoutMs, hardDeadline - Date.now()),
       )
       const fetchDurationMs = Date.now() - fetchStarted
       urlFetchMs += fetchDurationMs
@@ -814,11 +826,30 @@ export async function processCrawlTick(
       }
       return page
     } catch (err) {
+      if (isHostSlotDeadlineError(err)) {
+        // Its politeness turn falls after this tick: back on the queue, not
+        // failed, and not an attempt.
+        processedThisTick--
+        await store.updateUrlJob(job.id, {
+          status: 'queued',
+          html: null,
+          errorDetail: null,
+          attemptCount: Math.max(0, (job.attemptCount ?? 1) - 1),
+        })
+        return null
+      }
       const detail = isStepTimeoutError(err)
         ? err.message
         : err instanceof Error
           ? err.message
           : String(err)
+      if (isStepTimeoutError(err) && (job.attemptCount ?? 1) < CRAWL_MAX_JOB_ATTEMPTS) {
+        // A slow request gets one more try before the page counts as failed.
+        processedThisTick--
+        await store.updateUrlJob(job.id, { status: 'queued', html: null, errorDetail: null })
+        notes.push({ code: 'render_deferred', detail: `Fetch timed out — retrying (${detail})`, url: job.url })
+        return null
+      }
       await store.updateUrlJob(job.id, { status: 'failed', html: null, errorDetail: detail })
       notes.push({ code: 'fetch_failure', detail, url: job.url })
       await store.appendUrlObservation({

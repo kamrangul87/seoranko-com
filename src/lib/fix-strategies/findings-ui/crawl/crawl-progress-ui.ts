@@ -265,3 +265,34 @@ const POST_CRAWL_STEP_NAMES: Record<string, string> = {
   rollup: 'grouping findings',
   resolve_sources: 'linking findings to source files',
 }
+
+export type CrawlStartError = {
+  kind: 'expired' | 'active' | 'error'
+  message: string
+}
+
+/**
+ * What the Audit page shows when a crawl start is refused or fails. Never
+ * empty: a failed start is never a silent no-op.
+ */
+export function crawlStartErrorFor(
+  httpStatus: number | null,
+  body: { error?: string | null; code?: string | null } | null,
+): CrawlStartError {
+  if (httpStatus === 401 || httpStatus === 403) {
+    return { kind: 'expired', message: CRAWL_STATUS_MESSAGES.expired }
+  }
+  if (httpStatus === 409 || body?.code === 'CRAWL_ACTIVE') {
+    return { kind: 'active', message: body?.error || 'A crawl is already running: cancel it to start again.' }
+  }
+  if (httpStatus == null) {
+    return { kind: 'error', message: "The crawl could not be started: the server didn't answer. Try again." }
+  }
+  const detail = body?.error?.trim()
+  return {
+    kind: 'error',
+    message: detail
+      ? `The crawl could not be started: ${detail}`
+      : `The crawl could not be started (HTTP ${httpStatus}). Try again.`,
+  }
+}

@@ -22,7 +22,9 @@ import {
   canStartCrawl,
   crawlCounters,
   crawlCountsLine,
+  crawlStartErrorFor,
   crawlStatusStateFor,
+  type CrawlStartError,
   type CrawlStatusState,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
@@ -112,6 +114,8 @@ export default function FindingsListPage() {
   const [cancelling, setCancelling] = useState(false)
   // Unknown until a status read succeeds — never shown as idle.
   const [statusState, setStatusState] = useState<CrawlStatusState>('loading')
+  // Kept until the next start attempt — status reloads must not wipe it.
+  const [startError, setStartError] = useState<CrawlStartError | null>(null)
   const tickAbort = useRef(false)
   /** Prevents double auto-resume for the same runId. */
   const resumedRunId = useRef<string | null>(null)
@@ -236,7 +240,10 @@ export default function FindingsListPage() {
     } else if (mode === 'detect' && detectOrigin) {
       void loadDetect(detectOrigin, includeInformational)
     } else if (mode === 'detect' && !detectOrigin) {
+      // Nothing to read yet: no crawl for this URL is known, so this counts
+      // as a successful read (the server still refuses a duplicate with 409).
       setData(null)
+      setStatusState('ok')
     }
   }, [mode, siteId, detectOrigin, includeInformational, loadConnected, loadDetect])
 
@@ -559,25 +566,51 @@ export default function FindingsListPage() {
     }
   }
 
+  /** POST start; on any failure shows why on the page and logs a line. */
+  async function requestCrawlStart(
+    payload: Record<string, string>,
+  ): Promise<{ runId: string; origin?: string } | null> {
+    let res: Response
+    try {
+      res = await fetch('/api/fix-strategies/findings/crawl', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+    } catch (e) {
+      const err = crawlStartErrorFor(null, null)
+      console.warn('[crawl] start failed: network', { error: String(e) })
+      setStartError(err)
+      return null
+    }
+    const body = (await res.json().catch(() => ({}))) as {
+      error?: string
+      code?: string
+      runId?: string
+      origin?: string
+    }
+    if (res.ok && body.runId) return { runId: body.runId, origin: body.origin }
+    const err = crawlStartErrorFor(res.status, body)
+    console.warn('[crawl] start refused', { status: res.status, code: body.code ?? null, error: body.error ?? null })
+    if (err.kind === 'expired') setStatusState('expired')
+    setStartError(err)
+    return null
+  }
+
   async function runConnectedCrawl() {
     if (!siteId || crawling) return
     setCrawling(true)
     setError(null)
+    setStartError(null)
     tickAbort.current = false
+    const started = await requestCrawlStart({ siteId, action: 'start' })
+    if (!started) {
+      setCrawling(false)
+      await loadConnected(siteId, includeInformational, true)
+      return
+    }
     try {
-      const startRes = await fetch('/api/fix-strategies/findings/crawl', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteId, action: 'start' }),
-      })
-      const startBody = (await startRes.json()) as {
-        error?: string
-        runId?: string
-      }
-      if (!startRes.ok || !startBody.runId) {
-        throw new Error(startBody.error || 'Failed to start crawl')
-      }
-      await drainCrawlTicks(startBody.runId)
+      await drainCrawlTicks(started.runId)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Crawl failed')
       setCrawling(false)
@@ -590,23 +623,17 @@ export default function FindingsListPage() {
     if (!url || crawling) return
     setCrawling(true)
     setError(null)
+    setStartError(null)
     tickAbort.current = false
+    const started = await requestCrawlStart({ mode: 'detect', url, action: 'start' })
+    if (!started) {
+      setCrawling(false)
+      if (detectOrigin) await loadDetect(detectOrigin, includeInformational, true)
+      return
+    }
     try {
-      const startRes = await fetch('/api/fix-strategies/findings/crawl', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'detect', url, action: 'start' }),
-      })
-      const startBody = (await startRes.json()) as {
-        error?: string
-        runId?: string
-        origin?: string
-      }
-      if (!startRes.ok || !startBody.runId) {
-        throw new Error(startBody.error || 'Failed to start detect crawl')
-      }
-      if (startBody.origin) setDetectOrigin(startBody.origin)
-      await drainCrawlTicks(startBody.runId, { detectOnly: true })
+      if (started.origin) setDetectOrigin(started.origin)
+      await drainCrawlTicks(started.runId, { detectOnly: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Detect crawl failed')
       setCrawling(false)
@@ -771,6 +798,19 @@ export default function FindingsListPage() {
             </button>
           </div>
 
+          {startError && !(startError.kind === 'expired' && statusState === 'expired') && (
+            <div className="mb-4 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" role="alert" data-testid="crawl-start-error">
+              {startError.message}
+              {startError.kind === 'expired' && (
+                <>
+                  .{' '}
+                  <a href="/login" className="text-accent-text underline">
+                    Sign in
+                  </a>
+                </>
+              )}
+            </div>
+          )}
           {statusState === 'expired' && (
             <div className="mb-4 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground" role="alert">
               {CRAWL_STATUS_MESSAGES.expired}.{' '}
