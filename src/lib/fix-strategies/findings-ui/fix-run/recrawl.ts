@@ -189,7 +189,11 @@ export function createDefaultRecrawlOps(): RecrawlOps {
     async sourceCheck(findingId, crawlRunId, crawlStatus) {
       const { getFindingsStore } = await import('../crawl/store')
       const store = getFindingsStore()
-      const [f, run] = await Promise.all([store.getFinding(findingId), store.getRun(crawlRunId)])
+      // Light run read + the sitemap inspection only (never the link graph).
+      const [f, large] = await Promise.all([
+        store.getFinding(findingId),
+        store.getRunLargeJson(crawlRunId),
+      ])
       const kind = f?.kind ?? ''
       const pageUrl = f?.pageUrl ?? null
       let jobs: RecrawlJobLite[] = []
@@ -201,7 +205,7 @@ export function createDefaultRecrawlOps(): RecrawlOps {
         pageUrl,
         crawlStatus,
         jobs,
-        sitemapInspection: run?.sitemapInspection ?? null,
+        sitemapInspection: large.sitemapInspection ?? null,
       })
     },
   }

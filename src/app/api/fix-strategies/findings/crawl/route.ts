@@ -189,11 +189,10 @@ async function handlePost(body: CrawlPostBody): Promise<Response> {
           : limits.crawlPagesPerRun
       let runId: string, urlsDiscovered: number, urlsFound: number
       try {
-        await failAbandonedCrawlRuns(
-          store,
-          await store.listRunsForDetectOrigin(user.id, origin),
-        )
-        const active = findActiveCrawlRun(await store.listRunsForDetectOrigin(user.id, origin))
+        // Active runs only (bounded, light) — never the run history.
+        const scope = { userId: user.id, detectOrigin: origin }
+        await failAbandonedCrawlRuns(store, await store.listActiveRuns(scope))
+        const active = findActiveCrawlRun(await store.listActiveRuns(scope))
         if (active) {
           await releaseCrawlStart(user.id)
           return NextResponse.json(
@@ -301,11 +300,8 @@ async function handlePost(body: CrawlPostBody): Promise<Response> {
         : limits.crawlPagesPerRun
     let runId: string, urlsDiscovered: number, urlsFound: number
     try {
-      await failAbandonedCrawlRuns(
-        store,
-        await store.listRunsForSite(siteId),
-      )
-      const active = findActiveCrawlRun(await store.listRunsForSite(siteId))
+      await failAbandonedCrawlRuns(store, await store.listActiveRuns({ siteId }))
+      const active = findActiveCrawlRun(await store.listActiveRuns({ siteId }))
       if (active) {
         await releaseCrawlStart(user.id)
         return NextResponse.json(
@@ -409,7 +405,7 @@ export async function GET(request: Request) {
         { status: 400 },
       )
     }
-    const runs = await store.listRunsForDetectOrigin(user.id, origin)
+    const runs = await store.listRunsForDetectOrigin(user.id, origin, { limit: 10 })
     return NextResponse.json({
       run: runs[0] ?? null,
       runs: runs.slice(0, 10),
@@ -441,7 +437,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ run, chunkSize: CRAWL_URL_CHUNK_SIZE })
   }
 
-  const runs = await store.listRunsForSite(siteId)
+  const runs = await store.listRunsForSite(siteId, { limit: 10 })
   const latest = runs[0] ?? null
   return NextResponse.json({
     run: latest,

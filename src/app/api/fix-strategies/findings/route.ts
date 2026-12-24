@@ -82,7 +82,15 @@ function crawlPayload(latest: CrawlRunRecord): NonNullable<FindingsListResponse[
   }
 }
 
+/** One line per Audit GET (acceptance: under 1 s; 24 Dec it timed out at 8 s). */
+function logAuditGetTiming(t: { scope: 'site' | 'detect'; runsMs: number; totalMs: number; findings: number }) {
+  const line = { ...t, slow: t.totalMs > 1000 }
+  if (line.slow) console.warn('[findings-get] timing', line)
+  else console.info('[findings-get] timing', line)
+}
+
 export async function GET(request: Request) {
+  const requestStarted = Date.now()
   const supabase = authClient()
   const {
     data: { user },
@@ -105,10 +113,12 @@ export async function GET(request: Request) {
         { status: 400 },
       )
     }
-    const runsRaw = await store.listRunsForDetectOrigin(user.id, origin)
-    await failAbandonedCrawlRuns(store, runsRaw)
-    const runs = await store.listRunsForDetectOrigin(user.id, origin)
-    const latest = runs[0] ?? null
+    const scope = { userId: user.id, detectOrigin: origin }
+    const t0 = Date.now()
+    await failAbandonedCrawlRuns(store, await store.listActiveRuns(scope))
+    // Two bounded reads (LIMIT 1 each, light columns) — never the run history.
+    const { latest, recentTerminals } = await store.latestRunsForAudit(scope)
+    const runsMs = Date.now() - t0
     const rows = await store.listFindings({
       detectOrigin: origin,
       userId: user.id,
@@ -140,10 +150,11 @@ export async function GET(request: Request) {
     const whatChanged = terminal
       ? buildWhatChangedDigest({
           currentRunId: latest.id,
-          previousRunId: pickPreviousTerminalRunId(runs, latest.id),
+          previousRunId: pickPreviousTerminalRunId(recentTerminals, latest.id),
           findings: rows,
         })
       : null
+    logAuditGetTiming({ scope: 'detect', runsMs, totalMs: Date.now() - requestStarted, findings: rows.length })
 
     const body: FindingsListResponse = {
       origin,
@@ -181,10 +192,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Site not found' }, { status: 404 })
   }
 
-  const runsRaw = await store.listRunsForSite(siteId)
-  await failAbandonedCrawlRuns(store, runsRaw)
-  const runs = await store.listRunsForSite(siteId)
-  const latest = runs[0] ?? null
+  const t0 = Date.now()
+  await failAbandonedCrawlRuns(store, await store.listActiveRuns({ siteId }))
+  // Two bounded reads (LIMIT 1 each, light columns) — never the run history
+  // (24 Dec: select=* over every run timed out at 8 s under crawl load).
+  const { latest, recentTerminals } = await store.latestRunsForAudit({ siteId })
+  const runsMs = Date.now() - t0
   const rows = await store.listFindings({ siteId, includeInformational })
   const counts = await store.counts({ siteId })
 
@@ -211,10 +224,11 @@ export async function GET(request: Request) {
   const whatChanged = terminal
     ? buildWhatChangedDigest({
         currentRunId: latest.id,
-        previousRunId: pickPreviousTerminalRunId(runs, latest.id),
+        previousRunId: pickPreviousTerminalRunId(recentTerminals, latest.id),
         findings: rows,
       })
     : null
+  logAuditGetTiming({ scope: 'site', runsMs, totalMs: Date.now() - requestStarted, findings: rows.length })
 
   const body: FindingsListResponse = {
     origin,

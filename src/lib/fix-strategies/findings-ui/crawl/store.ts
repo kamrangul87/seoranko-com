@@ -43,12 +43,31 @@ export type FindingsStore = {
     /** Change Monitoring weekly cron vs owner/API start. */
     trigger?: 'manual' | 'scheduled'
   }): Promise<CrawlRunRecord>
+  /**
+   * The run WITHOUT its large JSON (link_graph, sitemap_inspection): those
+   * are megabytes on a real shop and were re-read on every call. Load them
+   * with getRunLargeJson only where a step needs them.
+   */
   getRun(runId: string): Promise<CrawlRunRecord | null>
-  listRunsForSite(siteId: string): Promise<CrawlRunRecord[]>
+  getRunLargeJson(runId: string): Promise<{ sitemapInspection: unknown | null; linkGraph: unknown | null }>
+  /** Newest first, light columns, bounded (default RUN_LIST_LIMIT). */
+  listRunsForSite(siteId: string, opts?: { limit?: number }): Promise<CrawlRunRecord[]>
   listRunsForDetectOrigin(
     userId: string,
     detectOrigin: string,
+    opts?: { limit?: number },
   ): Promise<CrawlRunRecord[]>
+  /** Queued/running runs only (light) — start guard, abandon sweep. */
+  listActiveRuns(scope: RunScope): Promise<CrawlRunRecord[]>
+  /**
+   * Audit page: the latest run (LIMIT 1) and the most recent finished runs
+   * (LIMIT AUDIT_TERMINAL_RUNS) for "what changed" — two bounded indexed
+   * reads, light columns. Never the run history.
+   */
+  latestRunsForAudit(scope: RunScope): Promise<{
+    latest: CrawlRunRecord | null
+    recentTerminals: CrawlRunRecord[]
+  }>
   updateRun(
     runId: string,
     patch: Partial<CrawlRunRecord>,
@@ -88,6 +107,11 @@ export type FindingsStore = {
   ): Promise<void>
   /** Every job with its body (keyset-paged; post-crawl whole-site phases). */
   listJobsForRun(runId: string): Promise<CrawlUrlJob[]>
+  /**
+   * Page HTML for post-crawl checks, by job id, in small parallel batches
+   * (never one statement over megabytes of HTML).
+   */
+  listJobBodies(runId: string, jobIds: string[]): Promise<Map<string, string | null>>
   /** Every job without its body (keyset-paged; resolution, 5xx history, progress). */
   listJobSummariesForRun(runId: string): Promise<CrawlJobSummary[]>
   countJobsByStatus(
@@ -277,6 +301,27 @@ export function normalizeAssessedPageUrl(raw: string): string {
   }
 }
 
+/** Which runs a list covers: a connected site, or a detect-only origin. */
+export type RunScope =
+  | { siteId: string }
+  | { userId: string; detectOrigin: string }
+
+/** Upper bound on any run-history list (request paths never read it all). */
+export const RUN_LIST_LIMIT = 50
+
+/** Finished runs the Audit page considers for "since last crawl". */
+export const AUDIT_TERMINAL_RUNS = 10
+
+function memoryRunsInScope(scope: RunScope): CrawlRunRecord[] {
+  return Array.from(state().runs.values())
+    .filter((r) =>
+      'siteId' in scope
+        ? r.siteId === scope.siteId
+        : r.userId === scope.userId && r.detectOnly && r.detectOrigin === scope.detectOrigin.replace(/\/$/, ''),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
 export function createMemoryFindingsStore(): FindingsStore {
   return {
     backend: 'memory',
@@ -324,13 +369,19 @@ export function createMemoryFindingsStore(): FindingsStore {
       return state().runs.get(runId) ?? null
     },
 
-    async listRunsForSite(siteId) {
+    async getRunLargeJson(runId) {
+      const r = state().runs.get(runId)
+      return { sitemapInspection: r?.sitemapInspection ?? null, linkGraph: r?.linkGraph ?? null }
+    },
+
+    async listRunsForSite(siteId, opts) {
       return Array.from(state().runs.values())
         .filter((r) => r.siteId === siteId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, opts?.limit ?? RUN_LIST_LIMIT)
     },
 
-    async listRunsForDetectOrigin(userId, detectOrigin) {
+    async listRunsForDetectOrigin(userId, detectOrigin, opts) {
       const originNorm = detectOrigin.replace(/\/$/, '')
       return Array.from(state().runs.values())
         .filter(
@@ -340,6 +391,21 @@ export function createMemoryFindingsStore(): FindingsStore {
             r.detectOrigin === originNorm,
         )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, opts?.limit ?? RUN_LIST_LIMIT)
+    },
+
+    async listActiveRuns(scope) {
+      return memoryRunsInScope(scope).filter((r) => r.status === 'queued' || r.status === 'running')
+    },
+
+    async latestRunsForAudit(scope) {
+      const runs = memoryRunsInScope(scope)
+      return {
+        latest: runs[0] ?? null,
+        recentTerminals: runs
+          .filter((r) => r.status === 'complete' || r.status === 'partial')
+          .slice(0, AUDIT_TERMINAL_RUNS),
+      }
     },
 
     async updateActiveRun(runId, patch) {
@@ -481,6 +547,15 @@ export function createMemoryFindingsStore(): FindingsStore {
 
     async listJobsForRun(runId) {
       return Array.from(state().jobs.values()).filter((j) => j.runId === runId)
+    },
+
+    async listJobBodies(runId, jobIds) {
+      const out = new Map<string, string | null>()
+      for (const id of jobIds) {
+        const j = state().jobs.get(id)
+        if (j && j.runId === runId) out.set(id, j.html ?? null)
+      }
+      return out
     },
 
     async listJobSummariesForRun(runId) {

@@ -18,7 +18,7 @@ import type {
   PersistedEvidenceRow,
   PersistedFindingRow,
 } from './constants'
-import type { FindingsStore } from './store'
+import { AUDIT_TERMINAL_RUNS, RUN_LIST_LIMIT, type FindingsStore, type RunScope } from './store'
 import type { DetectorEmit } from './run-detectors'
 import type { UrlObservationRecord } from './observation-timeline'
 import { idsToSupersedeAsPresentDuplicates } from './dedupe-present-findings'
@@ -33,6 +33,18 @@ import { decideFindingResolution } from './resolution'
 import type { CrawlJobSummary } from './constants'
 
 /** Columns of a url job without its body. */
+/**
+ * Every crawl-run column except the large JSON (link_graph ~2.6 MB and
+ * sitemap_inspection ~250 KB on a 167-page shop). Reading those on every
+ * getRun / PATCH … select=* took 3–11 s under load (24 Dec, run b2b55687).
+ */
+export const RUN_LIGHT_COLUMNS =
+  'id, site_id, user_id, origin, status, chunk_size, urls_discovered, urls_crawled, urls_failed, urls_client_only, urls_skipped_off_host, coverage_notes, is_partial, error_detail, started_at, finished_at, created_at, updated_at, urls_found, url_cap, discovery_seeds, detect_only, detect_origin, pages_rendered, pages_render_failed, total_render_time_ms, trigger, post_crawl_phase, post_crawl_cursor, tick_lease_until, last_progress_at, urls_queued, progress_phase, partial_reason, invariant_violation, pages_sanitised, tick_count, cancelled_at, cancelled_by, urls_detector_failed, no_progress_ticks, next_tick_not_before, post_crawl_errors, post_crawl_phase_ms'
+
+/** Page HTML per request when post-crawl loads bodies (≈8 × 330 KB). */
+export const JOB_BODY_BATCH = 8
+export const JOB_BODY_CONCURRENCY = 4
+
 const JOB_SUMMARY_COLUMNS =
   'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source'
 
@@ -148,6 +160,17 @@ async function supersedePresentFindingDuplicates(
   }
 }
 
+/** Runs in one scope (light columns); callers add filters, order and limit. */
+function scopedRuns(client: ReturnType<typeof createServiceRoleClient>, scope: RunScope) {
+  const q = client.from('fix_strategies_crawl_runs').select(RUN_LIGHT_COLUMNS)
+  return 'siteId' in scope
+    ? q.eq('site_id', scope.siteId)
+    : q
+        .eq('user_id', scope.userId)
+        .eq('detect_only', true)
+        .eq('detect_origin', scope.detectOrigin.replace(/\/$/, ''))
+}
+
 function mapRun(row: Record<string, unknown>): CrawlRunRecord {
   return {
     id: String(row.id),
@@ -181,8 +204,11 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
       (row.post_crawl_phase as CrawlRunRecord['postCrawlPhase']) ?? null,
     postCrawlCursor:
       (row.post_crawl_cursor as CrawlRunRecord['postCrawlCursor']) ?? null,
-    sitemapInspection: row.sitemap_inspection ?? null,
-    linkGraph: row.link_graph ?? null,
+    // Absent from light reads: undefined (never null), so a spread of a light
+    // run into a patch can't erase the stored JSON.
+    sitemapInspection: 'sitemap_inspection' in row ? (row.sitemap_inspection ?? null) : undefined,
+    linkGraph: 'link_graph' in row ? (row.link_graph ?? null) : undefined,
+    postCrawlPhaseMs: Number(row.post_crawl_phase_ms ?? 0),
     startedAt: (row.started_at as string | null) ?? null,
     finishedAt: (row.finished_at as string | null) ?? null,
     createdAt: String(row.created_at),
@@ -336,6 +362,7 @@ function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
   if (patch.cancelledAt !== undefined) row.cancelled_at = patch.cancelledAt
   if (patch.cancelledBy !== undefined) row.cancelled_by = patch.cancelledBy
   if (patch.noProgressTicks != null) row.no_progress_ticks = patch.noProgressTicks
+  if (patch.postCrawlPhaseMs != null) row.post_crawl_phase_ms = Math.round(patch.postCrawlPhaseMs)
   if (patch.nextTickNotBefore !== undefined) row.next_tick_not_before = patch.nextTickNotBefore
   if (patch.postCrawlErrors !== undefined) row.post_crawl_errors = pgJson(patch.postCrawlErrors)
   if (patch.postCrawlPhase !== undefined)
@@ -381,40 +408,73 @@ export function createSupabaseFindingsStore(
     async getRun(runId) {
       const { data, error } = await db()
         .from('fix_strategies_crawl_runs')
-        .select('*')
+        .select(RUN_LIGHT_COLUMNS)
         .eq('id', runId)
         .maybeSingle()
       if (error) throw new Error(error.message)
-      return data ? mapRun(data as Record<string, unknown>) : null
+      return data ? mapRun(data as unknown as Record<string, unknown>) : null
     },
 
-    async listRunsForSite(siteId) {
-      // Run rows carry link_graph / sitemap_inspection JSON — small pages.
-      const data = await selectAllKeyset<Record<string, unknown>>({
-        label: 'listRunsForSite',
-        sortColumn: 'created_at',
-        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
-        build: () =>
-          db().from('fix_strategies_crawl_runs').select('*').eq('site_id', siteId),
-      })
-      return data.map((r) => mapRun(r)).reverse()
+    async getRunLargeJson(runId) {
+      const { data, error } = await db()
+        .from('fix_strategies_crawl_runs')
+        .select('sitemap_inspection, link_graph')
+        .eq('id', runId)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      const row = (data ?? {}) as Record<string, unknown>
+      return { sitemapInspection: row.sitemap_inspection ?? null, linkGraph: row.link_graph ?? null }
     },
 
-    async listRunsForDetectOrigin(userId, detectOrigin) {
+    async listRunsForSite(siteId, opts) {
+      // Bounded, newest first, light columns (index site_id, created_at DESC).
+      const { data, error } = await db()
+        .from('fix_strategies_crawl_runs')
+        .select(RUN_LIGHT_COLUMNS)
+        .eq('site_id', siteId)
+        .order('created_at', { ascending: false })
+        .limit(opts?.limit ?? RUN_LIST_LIMIT)
+      if (error) throw new Error(error.message)
+      return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => mapRun(r))
+    },
+
+    async listRunsForDetectOrigin(userId, detectOrigin, opts) {
       const originNorm = detectOrigin.replace(/\/$/, '')
-      const data = await selectAllKeyset<Record<string, unknown>>({
-        label: 'listRunsForDetectOrigin',
-        sortColumn: 'created_at',
-        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
-        build: () =>
-          db()
-            .from('fix_strategies_crawl_runs')
-            .select('*')
-            .eq('user_id', userId)
-            .eq('detect_only', true)
-            .eq('detect_origin', originNorm),
-      })
-      return data.map((r) => mapRun(r)).reverse()
+      const { data, error } = await db()
+        .from('fix_strategies_crawl_runs')
+        .select(RUN_LIGHT_COLUMNS)
+        .eq('user_id', userId)
+        .eq('detect_only', true)
+        .eq('detect_origin', originNorm)
+        .order('created_at', { ascending: false })
+        .limit(opts?.limit ?? RUN_LIST_LIMIT)
+      if (error) throw new Error(error.message)
+      return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => mapRun(r))
+    },
+
+    async listActiveRuns(scope) {
+      const { data, error } = await scopedRuns(db(), scope)
+        .in('status', ['queued', 'running'])
+        .order('created_at', { ascending: false })
+        .limit(RUN_LIST_LIMIT)
+      if (error) throw new Error(error.message)
+      return ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => mapRun(r))
+    },
+
+    async latestRunsForAudit(scope) {
+      const [latestRes, terminalRes] = await Promise.all([
+        scopedRuns(db(), scope).order('created_at', { ascending: false }).limit(1),
+        scopedRuns(db(), scope)
+          .in('status', ['complete', 'partial'])
+          .order('created_at', { ascending: false })
+          .limit(AUDIT_TERMINAL_RUNS),
+      ])
+      if (latestRes.error) throw new Error(latestRes.error.message)
+      if (terminalRes.error) throw new Error(terminalRes.error.message)
+      const latestRow = ((latestRes.data ?? []) as unknown as Record<string, unknown>[])[0]
+      const latest = latestRow ? mapRun(latestRow) : null
+      const recentTerminals = ((terminalRes.data ?? []) as unknown as Record<string, unknown>[]).map((r) => mapRun(r))
+      return { latest, recentTerminals }
     },
 
     async updateRun(runId, patch) {
@@ -423,10 +483,10 @@ export function createSupabaseFindingsStore(
         .from('fix_strategies_crawl_runs')
         .update(row)
         .eq('id', runId)
-        .select('*')
+        .select(RUN_LIGHT_COLUMNS)
         .single()
       if (error || !data) throw new Error(error?.message ?? 'updateRun failed')
-      return mapRun(data as Record<string, unknown>)
+      return mapRun(data as unknown as Record<string, unknown>)
     },
 
     async updateActiveRun(runId, patch) {
@@ -435,10 +495,10 @@ export function createSupabaseFindingsStore(
         .update(runPatchRow(patch))
         .eq('id', runId)
         .in('status', ['queued', 'running'])
-        .select('*')
+        .select(RUN_LIGHT_COLUMNS)
         .maybeSingle()
       if (error) throw new Error(error.message)
-      return data ? mapRun(data as Record<string, unknown>) : null
+      return data ? mapRun(data as unknown as Record<string, unknown>) : null
     },
 
     async countDetectorFailed(runId) {
@@ -601,12 +661,31 @@ export function createSupabaseFindingsStore(
       // statement timeout" in post-crawl).
       const data = await selectAllKeyset<Record<string, unknown>>({
         label: 'listJobsForRun',
-        // (run_id, id) keyset: index condition, not a filter (see migration 20261223160000).
-        pageSize: KEYSET_PAGE_SIZE_WITH_BODIES,
+        // Tests/diagnostics only — the tick loads page HTML with listJobBodies
+        // (24 Dec: 100-row pages of HTML timed out at 8 s). Small pages here too.
+        pageSize: JOB_BODY_BATCH,
         build: () =>
           db().from('fix_strategies_crawl_url_jobs').select('*').eq('run_id', runId),
       })
       return data.map((j) => mapJob(j))
+    },
+
+    async listJobBodies(runId, jobIds) {
+      const out = new Map<string, string | null>()
+      const batches: string[][] = []
+      for (let i = 0; i < jobIds.length; i += JOB_BODY_BATCH) batches.push(jobIds.slice(i, i + JOB_BODY_BATCH))
+      await runWithConcurrency(batches, JOB_BODY_CONCURRENCY, async (ids) => {
+        const { data, error } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .select('id, body_html')
+          .eq('run_id', runId)
+          .in('id', ids)
+        if (error) throw new Error(error.message)
+        for (const r of (data ?? []) as Array<{ id: string; body_html: string | null }>) {
+          out.set(String(r.id), r.body_html ?? null)
+        }
+      })
+      return out
     },
 
     async listJobSummariesForRun(runId) {
