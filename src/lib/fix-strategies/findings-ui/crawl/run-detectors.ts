@@ -103,7 +103,9 @@ import {
   CHUNK_LOOP_TOPIC_IDS,
   POST_CRAWL_TOPIC_IDS,
 } from '@/lib/fix-strategies/detector-scope'
-import { classifyVerdictBucket, classifySurfaceClass, logUnrecognisedVerdicts } from '../buckets'
+import {
+  classifyFindingBucket, classifySurfaceClass, logUnrecognisedVerdicts } from '../buckets'
+import { toolLimitationNotes } from './not-measured'
 import { isTransformRegistered } from '../fix-run/apply-registry'
 import { sourcesForDossier } from '../sources'
 import { dossierSlugForTopic } from '../topic-registry'
@@ -113,7 +115,7 @@ import {
   renderUnavailableEmit,
   RENDER_DEPENDENT_CHUNK_TOPIC_IDS,
 } from '@/lib/crawl-render/render-fail-policy'
-import { CRAWL_INTER_REQUEST_GAP_MS } from './constants'
+import { CRAWL_INTER_REQUEST_GAP_MS, type CoverageNote } from './constants'
 import type {
   EvidenceResult,
   FetchDeps,
@@ -515,7 +517,9 @@ function ingestArray(
       autoFixable,
       proposedDiff,
       evidenceValues,
-      bucket: opts?.forceBucket ?? classifyVerdictBucket(verdict),
+      bucket:
+        opts?.forceBucket ??
+        classifyFindingBucket({ verdict, kind: String(item.kind ?? kindDefault), topicId }),
     })
   }
 }
@@ -990,22 +994,9 @@ export async function runDetectorsOnPages(
         pageUrl,
       )
     }
-    {
-      const { detectFaqSchemaMissing } = await import(
-        '@/lib/fix-strategies/topic-41/detect'
-      )
-      takeBuckets(
-        '41',
-        'structured-data/missing-faq',
-        detectFaqSchemaMissing({
-          html: contentHtml,
-          pageUrl,
-          extraction,
-        }),
-        out,
-        pageUrl,
-      )
-    }
+    // Topic 41 (FAQ markup) is not run: Google limits FAQ rich results to
+    // well-known government and health sites (Aug 2023), so it is never
+    // suggested. See topic-41/detect.ts.
 
     const img = await timedDetector(stats, '49 ImgMissingDimensions', () => detectImgMissingDimensions(
       pageBodyForTopic('49', p),
@@ -1761,17 +1752,59 @@ export type RolledPersistCandidate = {
   sourceRows: unknown[]
 }
 
+/**
+ * Non-blocking findings with the same cause on many pages (same code,
+ * verdict and detail — i.e. the same template or markup) become ONE finding
+ * that "affects N pages", instead of N findings. Blocking findings keep
+ * their own identity (their fix flow and evidence are per declaration site).
+ */
+export function causeSignature(e: Pick<DetectorEmit, 'topicId' | 'kind' | 'verdict' | 'detail'>): string {
+  const detail = String(e.detail ?? '')
+    .replace(/https?:\/\/\S+/g, '<url>')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const key = `${e.topicId}|${e.kind}|${e.verdict}|${detail}`
+  let h = 0x811c9dc5
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return `template:${e.topicId}:${h.toString(16)}`
+}
+
+function groupByCause(e: DetectorEmit): DetectorEmit {
+  // Broken internal links (report-only, no per-page fix): the cause is the
+  // target page, so every page linking to it is one finding.
+  if (e.topicId === '1' && e.verdict === 'human-review' && !e.declarationSite) {
+    const href = (e.evidenceValues as { href?: unknown } | null)?.href
+    if (typeof href === 'string' && href) {
+      let target = href
+      try {
+        target = new URL(href, e.pageUrl || undefined).href
+      } catch {
+        /* keep raw href */
+      }
+      return { ...e, declarationSite: `link-target:${target}` }
+    }
+  }
+  if (e.bucket !== 'informational') return e
+  const kind = classifyDeclarationSite(e.declarationSite)
+  if (e.declarationSite && kind !== 'page' && kind !== 'unknown') return e
+  return { ...e, declarationSite: causeSignature(e) }
+}
+
 export function rollupAndClassify(
   emits: DetectorEmit[],
   opts?: { runId?: string | null },
 ): {
   findings: RolledPersistCandidate[]
   internalEvidence: DetectorEmit[]
+  coverageNotes: CoverageNote[]
 } {
   // One warning per (run, kind, verdict) that no bucket rule recognises.
   logUnrecognisedVerdicts(emits, opts?.runId)
   const internalEvidence = emits.filter((e) => e.bucket === 'internal')
-  const surface = emits.filter((e) => e.bucket !== 'internal')
+  const surface = emits.filter((e) => e.bucket !== 'internal').map(groupByCause)
 
   const rollupInputs: RollupFindingInput[] = surface.map((e) => ({
     topicId: e.topicId,
@@ -1794,10 +1827,13 @@ export function rollupAndClassify(
     const payload = (r.payload ?? {}) as Record<string, unknown>
     const bucket =
       (payload.bucket as RolledPersistCandidate['bucket']) ??
-      classifyVerdictBucket(r.verdict)
+      classifyFindingBucket({ verdict: r.verdict, kind: payload.kind as string | undefined, topicId: r.topicId })
+    // Only indexing blockers are offered as fixes (Ready to fix / Needs you).
     const autoFixable =
-      payload.autoFixable === true || /^auto[-_]/.test(r.verdict)
+      bucket === 'actionable' &&
+      (payload.autoFixable === true || /^auto[-_]/.test(r.verdict))
     let surfaceClass = classifySurfaceClass(r.verdict, {
+      bucket,
       autoFixable,
       reportOnly:
         bucket === 'informational' ||
@@ -1874,5 +1910,5 @@ export function rollupAndClassify(
 
   linkCrossTopicRootCauses(findings)
 
-  return { findings, internalEvidence }
+  return { findings, internalEvidence, coverageNotes: toolLimitationNotes(internalEvidence) }
 }

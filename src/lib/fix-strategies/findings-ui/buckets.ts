@@ -4,6 +4,7 @@
  */
 
 import type { FindingBucket, FindingSurfaceClass } from './types'
+import { classifyFinding, type FindingClass } from './finding-class'
 
 function isInternalVerdict(verdict: string): boolean {
   return (
@@ -143,6 +144,25 @@ export function classifyVerdictBucket(verdict: string): FindingBucket {
   return 'informational'
 }
 
+/**
+ * Bucket for one finding, from its verdict AND its finding code. Only
+ * BLOCKS_INDEXING findings can be actionable (docs/FINDINGS-CLASSIFICATION.md);
+ * QUALITY / ENHANCEMENT are informational; TOOL_LIMITATION is internal —
+ * counted in the run's coverage note, never listed as a site finding.
+ */
+export function classifyFindingBucket(input: {
+  verdict: string
+  kind?: string | null
+  topicId?: string | null
+}): FindingBucket {
+  const byVerdict = classifyVerdictBucket(input.verdict)
+  if (byVerdict === 'internal') return 'internal'
+  const cls: FindingClass = classifyFinding(input)
+  if (cls === 'TOOL_LIMITATION') return 'internal'
+  if (cls !== 'BLOCKS_INDEXING') return 'informational'
+  return byVerdict
+}
+
 const loggedUnknown = new Set<string>()
 
 /**
@@ -174,9 +194,14 @@ export function logUnrecognisedVerdicts(
 
 export function classifySurfaceClass(
   verdict: string,
-  opts?: { autoFixable?: boolean; reportOnly?: boolean },
+  opts?: {
+    autoFixable?: boolean
+    reportOnly?: boolean
+    /** Bucket from classifyFindingBucket — wins over the verdict-only bucket. */
+    bucket?: FindingBucket
+  },
 ): FindingSurfaceClass {
-  const bucket = classifyVerdictBucket(verdict)
+  const bucket = opts?.bucket ?? classifyVerdictBucket(verdict)
   if (bucket === 'internal') return 'internal'
   if (bucket === 'informational') return 'informational'
   if (verdict.startsWith('human-review-') || verdict.startsWith('observation-')) {

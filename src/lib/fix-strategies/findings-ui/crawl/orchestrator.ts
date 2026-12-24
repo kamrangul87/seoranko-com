@@ -20,6 +20,7 @@
  * null. Fix: reclaim orphaned `running` jobs at tick start + abandon timeout.
  */
 
+import { mergeToolLimitationNotes } from './not-measured'
 import {
   CRAWL_ABANDONED_MS,
   CRAWL_DETECTOR_BATCH_BUDGET_MS,
@@ -1262,7 +1263,7 @@ export async function processCrawlTick(
     if (shouldUpsert) {
       const upsertStarted = Date.now()
       const allEmits = await timed('upsert.listEmits', () => store.listRunEmits(runId))
-      const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId })
+      const { findings, internalEvidence, coverageNotes: notMeasured } = rollupAndClassify(allEmits, { runId })
       await store.clearRunEvidence(runId)
       await store.upsertFindings({
         siteId: run.siteId,
@@ -1272,6 +1273,10 @@ export async function processCrawlTick(
         findings,
         internalEvidence,
       })
+      await store.updateRun(runId, {
+        coverageNotes: mergeToolLimitationNotes(run.coverageNotes ?? [], notMeasured),
+      })
+      run = (await store.getRun(runId)) ?? run
       upsertMs += Date.now() - upsertStarted
       if (atRollup) {
         await store.updateRun(runId, { postCrawlPhase: 'resolve_sources', progressPhase: 'finishing' })

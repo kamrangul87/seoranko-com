@@ -313,6 +313,8 @@ export type CoverageNote = {
     | 'render_deferred'
     /** Fetched, but the page's checks did not finish (shown as "Not fully checked"). */
     | 'detector_failed'
+    /** A check SEORANKO couldn't measure (TOOL_LIMITATION) — never a site finding. */
+    | 'not_measured'
   detail: string
   url?: string
 }

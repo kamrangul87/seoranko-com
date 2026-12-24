@@ -78,20 +78,12 @@ const SITE_QUERY_PARAM = 'site'
 const readSiteIdFromUrl = () => readParamFromUrl(SITE_QUERY_PARAM)
 const writeSiteIdToUrl = (id: string) => writeParamToUrl(SITE_QUERY_PARAM, id || null)
 
-function severityTone(severity: string | null): string {
-  if (severity === 'high' || severity === 'critical') return 'text-red-700 bg-red-50 border-red-100'
-  if (severity === 'moderate') return 'text-amber-800 bg-amber-50 border-amber-100'
-  if (severity === 'low') return 'text-[#6B6B6B] bg-[#F4F4F2] border-[#E8E8E4]'
-  if (severity === 'informational') return 'text-[#6B6B6B] bg-[#F4F4F2] border-[#E8E8E4]'
-  return 'text-[#6B6B6B] bg-white border-[#E8E8E4]'
-}
-
 function surfaceLabel(f: UiFinding): string {
   switch (f.surfaceClass) {
     case 'auto-fixable':
       return 'Auto-fixable'
     case 'human-review':
-      return 'Human review'
+      return 'Needs you'
     case 'informational':
       return 'Informational'
     case 'report-only':
@@ -101,6 +93,12 @@ function surfaceLabel(f: UiFinding): string {
     default:
       return f.surfaceClass
   }
+}
+
+function affectedPagesLabel(f: { affectedUrlCount: number; evidenceValues?: unknown }): string {
+  const members = (f.evidenceValues as { memberUrls?: unknown[] } | null)?.memberUrls
+  const n = Math.max(f.affectedUrlCount || 0, Array.isArray(members) ? members.length : 0, 1)
+  return `Affects ${n} page${n === 1 ? '' : 's'}`
 }
 
 export default function FindingsListPage() {
@@ -966,6 +964,22 @@ export default function FindingsListPage() {
             </div>
           )}
 
+          {crawl && crawl.coverageNotes.some((n) => n.code === 'not_measured') && (
+            <div
+              className="mb-4 rounded-md border border-[#E8E8E4] bg-white px-3 py-2 text-xs text-[#6B6B6B]"
+              data-testid="not-measured"
+            >
+              <p className="font-medium text-[#0F0F0F]">Couldn&apos;t be measured (not a problem with your site)</p>
+              <ul className="mt-1 list-disc pl-4">
+                {crawl.coverageNotes
+                  .filter((n) => n.code === 'not_measured')
+                  .map((n) => (
+                    <li key={n.detail}>{n.detail}</li>
+                  ))}
+              </ul>
+            </div>
+          )}
+
           {showPartialBanner && crawl && (
             <div className="mb-6 rounded-[10px] border border-amber-200 bg-amber-50 text-amber-950 px-4 py-3 text-sm">
               {(() => {
@@ -1451,16 +1465,23 @@ export default function FindingsListPage() {
                             className="block rounded-[10px] border border-[#E8E8E4] bg-white px-4 py-4 hover:border-[#FF6B2C]/40 transition-colors"
                           >
                             <div className="flex flex-wrap items-center gap-2 mb-2">
-                              <span className={`text-xs px-2 py-0.5 rounded border ${severityTone(f.severity)}`}>
-                                {f.severity ?? '—'}
-                              </span>
                               <span className="text-xs px-2 py-0.5 rounded border border-[#E8E8E4] text-[#6B6B6B]">
                                 {surfaceLabel(f)}
                               </span>
-                              <span className="text-xs text-[#9B9B9B]">Topic {f.topicId}</span>
+                              <span className="text-xs text-[#6B6B6B]" data-testid="affected-pages">
+                                {affectedPagesLabel(f)}
+                              </span>
+                              {data?.canRunFixAgent && (
+                                <span className="text-xs text-[#9B9B9B]">Topic {f.topicId}</span>
+                              )}
                             </div>
-                            {f.ownerPlainEnglish && (
-                              <p className="text-[#0F0F0F] leading-snug mb-1">{f.ownerPlainEnglish}</p>
+                            <p className="font-medium text-[#0F0F0F] leading-snug" data-testid="finding-title">
+                              {f.title ?? f.ownerPlainEnglish}
+                            </p>
+                            {f.whyItMatters && (
+                              <p className="text-sm text-[#333] leading-snug mt-1" data-testid="finding-why">
+                                {f.whyItMatters}
+                              </p>
                             )}
                             {(f.whyNotAutoFixed ||
                               group.key === 'needs') && (
@@ -1491,18 +1512,23 @@ export default function FindingsListPage() {
                             {f.pageUrl && (
                               <p className="text-sm text-[#6B6B6B] mt-1 truncate">{f.pageUrl}</p>
                             )}
-                            <p className="text-sm text-[#6B6B6B] mt-2 line-clamp-2">{f.detail}</p>
-                            <details
-                              className="mt-2"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <summary className="text-xs text-[#9B9B9B] cursor-pointer select-none">
-                                Details
-                              </summary>
-                              <p className="font-mono text-xs text-[#6B6B6B] leading-snug mt-1">
-                                {f.verdict}
-                              </p>
-                            </details>
+                            {f.ownerPlainEnglish && f.title && f.ownerPlainEnglish !== f.title && (
+                              <p className="text-sm text-[#6B6B6B] mt-2 line-clamp-2">{f.ownerPlainEnglish}</p>
+                            )}
+                            {data?.canRunFixAgent && (
+                              <details
+                                className="mt-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <summary className="text-xs text-[#9B9B9B] cursor-pointer select-none">
+                                  Engineering detail
+                                </summary>
+                                <p className="text-xs text-[#6B6B6B] leading-snug mt-1">{f.detail}</p>
+                                <p className="font-mono text-xs text-[#6B6B6B] leading-snug mt-1">
+                                  {f.kind} · {f.verdict}
+                                </p>
+                              </details>
+                            )}
                           </Link>
                         </li>
                       ))}

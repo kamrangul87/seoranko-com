@@ -3,7 +3,7 @@
   "seedBranch": "seed",
   "seedCommitSha": "b5f19cdbb2bc2013a99fe57963e3d8679552cc09",
   "generatedAt": "2026-10-15T07:08:00.930Z",
-  "notes": "Post-crawl + source-resolve surface classes. autoFixable requires registered transform + stored path/SHA. Sitemap lists /, /blog/, /about.html, /privacy.html — no topic-27 omissions for those. Topic 34 skips non-200 (/old-blog 308). Blog has height:auto so topic 49 is auto-set-dimensions only. Side-findings: 26 canonical-elsewhere, 28/31/45/8, 72 privacy/consent. Topic 74 auto-unwrap-origin-prefix planted on / and /about.html (curly quotes on about).",
+  "notes": "Post-crawl + source-resolve surface classes. autoFixable requires registered transform + stored path/SHA. Sitemap lists /, /blog/, /about.html, /privacy.html — no topic-27 omissions for those. Topic 34 skips non-200 (/old-blog 308). Blog has height:auto so topic 49 is auto-set-dimensions only. Side-findings: 26 canonical-elsewhere, 28/31/45/8, 72 privacy/consent. Topic 74 auto-unwrap-origin-prefix planted on / and /about.html (curly quotes on about). Findings classification (docs/FINDINGS-CLASSIFICATION.md, 24 Dec 2026): only indexing blockers are actionable or offered as fixes; non-blocking findings with the same cause on several pages are one grouped finding.",
   "readmeDiff": [
     {
       "readme": "Topic 1 expected human-review / no-action",
@@ -51,9 +51,9 @@
       "topicId": "22",
       "verdict": "auto-remove-crawl-delay",
       "pageUrl": "https://seoranko-fixture.vercel.app/robots.txt",
-      "surfaceClass": "auto-fixable",
-      "autoFixable": true,
-      "bucket": "actionable"
+      "surfaceClass": "informational",
+      "autoFixable": false,
+      "bucket": "informational"
     },
     {
       "topicId": "26",
@@ -85,63 +85,33 @@
       "pageUrl": "https://seoranko-fixture.vercel.app/",
       "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "31",
-      "verdict": "informational-missing",
-      "pageUrl": "https://seoranko-fixture.vercel.app/about.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "31",
-      "verdict": "informational-missing",
-      "pageUrl": "https://seoranko-fixture.vercel.app/blog/",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "31",
-      "verdict": "informational-missing",
-      "pageUrl": "https://seoranko-fixture.vercel.app/privacy.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
+      "bucket": "informational",
+      "memberUrls": [
+        "https://seoranko-fixture.vercel.app/",
+        "https://seoranko-fixture.vercel.app/about.html",
+        "https://seoranko-fixture.vercel.app/blog/",
+        "https://seoranko-fixture.vercel.app/privacy.html"
+      ]
     },
     {
       "topicId": "42",
       "verdict": "auto-rewrite",
       "pageUrl": "https://seoranko-fixture.vercel.app/",
-      "surfaceClass": "auto-fixable",
-      "autoFixable": true,
-      "bucket": "actionable"
+      "surfaceClass": "informational",
+      "autoFixable": false,
+      "bucket": "informational"
     },
     {
       "topicId": "74",
       "verdict": "auto-unwrap-origin-prefix",
       "pageUrl": "https://seoranko-fixture.vercel.app/",
-      "surfaceClass": "auto-fixable",
-      "autoFixable": true,
-      "bucket": "actionable"
-    },
-    {
-      "topicId": "74",
-      "verdict": "auto-unwrap-origin-prefix",
-      "pageUrl": "https://seoranko-fixture.vercel.app/about.html",
-      "surfaceClass": "auto-fixable",
-      "autoFixable": true,
-      "bucket": "actionable"
-    },
-    {
-      "topicId": "45",
-      "verdict": "metric-click-depth",
-      "pageUrl": "https://seoranko-fixture.vercel.app/about.html",
       "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "informational"
+      "bucket": "informational",
+      "memberUrls": [
+        "https://seoranko-fixture.vercel.app/",
+        "https://seoranko-fixture.vercel.app/about.html"
+      ]
     },
     {
       "topicId": "45",
@@ -149,39 +119,22 @@
       "pageUrl": "https://seoranko-fixture.vercel.app/blog/",
       "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "45",
-      "verdict": "metric-click-depth",
-      "pageUrl": "https://seoranko-fixture.vercel.app/gone.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "45",
-      "verdict": "metric-click-depth",
-      "pageUrl": "https://seoranko-fixture.vercel.app/old-blog",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "45",
-      "verdict": "metric-click-depth",
-      "pageUrl": "https://seoranko-fixture.vercel.app/privacy.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
+      "bucket": "informational",
+      "memberUrls": [
+        "https://seoranko-fixture.vercel.app/about.html",
+        "https://seoranko-fixture.vercel.app/blog/",
+        "https://seoranko-fixture.vercel.app/gone.html",
+        "https://seoranko-fixture.vercel.app/old-blog",
+        "https://seoranko-fixture.vercel.app/privacy.html"
+      ]
     },
     {
       "topicId": "49",
       "verdict": "auto-set-dimensions",
       "pageUrl": "https://seoranko-fixture.vercel.app/blog/",
-      "surfaceClass": "auto-fixable",
-      "autoFixable": true,
-      "bucket": "actionable"
+      "surfaceClass": "informational",
+      "autoFixable": false,
+      "bucket": "informational"
     },
     {
       "topicId": "8",
@@ -201,25 +154,25 @@
       "topicId": "72",
       "verdict": "human-review-jurisdiction-not-set",
       "pageUrl": "https://seoranko-fixture.vercel.app",
-      "surfaceClass": "human-review",
+      "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "actionable"
+      "bucket": "informational"
     },
     {
       "topicId": "72",
       "verdict": "human-review-vendor-unnamed",
       "pageUrl": "https://seoranko-fixture.vercel.app/privacy.html",
-      "surfaceClass": "human-review",
+      "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "actionable"
+      "bucket": "informational"
     },
     {
       "topicId": "72",
       "verdict": "human-review-consent-missing",
       "pageUrl": "https://seoranko-fixture.vercel.app/",
-      "surfaceClass": "human-review",
+      "surfaceClass": "informational",
       "autoFixable": false,
-      "bucket": "actionable"
+      "bucket": "informational"
     },
     {
       "topicId": "72",
@@ -228,6 +181,50 @@
       "surfaceClass": "informational",
       "autoFixable": false,
       "bucket": "informational"
+    }
+  ],
+  "reclassified": [
+    {
+      "finding": "22/auto-remove-crawl-delay",
+      "was": "actionable, auto-fixable",
+      "now": "informational",
+      "why": "QUALITY: Google ignores crawl-delay (robots.txt specification), so it never blocks crawling or indexing."
+    },
+    {
+      "finding": "42/auto-rewrite",
+      "was": "actionable, auto-fixable",
+      "now": "informational",
+      "why": "QUALITY: Google follows the redirect and indexes the target (Redirects and Google Search)."
+    },
+    {
+      "finding": "49/auto-set-dimensions",
+      "was": "actionable, auto-fixable",
+      "now": "informational",
+      "why": "QUALITY: image width/height affects layout shift (page experience), not indexing."
+    },
+    {
+      "finding": "74/auto-unwrap-origin-prefix (/ and /about.html)",
+      "was": "2 actionable, auto-fixable rows",
+      "now": "1 informational group (2 pages)",
+      "why": "QUALITY: a malformed outbound link doesn't stop the linking page being indexed; same cause on 2 pages is one finding."
+    },
+    {
+      "finding": "72/human-review-consent-missing, -jurisdiction-not-set, -vendor-unnamed",
+      "was": "actionable (Needs you)",
+      "now": "informational",
+      "why": "QUALITY: privacy/consent is legal compliance, not a Google Search requirement (Search Essentials)."
+    },
+    {
+      "finding": "31/informational-missing (4 pages)",
+      "was": "4 informational rows",
+      "now": "1 informational group (4 pages)",
+      "why": "Grouping: same cause (no meta description) on 4 pages is one finding."
+    },
+    {
+      "finding": "45/metric-click-depth (5 pages)",
+      "was": "5 informational rows",
+      "now": "1 informational group (5 pages)",
+      "why": "Grouping: same cause (click depth 1) on 5 pages is one finding."
     }
   ]
 }

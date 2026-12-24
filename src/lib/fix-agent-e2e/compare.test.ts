@@ -10,11 +10,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('fix-agent-e2e expected.json', () => {
-  it('loads planted auto-fixable rows from README topics', () => {
+  it('loads planted auto-fixable rows — indexing blockers only', () => {
     const autos = loadExpectedAutoFixable()
     const topics = new Set(autos.map((a) => a.topicId))
-    for (const t of ['14', '17', '22', '26', '42', '49']) {
+    for (const t of ['14', '17', '26']) {
       expect(topics.has(t)).toBe(true)
+    }
+    // Planted 22 (crawl-delay), 42, 49, 74 don't block indexing: informational.
+    for (const t of ['22', '42', '49', '74']) {
+      expect(topics.has(t)).toBe(false)
     }
     expect(autos.every((a) => a.autoFixable && a.surfaceClass === 'auto-fixable')).toBe(
       true,

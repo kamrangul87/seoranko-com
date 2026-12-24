@@ -134,8 +134,19 @@ export function shouldShowEngineeringCrawlChips(
   return canRunFixAgent === true
 }
 
-/** Owner-facing label for the run's current phase. */
-export function crawlPhaseLabel(phase: string | null | undefined, status?: string | null): string {
+/**
+ * Owner-facing label for the run's current phase. Pass the run as `crawl`:
+ * a finished run then shows the same single label as the header
+ * (crawlProgressLabel), never "Partial" next to "Complete with errors".
+ */
+export function crawlPhaseLabel(
+  phase: string | null | undefined,
+  status?: string | null,
+  crawl?: CrawlProgressInput,
+): string {
+  if (crawl && ['complete', 'partial', 'failed', 'cancelled'].includes(String(crawl.status))) {
+    return crawlProgressLabel(crawl)
+  }
   switch (phase) {
     case 'discovering':
       return 'Finding pages'
@@ -148,7 +159,7 @@ export function crawlPhaseLabel(phase: string | null | undefined, status?: strin
     case 'complete':
       return 'Complete'
     case 'partial':
-      return 'Partial'
+      return 'Partial coverage'
     case 'failed':
       return 'Failed'
     case 'cancelled':

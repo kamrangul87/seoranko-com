@@ -4,6 +4,7 @@
  * fails or stalls can never hide them (run 0f13283c, 24 Dec: 167/167 pages
  * checked, then topic_21 stalled and the run showed "Failed" with 0 findings).
  */
+import { mergeToolLimitationNotes } from './not-measured'
 import { POST_CRAWL_PHASE_IDS, type CrawlRunRecord, type PostCrawlError } from './constants'
 import { COMPLETE_WITH_ERRORS, allPagesReached, postCrawlCheckLabel, skippedCheckLine } from './crawl-progress-ui'
 import { rollupAndClassify } from './run-detectors'
@@ -15,7 +16,7 @@ export async function publishPageFindings(
   run: Pick<CrawlRunRecord, 'id' | 'siteId' | 'detectOrigin' | 'userId'>,
 ): Promise<{ findings: number }> {
   const allEmits = await store.listRunEmits(run.id)
-  const { findings, internalEvidence } = rollupAndClassify(allEmits, { runId: run.id })
+  const { findings, internalEvidence, coverageNotes: notMeasured } = rollupAndClassify(allEmits, { runId: run.id })
   await store.clearRunEvidence(run.id)
   await store.upsertFindings({
     siteId: run.siteId,
@@ -25,7 +26,11 @@ export async function publishPageFindings(
     findings,
     internalEvidence,
   })
-  await store.updateRun(run.id, { pageFindingsPublishedAt: new Date().toISOString() })
+  const current = await store.getRun(run.id)
+  await store.updateRun(run.id, {
+    pageFindingsPublishedAt: new Date().toISOString(),
+    coverageNotes: mergeToolLimitationNotes(current?.coverageNotes ?? [], notMeasured),
+  })
   console.info('[crawl-publish] page findings published', { runId: run.id, findings: findings.length })
   return { findings: findings.length }
 }

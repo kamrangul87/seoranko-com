@@ -12,7 +12,8 @@
     "check:migration-grants": "node scripts/check-migration-grants.mjs",
     "test": "vitest run",
     "test:fixtures": "vitest run src/lib/__fixtures__/audit-sites/suite.test.ts",
-    "qg:regress": "vitest run src/lib/quality-gate/__tests__/regression.test.ts"
+    "qg:regress": "vitest run src/lib/quality-gate/__tests__/regression.test.ts",
+    "docs:findings-classification": "UPDATE_DOCS=1 vitest run src/lib/fix-strategies/findings-ui/finding-class-doc.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

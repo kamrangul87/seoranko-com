@@ -1,10 +1,14 @@
 /**
- * Resolve which repo artefact controls URL-form routing (topic 8).
+ * Resolve which artefact controls URL-form routing (topic 8).
  *
  * Prefer an inventory of real repo files when available. Otherwise infer from
- * served HTML: Next.js apps → next.config.js; Vite/static (and unknown) →
- * vercel.json. Never hardcode a customer brand.
+ * served HTML: Next.js → next.config.js; WordPress → its permalink settings;
+ * Shopify → its URL handling; anything else → the web server / hosting
+ * config. HTML never proves the host, so a static or Vite page is NOT assumed
+ * to be on Vercel (that came from tuning on one Vite + Vercel site).
  */
+
+export const GENERIC_SERVER_CONFIG = 'server-config'
 
 export function resolveDuplicateUrlArtefactPath(opts?: {
   repoFiles?: string[] | null
@@ -26,9 +30,10 @@ export function resolveDuplicateUrlArtefactPath(opts?: {
 
   const html = (opts?.htmlSamples ?? []).join('\n')
   if (/__NEXT_DATA__|\/_next\//i.test(html)) return 'next.config.js'
-  // HTML samples present and not Next → static / Vite / Vercel hosting
-  if (html.trim().length > 0) return 'vercel.json'
-  // No inventory and no HTML — keep historical Next default for callers that
-  // have not yet threaded repo/HTML context.
+  if (/\/wp-content\/|\/wp-includes\/|\/wp-json\//i.test(html)) return 'wordpress:permalink-settings'
+  if (/cdn\.shopify\.com|Shopify\.theme|ShopifyAnalytics/i.test(html)) return 'shopify:url-settings'
+  if (html.trim().length > 0) return GENERIC_SERVER_CONFIG
+  // No inventory and no HTML (legacy callers / unit fixtures only — the
+  // crawler always passes HTML samples): historical default.
   return 'next.config.js'
 }

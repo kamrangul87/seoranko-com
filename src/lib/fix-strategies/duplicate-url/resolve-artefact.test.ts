@@ -18,12 +18,21 @@ describe('resolveDuplicateUrlArtefactPath', () => {
     ).toBe('vercel.json')
   })
 
-  it('infers vercel.json from non-Next HTML samples', () => {
+  it('never assumes Vercel from non-Next HTML: generic server config', () => {
     expect(
       resolveDuplicateUrlArtefactPath({
         htmlSamples: ['<!doctype html><html><body>Vite SPA</body></html>'],
       }),
-    ).toBe('vercel.json')
+    ).toBe('server-config')
+  })
+
+  it('WordPress and Shopify point at their own URL settings', () => {
+    expect(
+      resolveDuplicateUrlArtefactPath({ htmlSamples: ['<link rel="stylesheet" href="/wp-content/themes/x/style.css">'] }),
+    ).toBe('wordpress:permalink-settings')
+    expect(
+      resolveDuplicateUrlArtefactPath({ htmlSamples: ['<script src="https://cdn.shopify.com/s/files/x.js"></script>'] }),
+    ).toBe('shopify:url-settings')
   })
 
   it('infers next.config.js from Next HTML markers', () => {
@@ -34,7 +43,7 @@ describe('resolveDuplicateUrlArtefactPath', () => {
     ).toBe('next.config.js')
   })
 
-  it('defaults to next.config.js when no signals', () => {
+  it('defaults to next.config.js only when there is no HTML or repo context at all', () => {
     expect(resolveDuplicateUrlArtefactPath()).toBe('next.config.js')
   })
 })

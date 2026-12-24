@@ -44,6 +44,11 @@ export function classifyDeclarationSite(
   if (/^layout:/i.test(s)) return 'shared-layout'
   if (/^component:/i.test(s)) return 'shared-component'
   if (/^page:/i.test(s)) return 'page'
+  // Same cause on many pages (one template / one markup block) — see
+  // causeSignature() in findings-ui/crawl/run-detectors.ts.
+  if (/^template:/i.test(s)) return 'shared-component'
+  // Every page linking to one broken target (topic 1 report-only).
+  if (/^link-target:/i.test(s)) return 'shared-component'
 
   // Absolute page URLs and hand-authored .html files are page-local — check
   // before path heuristics that match substrings like "sitemap" / "generated".
