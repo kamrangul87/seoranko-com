@@ -674,11 +674,21 @@ async function runDetectorPhase(
  * A fetch that answers from the crawl's own result for same-host pages it
  * fetched with a 2xx (no request), and goes to the network otherwise.
  */
-export function crawlFetchCache(pages: WholeSitePageInput[]) {
+export function crawlFetchCache(
+  pages: WholeSitePageInput[],
+  opts?: {
+    /**
+     * Match the URL exactly (only the #fragment is ignored). Required where
+     * `/x` and `/x/` are different questions — the duplicate-URL check.
+     */
+    exact?: boolean
+  },
+) {
+  const keyOf = opts?.exact ? exactCacheKey : cacheKey
   const byUrl = new Map<string, WholeSitePageInput>()
   for (const p of pages) {
     if (p.clientOnly || p.status == null || p.status < 200 || p.status >= 300 || !p.html) continue
-    byUrl.set(cacheKey(p.url), p)
+    byUrl.set(keyOf(p.url), p)
   }
   const stats = { reused: 0, fetched: 0 }
   const wrap =
@@ -686,7 +696,7 @@ export function crawlFetchCache(pages: WholeSitePageInput[]) {
     async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       const method = (init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase()
-      const hit = method === 'GET' || method === 'HEAD' ? byUrl.get(cacheKey(url)) : undefined
+      const hit = method === 'GET' || method === 'HEAD' ? byUrl.get(keyOf(url)) : undefined
       if (hit) {
         stats.reused++
         const headers = new Headers(hit.headers ?? undefined)
@@ -697,6 +707,56 @@ export function crawlFetchCache(pages: WholeSitePageInput[]) {
       return real(input, init)
     }
   return { wrap, stats, size: byUrl.size }
+}
+
+function exactCacheKey(u: string): string {
+  try {
+    const x = new URL(u)
+    x.hash = ''
+    return x.href
+  } catch {
+    return u
+  }
+}
+
+/**
+ * Trailing-slash and /index.html handling is one server or framework rule,
+ * not a per-page property, so a few pages per path template prove it.
+ * Probing every page at crawl politeness (2 strategies × 2–3 requests × 167
+ * pages, sequential) ran the whole-site tick past Vercel's 300 s limit.
+ */
+export const DUPLICATE_URL_PROBE_SAMPLE = 12
+
+/** Up to `max` pages, taken round-robin across first path segments. */
+export function sampleDuplicateUrlPages<T extends { url: string }>(
+  pages: T[],
+  max = DUPLICATE_URL_PROBE_SAMPLE,
+): T[] {
+  const groups = new Map<string, T[]>()
+  for (const p of pages) {
+    let seg = ''
+    try {
+      seg = new URL(p.url).pathname.split('/').filter(Boolean)[0] ?? ''
+    } catch {
+      /* keep '' */
+    }
+    const g = groups.get(seg)
+    if (g) g.push(p)
+    else groups.set(seg, [p])
+  }
+  const lists = Array.from(groups.values())
+  const out: T[] = []
+  for (let i = 0; out.length < max; i++) {
+    let took = false
+    for (const g of lists) {
+      if (i < g.length && out.length < max) {
+        out.push(g[i]!)
+        took = true
+      }
+    }
+    if (!took) break
+  }
+  return out
 }
 
 function cacheKey(u: string): string {
@@ -1187,8 +1247,25 @@ async function runFullSnapshotPhase(
   {
     const out: DetectorEmit[] = []
     if (ctx.usableHtml.length > 0) {
-      const hopDeps = hopDepsFromFetch(ctx.fetchDeps)
-      const dupPages = ctx.usableHtml.map((p) => ({ url: p.url, body: p.html }))
+      // The crawled URL itself is answered from the crawl (exact URL); only
+      // the opposite variant goes to the network, for a template sample,
+      // and never past the phase deadline.
+      const reuse = crawlFetchCache(ctx.pages, { exact: true })
+      const deadlineAt = ctx.deadlineAt - 5_000
+      const realFetch = reuse.wrap(ctx.fetchDeps.fetch)
+      let skippedAtDeadline = 0
+      const hopDeps = hopDepsFromFetch({
+        ...ctx.fetchDeps,
+        fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (Date.now() >= deadlineAt) {
+            skippedAtDeadline++
+            throw new Error('phase_deadline_not_probed')
+          }
+          return realFetch(input, init)
+        }) as typeof fetch,
+      })
+      const sampled = sampleDuplicateUrlPages(ctx.usableHtml)
+      const dupPages = sampled.map((p) => ({ url: p.url, body: p.html }))
       const sitemapUrls = inspection
         ? Array.from(inspection.allLocsNormalized)
         : []
@@ -1220,6 +1297,13 @@ async function runFullSnapshotPhase(
         }),
         out,
       )
+      console.info('[post-crawl] topic_8 requests', {
+        pages: ctx.usableHtml.length,
+        sampled: sampled.length,
+        reusedFromCrawl: reuse.stats.reused,
+        fetched: reuse.stats.fetched,
+        skippedAtDeadline,
+      })
     }
     topicEmits.push({ topicId: '8', emits: out, mode: 'replace' })
   }
