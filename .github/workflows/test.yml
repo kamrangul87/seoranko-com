@@ -42,6 +42,10 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
+      - name: Test env files must hold no production keys
+        run: |
+          npm run check:test-env -- --self-test
+          npm run check:test-env
       - name: Lint
         run: npm run lint
       - name: Supabase clients must use no-store fetch
@@ -59,6 +63,7 @@ jobs:
       - name: Index Diagnosis / Sitemap / Link Graph / Fix Agent / beta regressions
         run: >
           npm test -- --run
+          src/test/
           src/lib/__fixtures__/audit-sites/
           src/lib/index-diagnosis/
           src/lib/sitemap-generator/

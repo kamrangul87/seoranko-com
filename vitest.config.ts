@@ -14,5 +14,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Refuse to run with access to production; see src/test/prod-guard.ts.
+    globalSetup: ['./src/test/global-setup.ts'],
+    setupFiles: ['./src/test/setup-network.ts'],
   },
 })
