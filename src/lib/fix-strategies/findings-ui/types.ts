@@ -59,6 +59,18 @@ export type UiFinding = {
   findingClass?: string
   /** Primary source (Google Search Central) for the classification. */
   classSource?: { title: string; url: string } | null
+  /** Concrete before → after in plain words; null = no proposed-change box. */
+  plainChange?: { label: string; before: string; after: string } | null
+  /** The concrete next step for the owner. */
+  whatToDo?: string | null
+  /** Latest live re-check of the affected URL (display only). */
+  liveRecheck?: {
+    checkedAt: string
+    url: string
+    status: number | null
+    conditionGone: boolean | null
+    observed: string
+  } | null
   topicId: string
   kind: string
   verdict: string

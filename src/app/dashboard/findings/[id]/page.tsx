@@ -6,19 +6,10 @@ import { useParams } from 'next/navigation'
 import { DashboardNav } from '@/components/DashboardNav'
 import {
   canOfferFix,
-  type SourceTier,
   type UiFinding,
 } from '@/lib/fix-strategies/findings-ui/client'
 import { affectedUrlsForFinding } from '@/lib/fix-strategies/findings-ui/affected-urls'
 import { jurisdictionSettingsHref } from '@/lib/compliance/jurisdiction'
-
-function sourceTierTone(tier: SourceTier): string {
-  if (tier === 'STANDARD') return 'text-emerald-800 bg-emerald-50 border-emerald-100'
-  if (tier === 'VENDOR-DOCUMENTED')
-    return 'text-sky-800 bg-sky-50 border-sky-100'
-  if (tier === 'OBSERVED') return 'text-amber-800 bg-amber-50 border-amber-100'
-  return 'text-[#6B6B6B] bg-[#F4F4F2] border-[#E8E8E4]'
-}
 
 function primarySourceForFinding(f: UiFinding) {
   const id = f.primarySourceId
@@ -43,6 +34,7 @@ export default function FindingDetailPage() {
   const [showInternal, setShowInternal] = useState(false)
   const [acceptBusy, setAcceptBusy] = useState(false)
   const [acceptError, setAcceptError] = useState<string | null>(null)
+  const [liveRecheck, setLiveRecheck] = useState<UiFinding['liveRecheck']>(null)
 
   const load = useCallback(async () => {
     if (!id) return
@@ -60,6 +52,17 @@ export default function FindingDetailPage() {
       }
       setFinding(body.finding)
       setFixRunItem(body.fixRunItem)
+      setLiveRecheck(body.finding.liveRecheck ?? null)
+      // One live look at the affected URL (cached 10 min server-side): a
+      // finding fixed since the last crawl says so instead of looking stale.
+      if (body.finding.status === 'open' || body.finding.status === 'regressed') {
+        void fetch(`/api/fix-strategies/findings/${id}/recheck`, { method: 'POST' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((b: { liveRecheck?: UiFinding['liveRecheck'] } | null) => {
+            if (b?.liveRecheck) setLiveRecheck(b.liveRecheck)
+          })
+          .catch(() => undefined)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load')
       setFinding(null)
@@ -128,9 +131,36 @@ export default function FindingDetailPage() {
           {finding && (
             <div className="mt-6 space-y-6">
               <header>
-                <p className="text-xs uppercase tracking-wide text-[#9B9B9B] mb-1">
-                  Topic {finding.topicId} · {finding.kind}
+                <p className="text-xs uppercase tracking-wide text-[#9B9B9B] mb-1" data-testid="finding-class">
+                  {finding.findingClass === 'BLOCKS_INDEXING'
+                    ? 'Blocks indexing'
+                    : finding.findingClass === 'ENHANCEMENT'
+                      ? 'Optional rich-result markup'
+                      : "Doesn't block indexing"}
+                  {' · '}
+                  Affects {Math.max(finding.affectedUrlCount || 1, 1)} page
+                  {Math.max(finding.affectedUrlCount || 1, 1) === 1 ? '' : 's'}
                 </p>
+                {finding.title && (
+                  <h1 className="text-xl font-semibold text-[#0F0F0F] mb-1" data-testid="finding-title">
+                    {finding.title}
+                  </h1>
+                )}
+                {finding.whyItMatters && (
+                  <p className="text-sm text-[#333] mb-3">{finding.whyItMatters}</p>
+                )}
+                {liveRecheck?.conditionGone === true && (
+                  <div
+                    className="mb-3 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950"
+                    data-testid="may-be-fixed"
+                  >
+                    <p className="font-semibold">May already be fixed: recrawl to confirm</p>
+                    <p className="mt-1">
+                      {liveRecheck.observed} on {liveRecheck.url} (checked{' '}
+                      {new Date(liveRecheck.checkedAt).toLocaleString()}). The next crawl marks it resolved.
+                    </p>
+                  </div>
+                )}
                 {finding.status === 'regressed' && (
                   <div className="mb-3 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
                     <p className="font-semibold tracking-wide">
@@ -163,40 +193,23 @@ export default function FindingDetailPage() {
                     {finding.ownerPlainEnglish}
                   </p>
                 )}
-                <h1 className="text-xl font-semibold tracking-tight font-mono">
-                  {finding.verdict}
-                </h1>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded border ${sourceTierTone(finding.sourceTier)}`}
-                  >
-                    {finding.sourceTier}
-                  </span>
-                  {(() => {
-                    const row = primarySourceForFinding(finding)
-                    const sid = row?.sourceId ?? finding.primarySourceId
-                    if (sid == null) return null
-                    const verified = row?.verifiedOn
-                      ? ` · verified ${row.verifiedOn}`
-                      : ''
-                    const label = `_sources.md #${sid}${verified}`
-                    if (row?.url) {
-                      return (
-                        <a
-                          href={row.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-[#FF6B2C] hover:underline"
-                        >
-                          {label}
-                        </a>
-                      )
-                    }
-                    return (
-                      <span className="text-xs text-[#6B6B6B]">{label}</span>
-                    )
-                  })()}
-                </div>
+                {(() => {
+                  const row = primarySourceForFinding(finding)
+                  if (!row?.url) return null
+                  return (
+                    <p className="mt-3 text-xs text-[#6B6B6B]">
+                      Source:{' '}
+                      <a
+                        href={row.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#FF6B2C] hover:underline"
+                      >
+                        {row.section}
+                      </a>
+                    </p>
+                  )
+                })()}
                 {(() => {
                   const urls = affectedUrlsForFinding(finding)
                   const multi = finding.rolledUp || urls.length > 1
@@ -364,58 +377,31 @@ export default function FindingDetailPage() {
                   )}
               </section>
 
-              <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5">
-                <h2 className="text-sm font-medium mb-2">Verdict</h2>
-                <p className="font-mono text-sm">{finding.verdict}</p>
-                <p className="text-sm text-[#6B6B6B] mt-2">
-                  Severity: {finding.severity ?? '—'} · Surface:{' '}
-                  {finding.surfaceClass}
-                  {finding.reportOnly ? ' · report-only' : ''}
-                </p>
-              </section>
-
-              {finding.proposedDiff && (
-                <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5">
+              {finding.plainChange && (
+                <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5" data-testid="proposed-change">
                   <h2 className="text-sm font-medium mb-2">Proposed change</h2>
-                  <p className="text-sm text-[#6B6B6B] mb-3">
-                    {finding.proposedDiff.summary}
-                    {finding.proposedDiff.targetPath && (
-                      <>
-                        {' '}
-                        · target{' '}
-                        <span className="font-mono text-[#0F0F0F]">
-                          {finding.proposedDiff.targetPath}
-                        </span>
-                      </>
-                    )}
+                  <p className="text-sm text-[#0F0F0F]">
+                    {finding.plainChange.label}:{' '}
+                    <span className="font-mono text-red-700">{finding.plainChange.before}</span>
+                    {' → '}
+                    <span className="font-mono text-emerald-700">{finding.plainChange.after}</span>
                   </p>
-                  {(finding.proposedDiff.before || finding.proposedDiff.after) && (
-                    <div className="grid grid-cols-1 gap-3 text-xs font-mono">
-                      {finding.proposedDiff.before && (
-                        <pre className="rounded-md bg-red-50 border border-red-100 p-3 overflow-x-auto whitespace-pre-wrap">
-                          − {finding.proposedDiff.before}
-                        </pre>
-                      )}
-                      {finding.proposedDiff.after && (
-                        <pre className="rounded-md bg-emerald-50 border border-emerald-100 p-3 overflow-x-auto whitespace-pre-wrap">
-                          + {finding.proposedDiff.after}
-                        </pre>
-                      )}
-                    </div>
-                  )}
-                  {(finding.surfaceClass === 'human-review' ||
-                    finding.surfaceClass === 'finding' ||
-                    finding.reportOnly) && (
-                    <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2 mt-3">
-                      {finding.surfaceClass === 'human-review'
-                        ? 'Human review — evidence and proposal shown for your decision. Never applied automatically.'
-                        : 'Not auto-fixable — proposal shown for decision only. Never applied automatically.'}
+                  {!finding.autoFixable && (
+                    <p className="text-sm text-[#6B6B6B] mt-2">
+                      Shown for your decision: SEORANKO won&apos;t apply it automatically.
                     </p>
                   )}
                 </section>
               )}
 
-              {!finding.proposedDiff &&
+              {finding.whatToDo && (
+                <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5" data-testid="what-to-do">
+                  <h2 className="text-sm font-medium mb-2">What to do</h2>
+                  <p className="text-[#0F0F0F] leading-relaxed">{finding.whatToDo}</p>
+                </section>
+              )}
+
+              {!finding.plainChange &&
                 (finding.surfaceClass === 'human-review' ||
                   finding.surfaceClass === 'finding') &&
                 !finding.acceptedAt && (
