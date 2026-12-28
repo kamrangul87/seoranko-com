@@ -34,6 +34,7 @@ import {
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
 import { shouldShowFixMySiteButton } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
+import { fixMySiteCard } from '@/lib/site-fix-status'
 import {
   ownerFacingVerdictTitle,
   whyNotFixedOrFallback,
@@ -139,6 +140,7 @@ export default function FindingsListPage() {
   const [recoveringRunId, setRecoveringRunId] = useState<string | null>(null)
   const [recoverMessage, setRecoverMessage] = useState<string | null>(null)
   const [githubConnected, setGithubConnected] = useState<boolean | null>(null)
+  const [connectionCmsType, setConnectionCmsType] = useState<string | null>(null)
   const fixTickAbort = useRef(false)
 
   useEffect(() => {
@@ -318,6 +320,7 @@ export default function FindingsListPage() {
           setGithubConnected(
             !!json.connected && json.cmsType === 'github',
           )
+          setConnectionCmsType(json.connected ? json.cmsType ?? null : null)
         }
       } catch {
         if (!cancelled) setGithubConnected(false)
@@ -705,6 +708,14 @@ export default function FindingsListPage() {
       setCancelling(false)
     }
   }
+
+  // The card follows the site: hosted CMS sites are never told to connect
+  // GitHub, and there is no disabled "0 fixes" button.
+  const fixCard = fixMySiteCard({
+    connectionCmsType,
+    detectedPlatform: data?.crawl?.detectedPlatform ?? null,
+    readyCount: readyFindings.length,
+  })
 
   return (
     <div
@@ -1292,29 +1303,25 @@ export default function FindingsListPage() {
                         Deterministic transforms only — no model-generated edits.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void startFixMySite()}
-                      disabled={
-                        fixRunning ||
-                        readyFindings.length === 0 ||
-                        githubConnected === false
-                      }
-                      className="px-4 py-2 rounded-lg bg-[#FF6B2C] text-white text-sm font-medium disabled:opacity-50"
-                    >
-                      {fixRunning
-                        ? 'Fixing…'
-                        : `Fix my site (${readyFindings.length} fix${readyFindings.length === 1 ? '' : 'es'})`}
-                    </button>
+                    {fixCard.showButton && (
+                      <button
+                        type="button"
+                        onClick={() => void startFixMySite()}
+                        disabled={fixRunning}
+                        className="px-4 py-2 rounded-lg bg-[#FF6B2C] text-white text-sm font-medium disabled:opacity-50"
+                      >
+                        {fixRunning
+                          ? 'Fixing…'
+                          : `Fix my site (${readyFindings.length} fix${readyFindings.length === 1 ? '' : 'es'})`}
+                      </button>
+                    )}
                   </div>
-                  {githubConnected === false && (
-                    <p className="text-xs text-amber-800 mt-2">
-                      Connect GitHub for this site in Settings before Fix my site can open a PR.
-                    </p>
-                  )}
-                  {readyFindings.length === 0 && githubConnected !== false && (
-                    <p className="text-xs text-[#9B9B9B] mt-2">
-                      No auto-fixable findings ready — nothing to batch.
+                  {fixCard.message && githubConnected !== null && (
+                    <p
+                      className={`text-sm mt-2 ${fixCard.kind === 'connect_github' ? 'text-amber-800' : 'text-[#6B6B6B]'}`}
+                      data-testid="fix-my-site-message"
+                    >
+                      {fixCard.message}
                     </p>
                   )}
                   {fixError && (

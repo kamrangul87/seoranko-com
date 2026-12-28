@@ -84,6 +84,7 @@ function crawlPayload(latest: CrawlRunRecord): NonNullable<FindingsListResponse[
     cancelledAt: latest.cancelledAt ?? null,
     postCrawlPhase: latest.postCrawlPhase ?? null,
     postCrawlErrors: (latest.postCrawlErrors ?? []).map((e) => ({ phase: e.phase, reason: e.reason })),
+    detectedPlatform: latest.detectedPlatform ?? null,
   }
 }
 
