@@ -323,7 +323,8 @@ function demoteUnresolved(
     sourceUnresolvedReason: reason,
     autoFixable: false,
     // Human-task class — not auto-fixable without a stored path+SHA.
-    surfaceClass: 'human-review',
+    // Never promotes a non-actionable finding into "Needs you".
+    surfaceClass: finding.bucket === 'actionable' ? 'human-review' : finding.surfaceClass,
     evidenceValues: ev,
   }
 }
@@ -405,6 +406,11 @@ export async function resolveFindingSourcesForSite(input: {
   let targets = all.filter((f) => {
     if (idSet && !idSet.has(f.id)) return false
     if (!isCurrentlyPresentFindingStatus(f.status)) return false
+    // Only findings that can be offered as a fix (indexing blockers): a
+    // source file is meaningless for an informational finding, and an
+    // unresolved one must not be stamped human-review (fixture e2e 25–28 Dec:
+    // the grouped topic-74 finding came back "human-review").
+    if (f.bucket !== 'actionable') return false
     // Only registered transforms — unresolved stay human-task after demotion.
     if (!isTransformRegistered(f.topicId, f.verdict)) return false
     return evidenceNeedleForResolution(f) != null

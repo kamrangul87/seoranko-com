@@ -383,7 +383,7 @@ export async function advancePostCrawlPhases(
       }
 
       if (phase === 'persist_graph') {
-        const graphPages = input.pages
+        const graphPages = pages
           .filter(
             (p) =>
               (p.html || p.clientOnly) &&
