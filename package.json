@@ -30,6 +30,7 @@
     "autoprefixer": "^10.0.1",
     "chrono-node": "^2.10.1",
     "d3-force": "^3.0.1",
+    "geist": "^1.10.0",
     "jszip": "^3.10.1",
     "next": "14.2.35",
     "node-html-parser": "^9.0.1",

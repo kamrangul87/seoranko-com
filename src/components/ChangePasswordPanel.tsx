@@ -1,6 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Field, Input } from '@/components/ui/Field'
+import { Notice } from '@/components/ui/Notice'
 import { createClient } from '@/lib/supabase/client'
 import { isValidPassword } from '@/lib/auth/password-recovery'
 
@@ -43,60 +47,44 @@ export function ChangePasswordPanel() {
   }
 
   return (
-    <div data-testid="change-password">
-      <h2 className="text-lg font-semibold text-[#0F0F0F] mb-1">
-        Change password
-      </h2>
-      <p className="text-sm text-[#6B6B6B] mb-4">
-        Update the password for your signed-in account.
-      </p>
-      <form onSubmit={handleSubmit} className="space-y-3 max-w-md">
-        <div>
-          <label className="block text-sm font-medium text-[#0F0F0F] mb-1.5">
-            New password
-          </label>
-          <input
+    <Card title="Change password" data-testid="change-password">
+      <form onSubmit={handleSubmit} className="max-w-md space-y-4">
+        <Field label="New password" help="At least 8 characters.">
+          <Input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             autoComplete="new-password"
             minLength={8}
-            className="w-full bg-white border border-[#E8E8E4] rounded-[8px] px-4 py-2.5 text-sm text-[#0F0F0F] focus:outline-none focus:border-[#FF6B2C] transition-colors"
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-[#0F0F0F] mb-1.5">
-            Confirm password
-          </label>
-          <input
+        </Field>
+        <Field label="Confirm password">
+          <Input
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             required
             autoComplete="new-password"
             minLength={8}
-            className="w-full bg-white border border-[#E8E8E4] rounded-[8px] px-4 py-2.5 text-sm text-[#0F0F0F] focus:outline-none focus:border-[#FF6B2C] transition-colors"
           />
-        </div>
+        </Field>
         {error && (
-          <p className="text-sm text-red-600" role="alert">
-            {error}
-          </p>
+          <Notice status="needs" role="alert">
+            <p>{error}</p>
+          </Notice>
         )}
-        {ok && (
-          <p className="text-sm text-emerald-700" role="status">
-            Password updated.
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm font-medium disabled:opacity-50"
-        >
-          {loading ? 'Saving…' : 'Change password'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Saving…' : 'Change password'}
+          </Button>
+          {ok && (
+            <p className="text-reading font-medium" role="status">
+              Password updated.
+            </p>
+          )}
+        </div>
       </form>
-    </div>
+    </Card>
   )
 }

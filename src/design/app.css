@@ -1,0 +1,101 @@
+/*
+ * Signed-in app base. Everything is scoped to .ds-app (AppShell) so the
+ * marketing site keeps its own type and focus styles from globals.css.
+ */
+
+/* globals.css sets html to 15px, which shrinks every rem. The app uses 16px. */
+html:has(.ds-app) {
+  font-size: theme('fontSize.reading[0]');
+  background-color: theme('colors.canvas');
+}
+
+html:has(.ds-app) body {
+  background-color: theme('colors.canvas');
+  overflow-x: visible;
+}
+
+.ds-app {
+  font-family: theme('fontFamily.app');
+  font-size: theme('fontSize.reading[0]');
+  line-height: 1.5;
+  color: theme('colors.ink');
+  background-color: theme('colors.canvas');
+}
+
+.ds-app button,
+.ds-app input,
+.ds-app select,
+.ds-app textarea {
+  font-family: inherit;
+}
+
+.ds-app button:disabled {
+  cursor: not-allowed;
+}
+
+.ds-app a:focus-visible,
+.ds-app button:focus-visible,
+.ds-app summary:focus-visible,
+.ds-app input:focus-visible,
+.ds-app select:focus-visible,
+.ds-app textarea:focus-visible,
+.ds-app [tabindex]:focus-visible {
+  outline: 2px solid theme('colors.working');
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.ds-app input:focus,
+.ds-app select:focus,
+.ds-app textarea:focus {
+  border-color: theme('colors.ink');
+  box-shadow: none;
+}
+
+.ds-app ::selection {
+  background: theme('colors.ink');
+  color: theme('colors.surface');
+}
+
+/* <details> without the browser triangle; the label carries its own icon. */
+.ds-app summary {
+  list-style: none;
+}
+.ds-app summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-app *,
+  .ds-app *::before,
+  .ds-app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* A proof page prints as the receipt alone: no navigation, no buttons. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html:has(.ds-app),
+  html:has(.ds-app) body,
+  .ds-app {
+    background: theme('colors.surface');
+  }
+  .ds-app [data-print='hide'] {
+    display: none !important;
+  }
+  .ds-app [data-print='flat'] {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .ds-app [data-print='keep'] {
+    break-inside: avoid;
+  }
+  .ds-app {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

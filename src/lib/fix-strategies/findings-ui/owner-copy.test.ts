@@ -225,7 +225,7 @@ describe('dashboard-focus claim discipline', () => {
     expect(joined).not.toMatch(/\bFindings\b/)
   })
 
-  it('Overview checklist copy avoids ranking / RANKO / legacy content language', () => {
+  it('Overview copy avoids ranking / RANKO / legacy content language', () => {
     const strings = collectStrings(DASHBOARD_OVERVIEW_COPY)
     expect(strings.length).toBeGreaterThan(8)
     for (const s of strings) {
@@ -233,9 +233,9 @@ describe('dashboard-focus claim discipline', () => {
       expect(s).not.toMatch(/RANKO|Page 1|What do you want to rank/i)
     }
     const joined = strings.join(' ')
-    expect(joined).toMatch(/Add your site/)
-    expect(joined).toMatch(/Connect GitHub/)
+    expect(joined).toMatch(/Add your first site/)
     expect(joined).toMatch(/first crawl/)
-    expect(joined).toMatch(/Review findings/)
+    expect(joined).toMatch(/Since last crawl/)
+    expect(joined).toMatch(/Problems to fix/)
   })
 })

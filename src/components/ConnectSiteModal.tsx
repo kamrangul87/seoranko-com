@@ -1,5 +1,8 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Button, buttonClass } from '@/components/ui/Button'
+import { Dialog } from '@/components/ui/Dialog'
 
 type Platform = 'wordpress' | 'shopify' | 'webflow' | 'nextjs' | 'unknown'
 
@@ -27,20 +30,20 @@ type GithubAppStatus =
       installations: Array<{ installationId: number; accountLogin: string; suspended: boolean }>
     }
 
-/** Platforms whose automatic fixes are not available yet (no write path). */
-const NO_AUTOFIX_LABEL: Record<Exclude<Platform, 'nextjs'>, string> = {
+const CMS_NAMES: Record<string, string> = {
+  github: 'GitHub',
   wordpress: 'WordPress',
   shopify: 'Shopify',
   webflow: 'Webflow',
-  unknown: 'this platform',
 }
 
 /**
  * Sites → Connect. Detects the site's platform with the single server-side
  * detector (/api/detect-platform → detectCMS) and says honestly what works:
  * - Next.js (GitHub-built) sites: automatic fixes through the GitHub App.
- * - WordPress / Shopify / Webflow / other: audit and Index Diagnosis only.
- * - Detection failure: the reason code and HTTP status, never a guess.
+ * - WordPress / Shopify / Webflow: audit only.
+ * - Unknown: audit, and the GitHub App if the site is built from a repository.
+ * - Detection failure: the message and HTTP status, never a guess.
  * No credential fields and no write path here.
  */
 export function ConnectSiteModal({
@@ -64,12 +67,12 @@ export function ConnectSiteModal({
       const res = await fetch(`/api/detect-platform?domain=${encodeURIComponent(domain)}`)
       const data = await res.json().catch(() => null)
       if (!res.ok || !data) {
-        setRequestError(`Detection request failed (HTTP ${res.status}).`)
+        setRequestError(`The check failed (HTTP ${res.status}).`)
         return
       }
       setDetection(data as Detection)
     } catch {
-      setRequestError('Could not reach SEORANKO — try again.')
+      setRequestError('Could not reach SEORANKO. Try again.')
     }
   }, [domain])
 
@@ -93,103 +96,83 @@ export function ConnectSiteModal({
   }, [])
 
   const githubPath = (
-    <div className="rounded-lg border border-gray-200 p-3 space-y-2">
-      <p className="text-xs text-gray-700">
-        Automatic fixes ship as pull requests to the repository that builds this site, through the
-        SEORANKO GitHub App. Install it on the GitHub account or organisation that owns the repo.
+    <div className="space-y-3 rounded-control border border-line bg-canvas p-4">
+      <p>
+        SEORANKO sends each fix as a pull request (a change you review first) to the GitHub repository that builds this
+        site. Install the SEORANKO GitHub App on the account that owns the repository.
       </p>
       {github?.configured ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={github.installUrl}
-            className="text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-lg"
-          >
+        <div className="flex flex-wrap items-center gap-3">
+          <a href={github.installUrl} className={buttonClass()}>
             Install GitHub App
           </a>
           {github.installations.length > 0 && (
-            <span className="text-xs text-gray-500">
+            <span className="text-secondary text-subtle">
               Installed on {github.installations.map((i) => i.accountLogin).join(', ')}
             </span>
           )}
         </div>
       ) : github ? (
-        <p className="text-xs text-gray-400">The GitHub App is not configured for this deployment.</p>
+        <p className="text-secondary text-subtle">The GitHub App isn&apos;t available right now.</p>
       ) : null}
     </div>
   )
 
-  let body: React.ReactNode
-  if (requestError) {
+  let body: ReactNode
+  if (requestError || (detection && !detection.ok)) {
     body = (
-      <p className="text-xs text-red-700" data-testid="detect-result">
-        {requestError}
-      </p>
-    )
-  } else if (!detection) {
-    body = <p className="py-4 text-center text-sm text-gray-500">Detecting {domain}&rsquo;s platform…</p>
-  } else if (!detection.ok) {
-    body = (
-      <div className="space-y-2" data-testid="detect-result">
-        <p className="text-xs text-red-700">
-          Could not detect the platform: <code>{detection.reason}</code>
-          {' · '}HTTP {detection.httpStatus ?? '—'}. {detection.message}
+      <div className="space-y-3" data-testid="detect-result">
+        <p>
+          {requestError ??
+            `We couldn't tell which platform this site runs on. ${detection && !detection.ok ? detection.message : ''}${
+              detection && !detection.ok && detection.httpStatus ? ` (HTTP ${detection.httpStatus})` : ''
+            }`}
         </p>
-        <p className="text-xs text-gray-500">Audit and Index Diagnosis still work for this site.</p>
-        <button
-          type="button"
-          onClick={() => void detect()}
-          className="text-xs text-blue-600 hover:text-blue-700"
-        >
+        <p className="text-subtle">The audit still works for this site.</p>
+        <Button variant="secondary" onClick={() => void detect()}>
           Try again
-        </button>
+        </Button>
       </div>
     )
+  } else if (!detection || !detection.ok) {
+    body = <p className="text-subtle">Checking which platform {domain} runs on…</p>
   } else if (detection.platform === 'nextjs') {
     body = (
       <div className="space-y-3" data-testid="detect-result">
-        <p className="text-xs text-gray-700">
-          Detected: <strong>{detection.name}</strong>
-          {detection.hosting === 'vercel' ? ' on Vercel' : ''}.
+        <p>
+          This site runs on <strong>{detection.name}</strong>
+          {detection.hosting === 'vercel' ? ', hosted on Vercel' : ''}.
+        </p>
+        {githubPath}
+      </div>
+    )
+  } else if (detection.platform === 'unknown') {
+    body = (
+      <div className="space-y-3" data-testid="detect-result">
+        <p>
+          We couldn&apos;t tell which platform this site runs on. The audit works either way. If the site is built from
+          a GitHub repository, connect it for fixes:
         </p>
         {githubPath}
       </div>
     )
   } else {
-    const label = NO_AUTOFIX_LABEL[detection.platform]
     body = (
       <div className="space-y-3" data-testid="detect-result">
-        <p className="text-xs text-gray-700">
-          Detected: <strong>{detection.name}</strong>. Audit and Index Diagnosis work now. Automatic
-          fixes for {label} are not available yet.
+        <p>
+          Automatic fixes aren&apos;t available for {detection.name} sites yet. SEORANKO audits this site and shows you
+          what to change.
         </p>
-        {detection.platform === 'unknown' && (
-          <>
-            <p className="text-xs text-gray-500">
-              If this site is built from a GitHub repository, you can still use the GitHub App:
-            </p>
-            {githubPath}
-          </>
-        )}
       </div>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl p-5 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-3">
-        <h3 className="text-sm font-semibold">Connect {domain}</h3>
-        {currentCmsType && (
-          <p className="text-xs text-gray-500">
-            Currently connected via <strong>{currentCmsType}</strong>.
-          </p>
-        )}
-        {body}
-        <div className="flex justify-end">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialog title={`Fixes for ${domain}`} onClose={onClose}>
+      {currentCmsType && (
+        <p className="text-subtle">Connected via {CMS_NAMES[currentCmsType.toLowerCase()] ?? currentCmsType}.</p>
+      )}
+      {body}
+    </Dialog>
   )
 }

@@ -44,9 +44,9 @@ export function UrlInspectionPanel({ siteId }: { siteId: string }) {
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'Inspection sync failed')
       setMessage(
-        `Inspected ${json.result?.inspected ?? 0} URL(s)` +
-          (json.result?.deferred ? `, deferred ${json.result.deferred}` : '') +
-          `. Remaining daily budget: ${json.result?.remainingBudget ?? '—'}.` +
+        `Checked ${json.result?.inspected ?? 0} page(s)` +
+          (json.result?.deferred ? `, ${json.result.deferred} left for later` : '') +
+          `. ${json.result?.remainingBudget ?? 'An unknown number of'} checks left today.` +
           (json.result?.stoppedReason ? ` Stopped: ${json.result.stoppedReason}.` : ''),
       )
       await loadSummary()
@@ -60,27 +60,27 @@ export function UrlInspectionPanel({ siteId }: { siteId: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-2">
+      <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-2">
         <div className="flex flex-wrap justify-between gap-2 items-start">
           <div>
-            <h2 className="font-medium">URL Inspection</h2>
-            <p className="text-sm text-[#6B6B6B]">
+            <h2 className="font-medium">Google&apos;s records for each page</h2>
+            <p className="text-reading text-subtle">
               {inspected === null
                 ? 'Loading…'
-                : `${inspected} URL(s) inspected so far.`}
-              {quota ? ` Quota used today: ${quota.requests_used ?? 0}${quota.exhausted_at ? ' (exhausted)' : ''}.` : ''}
+                : `${inspected} page${inspected === 1 ? '' : 's'} checked with Google so far.`}
+              {quota ? ` ${quota.requests_used ?? 0} checked today${quota.exhausted_at ? ", which is Google's daily limit" : ''}.` : ''}
             </p>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={() => void runSync()}
-            className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+            className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
           >
-            {busy ? 'Syncing Google…' : "Sync Google's last recorded view"}
+            {busy ? 'Asking Google…' : "Update Google's records"}
           </button>
         </div>
-        {message && <p className="text-xs text-[#6B6B6B]">{message}</p>}
+        {message && <p className="text-secondary text-subtle">{message}</p>}
       </div>
       <GooglesViewCard siteId={siteId} reloadKey={reloadKey} />
     </div>

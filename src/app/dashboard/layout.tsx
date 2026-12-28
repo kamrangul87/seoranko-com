@@ -1,48 +1,14 @@
-'use client'
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase-client'
-import type { AuthChangeEvent, Session } from '@supabase/supabase-js'
+import type { ReactNode } from 'react'
+// Self-hosted through next/font/local: no request leaves the site for fonts.
+import { GeistSans } from 'geist/font/sans'
+import { GeistMono } from 'geist/font/mono'
+import '@/design/app.css'
+import { DashboardShell } from '@/components/ui/DashboardShell'
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
-  const [checking, setChecking] = useState(true)
-
-  useEffect(() => {
-    // Second layer of defence — verify the CURRENT session on mount.
-    // Even if middleware lets someone through, no dashboard content
-    // renders without a real Supabase session.
-    supabase.auth.getSession().then(({ data: { session } }: { data: { session: Session | null } }) => {
-      if (!session) {
-        router.push('/login')
-        return
-      }
-      setChecking(false)
-    })
-
-    // Then react to subsequent auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event: AuthChangeEvent, session: Session | null) => {
-        if (event === 'SIGNED_OUT' || !session) {
-          router.push('/login')
-        }
-        if (event === 'SIGNED_IN') {
-          setChecking(false)
-        }
-      }
-    )
-    return () => subscription.unsubscribe()
-  }, [router])
-
-  if (checking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8]">
-        <p className="text-sm text-[#6B6B6B]" style={{ fontFamily: "'Outfit', sans-serif" }}>
-          Loading…
-        </p>
-      </div>
-    )
-  }
-
-  return <>{children}</>
+export default function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className={`ds-app ${GeistSans.variable} ${GeistMono.variable}`}>
+      <DashboardShell>{children}</DashboardShell>
+    </div>
+  )
 }

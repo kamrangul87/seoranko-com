@@ -109,15 +109,15 @@ function ManualHrefPaste({
     <div className="mt-1 font-sans">
       <button
         type="button"
-        className="text-[11px] text-green-800 underline"
+        className="min-h-[40px] text-secondary text-ink underline"
         onClick={() => setOpen((v) => !v)}
       >
         {open ? 'Hide manual fix' : 'Manual fix (paste HTML)'}
       </button>
       {open && (
-        <div className="mt-1 border border-green-200 rounded-lg p-2 bg-green-50 space-y-2">
-          <p className="text-[11px] text-[#6B6B6B]">
-            Paste HTML for <span className="font-mono break-all">{sourceUrl}</span>. Only the
+        <div className="mt-1 border border-line rounded-control p-2 bg-canvas space-y-2">
+          <p className="text-secondary text-subtle">
+            Paste HTML for <span className="font-evidence break-all">{sourceUrl}</span>. Only the
             flagged href is rewritten ({fromHref} → {toHref}).
           </p>
           <textarea
@@ -125,20 +125,20 @@ function ManualHrefPaste({
             onChange={(e) => setHtml(e.target.value)}
             rows={5}
             placeholder="Paste source page HTML here…"
-            className="w-full text-[11px] font-mono border border-[#E5E5E5] rounded-lg p-2 bg-white"
+            className="w-full text-secondary font-evidence border border-line rounded-control p-2 bg-surface"
           />
           <button
             type="button"
             onClick={run}
             disabled={!html.trim()}
-            className="text-[11px] px-2 py-1 rounded-lg bg-green-800 text-white disabled:opacity-50"
+            className="text-secondary px-2 py-1 rounded-control bg-ink text-surface disabled:opacity-50"
           >
             Apply href fix
           </button>
-          {error && <p className="text-[11px] text-red-700">{error}</p>}
-          {summary && <p className="text-[11px] text-green-800">{summary}</p>}
+          {error && <p className="text-secondary text-needs">{error}</p>}
+          {summary && <p className="text-secondary text-ink">{summary}</p>}
           {output && (
-            <pre className="text-[11px] font-mono p-2 bg-white border rounded-lg max-h-48 overflow-auto whitespace-pre-wrap break-all">
+            <pre className="text-secondary font-evidence p-2 bg-surface border rounded-control max-h-48 overflow-auto whitespace-pre-wrap break-all">
               {output}
             </pre>
           )}
@@ -341,17 +341,17 @@ export function LinkGraphPanel({
   }
 
   return (
-    <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white space-y-3">
+    <div className="border border-line rounded-card p-4 bg-surface space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-medium text-[#0F0F0F]">Link Graph</h2>
-          <p className="text-xs text-[#6B6B6B] mt-0.5">
+          <h2 className="font-medium text-ink">Link Graph</h2>
+          <p className="text-secondary text-subtle mt-0.5">
             Finds broken, redirected, and non-canonical internal links — and pages Google can&apos;t
             reach through your own links. Each run crawls the live site fresh (not the saved Index
             Diagnosis snapshot).
           </p>
           {savedAt && summary && (
-            <p className="text-[11px] text-[#9B9B9B] mt-1">
+            <p className="text-secondary text-subtle mt-1">
               Showing saved run from {new Date(savedAt).toLocaleString()} — re-run to refresh.
             </p>
           )}
@@ -360,46 +360,46 @@ export function LinkGraphPanel({
           type="button"
           onClick={() => void run()}
           disabled={running}
-          className="text-sm px-3 py-1.5 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-50"
+          className="min-h-[40px] text-reading px-3 py-1.5 rounded-control bg-ink text-surface disabled:opacity-50"
         >
           {running ? 'Analysing links…' : summary ? 'Re-run Link Graph' : 'Run Link Graph'}
         </button>
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
-      {persistWarning && <p className="text-xs text-amber-800">{persistWarning}</p>}
+      {error && <p className="text-secondary text-needs">{error}</p>}
+      {persistWarning && <p className="text-secondary text-needs">{persistWarning}</p>}
 
       {summary && (
         <div className="space-y-3">
-          <p className="text-sm text-[#0F0F0F] font-medium">{summary.verdictHeadline}</p>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded bg-red-50 text-red-800">
+          <p className="text-reading text-ink font-medium">{summary.verdictHeadline}</p>
+          <div className="flex flex-wrap gap-2 text-secondary">
+            <span className="px-2 py-0.5 rounded bg-needs-bg text-needs">
               {summary.criticalCount} critical
             </span>
-            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+            <span className="px-2 py-0.5 rounded bg-needs-bg text-needs">
               {summary.failCount} fail
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#FAFAFA] text-[#6B6B6B]">
+            <span className="px-2 py-0.5 rounded bg-canvas text-subtle">
               {summary.warnCount} warn
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#FAFAFA] text-[#6B6B6B]">
+            <span className="px-2 py-0.5 rounded bg-canvas text-subtle">
               {summary.findingCount} total
             </span>
           </div>
 
           {summary.jsSuspected && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+            <p className="text-secondary text-needs bg-needs-bg border border-line rounded-control px-3 py-2">
               JavaScript-rendered links suspected — link coverage on this site may be incomplete.
               Structural orphan findings are suppressed for this run.
             </p>
           )}
 
           {redirectCount > 0 && (
-            <div className="border border-[#E5E5E5] rounded-lg p-3 bg-[#FAFAFA] space-y-2">
-              <div className="text-sm font-medium text-[#0F0F0F]">
+            <div className="border border-line rounded-control p-3 bg-canvas space-y-2">
+              <div className="text-reading font-medium text-ink">
                 Fix all redirect-hop links ({redirectCount})
               </div>
-              <p className="text-xs text-[#6B6B6B]">
+              <p className="text-secondary text-subtle">
                 Updates each source page&apos;s &lt;a href&gt; to the suggested final URL in one
                 action. Preview the before/after list first
                 {onRunFixAgent ? ' — applied changes keep a full revert snapshot.' : '.'}
@@ -408,7 +408,7 @@ export function LinkGraphPanel({
                 <button
                   type="button"
                   onClick={previewBulkDiff}
-                  className="text-xs px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white"
+                  className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control border border-line bg-surface"
                 >
                   Preview before/after
                 </button>
@@ -420,12 +420,12 @@ export function LinkGraphPanel({
                       onRunFixAgent!([redirectBulk!])
                     }}
                     disabled={!!fixRunning}
-                    className="text-xs px-3 py-1.5 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-50"
+                    className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control bg-ink text-surface disabled:opacity-50"
                   >
                     {fixRunning ? 'Applying…' : 'Fix all redirect-hop links'}
                   </button>
                 ) : onRunFixAgent ? (
-                  <div className="text-xs text-amber-950 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 max-w-xl space-y-1">
+                  <div className="text-secondary text-needs bg-needs-bg border border-line rounded-control px-3 py-2 max-w-xl space-y-1">
                     <p className="font-medium">Cannot write here yet</p>
                     <p>{bulkBlockedMessage}</p>
                     {fixConnectionHint?.parentDomain ? (
@@ -434,14 +434,14 @@ export function LinkGraphPanel({
                         own CMS connection (GSC listing alone does not grant write access).
                       </p>
                     ) : null}
-                    <a href="/dashboard/settings" className="underline text-[#FF6B2C]">
+                    <a href="/dashboard/settings" className="underline text-ink">
                       Open Settings → Your Sites
                     </a>
                   </div>
                 ) : (
-                  <p className="text-xs text-[#6B6B6B]">
+                  <p className="text-secondary text-subtle">
                     Apply these link updates from{' '}
-                    <a href="/dashboard/findings" className="underline text-[#FF6B2C]">
+                    <a href="/dashboard/findings" className="underline text-ink">
                       Audit
                     </a>
                     .
@@ -452,14 +452,14 @@ export function LinkGraphPanel({
                     type="button"
                     onClick={() => onRunFixAgent!([nonCanonicalBulk])}
                     disabled={!!fixRunning}
-                    className="text-xs px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white disabled:opacity-50"
+                    className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control border border-line bg-surface disabled:opacity-50"
                   >
                     Fix all non-canonical targets
                   </button>
                 )}
               </div>
               {diffPreview && (
-                <pre className="text-[11px] font-mono p-2 bg-white border rounded-lg max-h-56 overflow-auto whitespace-pre-wrap break-all">
+                <pre className="text-secondary font-evidence p-2 bg-surface border rounded-control max-h-56 overflow-auto whitespace-pre-wrap break-all">
                   {diffPreview}
                 </pre>
               )}
@@ -468,16 +468,16 @@ export function LinkGraphPanel({
 
           {summary.topCauses.length > 0 && (
             <div>
-              <div className="text-xs font-medium text-[#9B9B9B] uppercase mb-1">Top causes</div>
+              <div className="text-secondary font-medium text-subtle  mb-1">Top causes</div>
               <ul className="space-y-2">
                 {summary.topCauses.map((c) => (
-                  <li key={c.ruleId} className="text-sm border border-[#E5E5E5] rounded-lg p-2">
+                  <li key={c.ruleId} className="text-reading border border-line rounded-control p-2">
                     <div className="font-medium">
                       {c.title}{' '}
-                      <span className="text-[#9B9B9B] font-normal">({c.affectedCount})</span>
+                      <span className="text-subtle font-normal">({c.affectedCount})</span>
                     </div>
-                    <div className="text-xs text-[#6B6B6B] mt-0.5">{c.whyItMatters}</div>
-                    <div className="text-xs text-[#0F0F0F] mt-1">What to change: {c.whatToChange}</div>
+                    <div className="text-secondary text-subtle mt-0.5">{c.whyItMatters}</div>
+                    <div className="text-secondary text-ink mt-1">What to change: {c.whatToChange}</div>
                   </li>
                 ))}
               </ul>
@@ -485,25 +485,25 @@ export function LinkGraphPanel({
           )}
 
           <div>
-            <div className="text-xs font-medium text-[#9B9B9B] uppercase mb-1">Findings</div>
+            <div className="text-secondary font-medium text-subtle  mb-1">Findings</div>
             <ul className="space-y-1">
               {Array.from(byRule.entries()).map(([ruleId, rows]) => {
                 const open = openGroups[ruleId] ?? ruleId.startsWith('L0')
                 return (
-                  <li key={ruleId} className="border border-[#E5E5E5] rounded-lg">
+                  <li key={ruleId} className="border border-line rounded-control">
                     <button
                       type="button"
-                      className="w-full text-left px-2 py-1.5 text-sm flex justify-between gap-2"
+                      className="w-full text-left px-2 py-1.5 text-reading flex justify-between gap-2"
                       onClick={() => setOpenGroups((p) => ({ ...p, [ruleId]: !open }))}
                     >
                       <span>
-                        <span className="font-mono text-xs text-[#9B9B9B]">{ruleId}</span>{' '}
+                        <span className="font-evidence text-secondary text-subtle">{ruleId}</span>{' '}
                         {rows[0]?.severity} · {rows.length}
                       </span>
-                      <span className="text-[#9B9B9B]">{open ? '▾' : '▸'}</span>
+                      <span className="text-subtle">{open ? '▾' : '▸'}</span>
                     </button>
                     {open && (
-                      <ul className="px-2 pb-2 space-y-2 text-xs font-mono text-[#6B6B6B] max-h-64 overflow-y-auto">
+                      <ul className="px-2 pb-2 space-y-2 text-secondary font-evidence text-subtle max-h-64 overflow-y-auto">
                         {rows.slice(0, 40).map((r, i) => {
                           const finding = toFinding(r)
                           const single = buildSingleHrefRewriteIssue(finding)
@@ -521,12 +521,12 @@ export function LinkGraphPanel({
                           return (
                             <li
                               key={i}
-                              className="break-all border-t border-[#F0F0F0] pt-1 first:border-0 first:pt-0"
+                              className="break-all border-t border-line pt-1 first:border-0 first:pt-0"
                             >
                               {finding.sourceUrl && <span>{finding.sourceUrl} → </span>}
                               {finding.targetUrl || '—'}
                               {finding.suggestedTarget && (
-                                <span className="text-green-800">
+                                <span className="text-ink">
                                   {' '}
                                   (suggest: {finding.suggestedTarget})
                                 </span>
@@ -536,13 +536,13 @@ export function LinkGraphPanel({
                                   <button
                                     type="button"
                                     disabled={!!fixRunning}
-                                    className="text-[11px] px-2 py-0.5 rounded border border-[#E5E5E5] bg-white disabled:opacity-50"
+                                    className="text-secondary px-2 py-0.5 rounded border border-line bg-surface disabled:opacity-50"
                                     onClick={() => onRunFixAgent!([single!])}
                                   >
                                     Auto-fix
                                   </button>
                                 ) : single || finding.sourceUrl ? (
-                                  <p className="text-[11px] text-amber-950 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                                  <p className="text-secondary text-needs bg-needs-bg border border-line rounded px-2 py-1">
                                     {fixRequiresConnectingMessage(
                                       requiresHost ||
                                         fixConnectionHint?.suggestedDomain ||
@@ -552,7 +552,7 @@ export function LinkGraphPanel({
                                     {' · '}
                                     <a
                                       href="/dashboard/settings"
-                                      className="underline text-[#FF6B2C]"
+                                      className="underline text-ink"
                                     >
                                       Settings
                                     </a>
@@ -570,7 +570,7 @@ export function LinkGraphPanel({
                                 />
                               ) : null}
                               {ruleId === 'L01' && (
-                                <p className="text-[11px] font-sans text-[#6B6B6B] mt-1">
+                                <p className="text-secondary font-sans text-subtle mt-1">
                                   Dead link — remove or update the outbound link from the source
                                   page. Destination content is never invented; restoring the page is a
                                   human task (companion finding).
@@ -591,20 +591,20 @@ export function LinkGraphPanel({
             <div className="flex flex-wrap gap-2">
               <a
                 href={`/api/audit/${auditId}/links/export?format=csv`}
-                className="text-xs px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white hover:bg-[#FAFAFA]"
+                className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control border border-line bg-surface hover:bg-canvas"
               >
                 Download fix list (CSV)
               </a>
               <a
                 href={`/api/audit/${auditId}/links/export?format=json`}
-                className="text-xs px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white hover:bg-[#FAFAFA]"
+                className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control border border-line bg-surface hover:bg-canvas"
               >
                 Download fix list (JSON)
               </a>
             </div>
           )}
 
-          <p className="text-[11px] text-[#9B9B9B]">
+          <p className="text-secondary text-subtle">
             Trailing-slash convention detected:{' '}
             {summary.trailingSlashConvention ? 'with trailing slash' : 'without trailing slash'}.
             {auditUrl ? ` · Audit URL: ${auditUrl}` : ''}

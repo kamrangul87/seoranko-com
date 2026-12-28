@@ -1,219 +1,262 @@
 'use client'
-import { useState, useEffect } from 'react'
+
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { DashboardNav } from '@/components/DashboardNav'
-import { DASHBOARD_OVERVIEW_COPY } from '@/lib/dashboard-overview-copy'
+import { ButtonLink, Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { IssueRow } from '@/components/ui/IssueCard'
+import { MetricRow, MetricTile } from '@/components/ui/MetricTile'
+import { Notice } from '@/components/ui/Notice'
+import { PageBody, SectionTitle } from '@/components/ui/PageHeader'
+import { useSites, withSite } from '@/components/ui/SitesContext'
+import { Loading } from '@/components/ui/Loading'
+import { useToast } from '@/components/ui/Toast'
+import { VerdictBanner } from '@/components/ui/VerdictBanner'
+import { DASHBOARD_OVERVIEW_COPY as COPY } from '@/lib/dashboard-overview-copy'
+import {
+  CRAWL_STATUS_MESSAGES,
+  CRAWL_STATUS_POLL_MS,
+  crawlStatusStateFor,
+  type CrawlStatusState,
+} from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
+import {
+  groupProblems,
+  nextCrawlText,
+  pageCounts,
+  plainDuration,
+  sinceLastCrawl,
+  siteVerdict,
+} from '@/lib/fix-strategies/findings-ui/site-view'
+import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
+import { getSupabaseClient } from '@/lib/supabase-client'
 
-type StepId = 'site' | 'github' | 'gsc' | 'crawl' | 'finding' | 'verified'
+const MAX_PROBLEMS = 10
 
-type OnboardingStep = {
-  id: StepId
-  label: string
-  href: string
-  done: boolean
-  detail?: string
-  actionLabel?: string
-}
-
-type CrawlSummary = {
-  lastCrawlAt: string | null
-  openFindings: {
-    actionable: number
-    informational: number
-    internal: number
-  }
-}
-
-type OnboardingPayload = {
-  ok?: boolean
-  steps?: OnboardingStep[]
-  crawlSummary?: CrawlSummary | null
-}
-
-function formatCrawlDate(iso: string | null): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-export default function DashboardPage() {
-  const [loading, setLoading] = useState(true)
-  const [stepsKnown, setStepsKnown] = useState(false)
-  const [doneById, setDoneById] = useState<Partial<Record<StepId, boolean>>>({})
-  const [crawlSummary, setCrawlSummary] = useState<CrawlSummary | null>(null)
-  const [passwordUpdated, setPasswordUpdated] = useState(false)
+export default function SiteOverviewPage() {
+  const { sites, site, loading } = useSites()
+  const toast = useToast()
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('password_updated') === '1') {
-      setPasswordUpdated(true)
-      // Drop the query so a refresh doesn't keep the banner forever.
+    if (new URLSearchParams(window.location.search).get('password_updated') === '1') {
+      toast(COPY.passwordUpdated, { testId: 'password-updated' })
+      // Drop the query so a refresh doesn't show it again.
       window.history.replaceState({}, '', '/dashboard')
     }
-  }, [])
+  }, [toast])
+
+  if (loading) return <Loading label="Loading your site…" />
+  if (sites.length === 0 || !site) return <FirstSite />
+  return <Overview key={site.id} siteId={site.id} domain={site.domain} />
+}
+
+function FirstSite() {
+  return (
+    <EmptyState
+      testId="no-sites"
+      title={COPY.empty.title}
+      action={
+        <>
+          <ButtonLink href="/dashboard/settings?add=1">{COPY.empty.action}</ButtonLink>
+          <ButtonLink href="/dashboard/findings" variant="quiet">
+            {COPY.empty.secondary}
+          </ButtonLink>
+        </>
+      }
+    >
+      <p>{COPY.empty.lead}</p>
+      <p>{COPY.empty.how}</p>
+    </EmptyState>
+  )
+}
+
+function Overview({ siteId, domain }: { siteId: string; domain: string }) {
+  const [data, setData] = useState<FindingsListResponse | null>(null)
+  const [state, setState] = useState<CrawlStatusState>('loading')
+  const [verified, setVerified] = useState<number | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/fix-strategies/findings?siteId=${encodeURIComponent(siteId)}`)
+      const next = crawlStatusStateFor(res.status)
+      if (next === 'ok') setData((await res.json()) as FindingsListResponse)
+      setState(next)
+    } catch {
+      setState('unavailable')
+    }
+  }, [siteId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      try {
-        const res = await fetch('/api/beta/onboarding-status')
-        if (!res.ok) {
-          // Cannot determine state — show steps without status rather than guessing
-          if (!cancelled) {
-            setStepsKnown(false)
-            setCrawlSummary(null)
-          }
-          return
-        }
-        const json = (await res.json()) as OnboardingPayload
-        if (cancelled) return
-        const map: Partial<Record<StepId, boolean>> = {}
-        for (const s of json.steps || []) {
-          map[s.id] = s.done
-        }
-        setDoneById(map)
-        setStepsKnown(true)
-        setCrawlSummary(json.crawlSummary ?? null)
-      } catch {
-        if (!cancelled) {
-          setStepsKnown(false)
-          setCrawlSummary(null)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
+    void getSupabaseClient()
+      .from('fix_strategies_run_items')
+      .select('id, fix_strategies_runs!inner(site_id)', { count: 'exact', head: true })
+      .eq('status', 'verified_live')
+      .eq('fix_strategies_runs.site_id', siteId)
+      .then(({ count, error }: { count: number | null; error: unknown }) => {
+        if (!cancelled) setVerified(error ? null : count)
+      })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [siteId])
 
-  const copy = DASHBOARD_OVERVIEW_COPY
+  const crawl = data?.crawl ?? null
+  const running = crawl?.status === 'queued' || crawl?.status === 'running'
+  useEffect(() => {
+    if (!running) return
+    const id = setInterval(() => void load(), CRAWL_STATUS_POLL_MS)
+    return () => clearInterval(id)
+  }, [running, load])
+
+  if (state === 'loading') return <Loading label={`Loading ${domain}…`} />
+  if (state !== 'ok' && !data) {
+    return (
+      <Notice
+        status="needs"
+        role="alert"
+        title={`${CRAWL_STATUS_MESSAGES[state === 'expired' ? 'expired' : 'unavailable']}.`}
+        action={
+          state === 'expired' ? (
+            <ButtonLink href="/login">Sign in</ButtonLink>
+          ) : (
+            <Button onClick={() => void load()}>Try again</Button>
+          )
+        }
+      />
+    )
+  }
+
+  const problems = groupProblems(data?.findings ?? [])
+  const open = problems.filter((p) => p.tone === 'blocks' || p.tone === 'needs')
+  const blocking = problems.filter((p) => p.tone === 'blocks')
+  const v = siteVerdict(crawl, problems)
+  const counts = crawl ? pageCounts(crawl) : null
+  const changes = sinceLastCrawl(data?.whatChanged)
+  const audit = withSite('/dashboard/findings', siteId)
+  const finished = crawl?.finishedAt ? new Date(crawl.finishedAt) : null
+  const took = plainDuration(crawl?.startedAt, crawl?.finishedAt)
 
   return (
-    <div
-      className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F] overflow-hidden"
-      style={{ fontFamily: "'Outfit', sans-serif", fontSize: '15px' }}
-    >
-      <DashboardNav />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-4 py-12">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-[#0F0F0F] mb-2">{copy.title}</h1>
-            <p className="text-[#6B6B6B] text-sm">{copy.lead}</p>
-            {passwordUpdated && (
-              <p
-                className="mt-3 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2"
-                role="status"
-                data-testid="password-updated"
-              >
-                Password updated
-              </p>
-            )}
-          </div>
+    <PageBody>
+      <VerdictBanner
+        status={v.status}
+        statusLabel={v.statusLabel}
+        site={domain}
+        verdict={v.verdict}
+        detail={v.detail}
+        coverage={v.coverage}
+        action={
+          <ButtonLink href={audit} variant="secondary" className="border-surface">
+            {open.length > 0
+              ? 'See what to do'
+              : running
+                ? 'Watch progress'
+                : crawl?.status
+                  ? 'Open the audit'
+                  : COPY.firstCrawl.action}
+          </ButtonLink>
+        }
+      />
 
-          <div className="bg-white border border-[#E8E8E4] rounded-[12px] overflow-hidden mb-8">
-            {copy.steps.map((step, i) => {
-              const done = stepsKnown ? doneById[step.id as StepId] : undefined
-              const statusKnown = typeof done === 'boolean'
-              return (
-                <div
-                  key={step.id}
-                  className={`flex items-center gap-4 px-5 py-4 ${
-                    i < copy.steps.length - 1 ? 'border-b border-[#F5F4F1]' : ''
-                  }`}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-semibold ${
-                      statusKnown && done
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-[#F5F4F1] text-[#6B6B6B]'
-                    }`}
-                    aria-hidden
-                  >
-                    {statusKnown && done ? '✓' : i + 1}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#0F0F0F]">
-                      {step.label}
-                      {'optional' in step && step.optional ? (
-                        <span className="ml-2 text-[10px] font-medium uppercase tracking-wide text-[#9B9B9B]">
-                          {copy.optionalSuffix}
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="text-xs text-[#6B6B6B] mt-0.5">{step.detail}</p>
-                    {loading ? (
-                      <p className="text-[10px] text-[#9B9B9B] mt-1">…</p>
-                    ) : statusKnown ? (
-                      <p
-                        className={`text-[10px] font-medium mt-1 ${
-                          done ? 'text-green-700' : 'text-[#9B9B9B]'
-                        }`}
-                      >
-                        {done ? copy.doneLabel : copy.notDoneLabel}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Link
-                    href={step.href}
-                    className="flex-shrink-0 px-3 py-2 text-xs font-medium rounded-[8px] bg-[#FF6B2C] hover:bg-[#E85A1E] text-white transition-colors"
-                  >
-                    {step.actionLabel}
+      {crawl?.status && counts && (
+        <MetricRow>
+          <MetricTile
+            label={COPY.metrics.pages}
+            value={counts.checked.toLocaleString()}
+            detail={`of ${counts.found.toLocaleString()} found`}
+          />
+          <MetricTile
+            label={COPY.metrics.blocking}
+            value={running ? null : blocking.length.toLocaleString()}
+            detail={running ? 'Known when the crawl finishes' : 'Open now, grouped by type'}
+          />
+          <MetricTile label={COPY.metrics.verified} value={verified?.toLocaleString() ?? null} detail="All time, this site" />
+          <MetricTile
+            label={COPY.metrics.last}
+            value={
+              finished
+                ? finished.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+                : running
+                  ? 'Now'
+                  : null
+            }
+            detail={
+              finished
+                ? `${finished.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}${took ? `, took ${took}` : ''}`
+                : undefined
+            }
+          />
+        </MetricRow>
+      )}
+
+      {crawl?.status && !running && (
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
+          <section>
+            <SectionTitle
+              aside={
+                open.length > MAX_PROBLEMS && (
+                  <Link href={audit} className="text-secondary font-medium underline underline-offset-4">
+                    See all {open.length}
                   </Link>
+                )
+              }
+            >
+              {COPY.problems.title}
+            </SectionTitle>
+            <Card padded={false}>
+              {open.length > 0 ? (
+                <ul className="divide-y divide-line">
+                  {open.slice(0, MAX_PROBLEMS).map((p) => (
+                    <IssueRow
+                      key={p.key}
+                      href={p.findings.length === 1 ? `/dashboard/findings/${p.lead.id}` : audit}
+                      status={p.tone}
+                      title={p.title}
+                      affected={p.affected}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <div className="space-y-1 p-5 text-reading sm:p-6">
+                  <p>{COPY.problems.none}</p>
+                  <p className="text-subtle">
+                    {data && data.counts.informational > 0
+                      ? `${data.counts.informational} smaller point${data.counts.informational === 1 ? '' : 's'} that ${data.counts.informational === 1 ? "doesn't" : "don't"} affect indexing ${data.counts.informational === 1 ? 'is' : 'are'} in the audit. `
+                      : ''}
+                    Next automatic crawl: {nextCrawlText()}.
+                  </p>
                 </div>
-              )
-            })}
-          </div>
+              )}
+            </Card>
+          </section>
 
-          {crawlSummary ? (
-            <div className="bg-white border border-[#E8E8E4] rounded-[12px] p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#9B9B9B] mb-4">
-                {copy.crawlSummaryTitle}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                {(
-                  [
-                    'actionable',
-                    'informational',
-                    // internal only when API returned a non-zero count (master)
-                    ...(crawlSummary.openFindings.internal > 0
-                      ? (['internal'] as const)
-                      : []),
-                  ] as const
-                ).map((bucket) => (
-                  <Link
-                    key={bucket}
-                    href="/dashboard/findings"
-                    className="flex items-center justify-between px-3 py-2.5 rounded-[8px] border border-[#F5F4F1] hover:border-[#E8E8E4] hover:bg-[#FAFAF8] transition-colors"
-                  >
-                    <span className="text-xs text-[#6B6B6B]">
-                      {copy.bucketLabels[bucket]}
-                    </span>
-                    <span className="text-sm font-semibold text-[#0F0F0F]">
-                      {crawlSummary.openFindings[bucket]}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-              {formatCrawlDate(crawlSummary.lastCrawlAt) ? (
-                <Link
-                  href="/dashboard/findings"
-                  className="text-xs text-[#6B6B6B] hover:text-[#FF6B2C] transition-colors"
-                >
-                  {copy.lastCrawlLabel}: {formatCrawlDate(crawlSummary.lastCrawlAt)} →
-                </Link>
-              ) : null}
-              <p className="text-[10px] text-[#9B9B9B] mt-2">{copy.openFindingsLabel}</p>
-            </div>
-          ) : null}
+          <section>
+            <SectionTitle>{COPY.changes.title}</SectionTitle>
+            <Card padded={false}>
+              {changes ? (
+                <dl className="divide-y divide-line">
+                  {changes.map((c) => (
+                    <div key={c.key} className="flex items-baseline justify-between gap-4 px-5 py-3">
+                      <dt>
+                        <span className="block text-reading font-medium">{c.label}</span>
+                        <span className="block text-secondary text-subtle">{c.help}</span>
+                      </dt>
+                      <dd className="text-title-section font-semibold tabular-nums">{c.count.toLocaleString()}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="p-5 text-reading text-subtle">{COPY.changes.noEarlier}</p>
+              )}
+            </Card>
+          </section>
         </div>
-      </main>
-    </div>
+      )}
+    </PageBody>
   )
 }

@@ -86,6 +86,7 @@ jobs:
           src/lib/fix-strategies
           src/lib/internal-link-map/
           src/components/DashboardNav.test.ts
+          src/components/ui/
           src/lib/stripe/
           src/lib/require-site-owner.test.ts
           src/lib/auth/fix-proof-middleware.test.ts

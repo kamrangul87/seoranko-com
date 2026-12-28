@@ -46,23 +46,23 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
   }, [siteId, reloadKey])
 
   return (
-    <div className="border border-[#E5E5E5] rounded-xl p-4 bg-white">
+    <div className="border border-line rounded-card p-4 bg-surface">
       <h2 className="font-medium mb-1">Google&apos;s view</h2>
-      <p className="text-xs text-[#6B6B6B] mb-3 max-w-2xl">
+      <p className="text-reading text-subtle mb-3 max-w-2xl">
         {googlesView?.framing ||
-          "Why Google Search Console lists pages as not indexed — healthy rows are informational."}
+          "Why Google Search Console lists pages as not indexed. Most reasons are normal."}
       </p>
       {googlesViewBusy && (
-        <p className="text-xs text-[#9B9B9B]">Loading Google&apos;s view…</p>
+        <p className="text-secondary text-subtle">Loading Google&apos;s view…</p>
       )}
       {googlesViewMsg && (
-        <p className="text-xs text-[#6B6B6B]">{googlesViewMsg}</p>
+        <p className="text-secondary text-subtle">{googlesViewMsg}</p>
       )}
       {googlesView && googlesView.rows.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="w-full text-secondary">
             <thead>
-              <tr className="text-left text-[#9B9B9B] border-b">
+              <tr className="text-left text-subtle border-b">
                 <th className="py-1 pr-2">Reason</th>
                 <th className="py-1 pr-2">Pages</th>
                 <th className="py-1 pr-2">Problem?</th>
@@ -74,11 +74,11 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
                 const open = expandedGvReason[row.reason] ?? false
                 return (
                   <Fragment key={row.reason}>
-                    <tr className="border-b border-[#F0F0F0] align-top">
+                    <tr className="border-b border-line align-top">
                       <td className="py-2 pr-2">
                         <button
                           type="button"
-                          className="text-left hover:text-[#0F0F0F] flex gap-1"
+                          className="min-h-[40px] text-left hover:text-ink flex gap-1"
                           onClick={() =>
                             setExpandedGvReason((prev) => ({
                               ...prev,
@@ -86,10 +86,10 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
                             }))
                           }
                         >
-                          <span className="text-[#9B9B9B] w-3 shrink-0">
-                            {open ? '▾' : '▸'}
+                          <span className="text-subtle w-3 shrink-0">
+                            {open ? '−' : '+'}
                           </span>
-                          <span className="font-medium text-[#0F0F0F]">
+                          <span className="font-medium text-ink">
                             {row.reason}
                           </span>
                         </button>
@@ -101,14 +101,14 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
                         <span
                           className={`px-1.5 py-0.5 rounded ${
                             row.problem
-                              ? 'text-red-800 bg-red-50'
-                              : 'text-green-800 bg-green-50'
+                              ? 'text-needs bg-needs-bg'
+                              : 'text-ink bg-canvas'
                           }`}
                         >
                           {row.problem ? 'Yes' : 'No'}
                         </span>
                       </td>
-                      <td className="py-2 text-[#6B6B6B] max-w-md">
+                      <td className="py-2 text-subtle max-w-md">
                         {row.whatToDo}
                       </td>
                     </tr>
@@ -116,31 +116,26 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
                       row.urls.map((u) => (
                         <tr
                           key={`${row.reason}-${u.url}`}
-                          className="border-b border-[#F5F5F5] bg-[#FAFAFA]"
+                          className="border-b border-line bg-canvas"
                         >
                           <td colSpan={4} className="py-2 pl-6 pr-2">
-                            <div className="font-mono text-[11px] break-all text-[#0F0F0F]">
+                            <div className="font-evidence text-secondary break-all text-ink">
                               {u.url}
-                              {' → '}
+                              {': '}
                               {u.destinationOrStatus}
                             </div>
-                            <div className="text-[11px] text-[#6B6B6B] mt-0.5">
+                            <div className="text-secondary text-subtle mt-0.5">
                               <span
                                 className={
                                   u.problem
-                                    ? 'text-red-700 font-medium'
-                                    : 'text-green-800 font-medium'
+                                    ? 'text-needs font-medium'
+                                    : 'text-ink font-medium'
                                 }
                               >
                                 {u.verdict}
                               </span>
-                              {' — '}
+                              {': '}
                               {u.detail}
-                              {u.relatedTopics && u.relatedTopics.length > 0 && (
-                                <span className="ml-1">
-                                  (topics {u.relatedTopics.join(', ')})
-                                </span>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -153,9 +148,8 @@ export function GooglesViewCard({ siteId, reloadKey = 0 }: { siteId: string; rel
         </div>
       )}
       {googlesView && googlesView.rows.length === 0 && !googlesViewBusy && (
-        <p className="text-xs text-[#6B6B6B]">
-          No explained not-indexed reasons in the latest URL Inspection batch yet.
-          Sync Google&apos;s last recorded view to populate coverage states.
+        <p className="text-secondary text-subtle">
+          Nothing to show yet. Update Google&apos;s records to load this list.
         </p>
       )}
     </div>

@@ -52,7 +52,7 @@ export function BetaOnboardingChecklist({ compact }: { compact?: boolean }) {
 
   if (error) {
     return (
-      <div className="rounded-[10px] border border-[#E8E8E4] bg-white px-4 py-3 text-xs text-[#6B6B6B]">
+      <div className="rounded-card border border-line bg-surface px-4 py-3 text-secondary text-subtle">
         Onboarding checklist unavailable: {error}
       </div>
     )
@@ -60,9 +60,9 @@ export function BetaOnboardingChecklist({ compact }: { compact?: boolean }) {
 
   if (!payload) {
     return (
-      <div className="rounded-[10px] border border-[#E8E8E4] bg-white px-4 py-3">
-        <div className="h-3 w-40 bg-[#F5F4F1] rounded animate-pulse mb-2" />
-        <div className="h-2 w-full bg-[#F5F4F1] rounded animate-pulse" />
+      <div className="rounded-card border border-line bg-surface px-4 py-3">
+        <div className="h-3 w-40 bg-canvas rounded animate-pulse mb-2" />
+        <div className="h-2 w-full bg-canvas rounded animate-pulse" />
       </div>
     )
   }
@@ -71,32 +71,31 @@ export function BetaOnboardingChecklist({ compact }: { compact?: boolean }) {
 
   return (
     <div
-      className={`rounded-[10px] border border-[#E8E8E4] bg-white ${compact ? 'px-4 py-3' : 'px-5 py-4'}`}
-      style={{ fontFamily: "'Outfit', sans-serif" }}
+      className={`rounded-card border border-line bg-surface ${compact ? 'px-4 py-3' : 'px-5 py-4'}`}
     >
       <div className="flex items-center justify-between gap-3 mb-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#9B9B9B]">
+          <p className="text-secondary font-semibold  text-subtle">
             Beta setup
           </p>
-          <p className="text-sm font-semibold text-[#0F0F0F] mt-0.5">
+          <p className="text-reading font-semibold text-ink mt-0.5">
             Connect → crawl → approve fix → verify live
           </p>
         </div>
-        <p className="text-xs text-[#6B6B6B] tabular-nums">
+        <p className="text-secondary text-subtle tabular-nums">
           {payload.steps.filter((s) => s.done).length}/{payload.steps.length}
         </p>
       </div>
       <ul className="space-y-2">
         {payload.steps.map((step) => (
-          <li key={step.id} className="flex items-start gap-2.5 text-sm">
+          <li key={step.id} className="flex items-start gap-2.5 text-reading">
             <span
-              className={`mt-0.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+              className={`mt-0.5 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full text-secondary font-bold ${
                 step.done
-                  ? 'bg-[#0F0F0F] text-white'
+                  ? 'bg-ink text-surface'
                   : step.actionLabel
-                    ? 'border border-amber-500 text-amber-700'
-                    : 'border border-[#D0D0CC] text-transparent'
+                    ? 'border border-line text-needs'
+                    : 'border border-line-strong text-transparent'
               }`}
               aria-hidden
             >
@@ -108,10 +107,10 @@ export function BetaOnboardingChecklist({ compact }: { compact?: boolean }) {
                   href={step.href}
                   className={`font-medium ${
                     step.done
-                      ? 'text-[#6B6B6B]'
+                      ? 'text-subtle'
                       : step.actionLabel
-                        ? 'text-amber-900 hover:text-[#FF6B2C]'
-                        : 'text-[#0F0F0F] hover:text-[#FF6B2C]'
+                        ? 'text-needs hover:text-ink'
+                        : 'text-ink hover:text-ink'
                   }`}
                 >
                   {step.label}
@@ -119,14 +118,14 @@ export function BetaOnboardingChecklist({ compact }: { compact?: boolean }) {
                 {step.actionLabel && (
                   <Link
                     href={step.href}
-                    className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#0F0F0F] text-white text-[11px] font-medium hover:opacity-90"
+                    className="inline-flex items-center px-2 py-0.5 rounded-control bg-ink text-surface text-secondary font-medium hover:opacity-90"
                   >
                     {step.actionLabel}
                   </Link>
                 )}
               </div>
               {step.detail && (
-                <p className="text-[11px] text-[#9B9B9B] mt-0.5 leading-snug">{step.detail}</p>
+                <p className="text-secondary text-subtle mt-0.5 leading-snug">{step.detail}</p>
               )}
             </div>
           </li>

@@ -1,5 +1,12 @@
 import type { Config } from "tailwindcss";
 import typography from "@tailwindcss/typography";
+// Signed-in app tokens. The other names below belong to the marketing site.
+import {
+  CONTENT_MAX_WIDTH,
+  RADIUS,
+  tailwindColors,
+  tailwindFontSize,
+} from "./src/design/tokens";
 
 const config: Config = {
   content: [
@@ -10,6 +17,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        ...tailwindColors,
         background: '#FAFAF8',
         card: '#FFFFFF',
         'card-alt': '#F5F4F1',
@@ -28,10 +36,15 @@ const config: Config = {
         warning: '#D97706',
         'warning-light': '#FEF9C3',
       },
+      fontSize: tailwindFontSize,
+      maxWidth: { content: CONTENT_MAX_WIDTH },
       fontFamily: {
+        app: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        evidence: ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
         sans: ['Outfit Variable', 'Outfit', 'sans-serif'],
       },
       borderRadius: {
+        ...RADIUS,
         DEFAULT: "10px",
         sm: "6px",
         md: "10px",

@@ -2,13 +2,24 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { createBrowserClient } from '@supabase/ssr'
-import { DashboardChrome } from '@/components/DashboardNav'
+import { RecoverFixCard, type RecoverableRun } from '@/components/RecoverFixCard'
+import { ButtonLink } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Loading } from '@/components/ui/Loading'
+import { Notice } from '@/components/ui/Notice'
+import { PageBody, PageHeader, SectionTitle } from '@/components/ui/PageHeader'
+import { useSites, withSite } from '@/components/ui/SitesContext'
+import { StatusChip } from '@/components/ui/StatusChip'
+import { itemUiStep } from '@/lib/fix-strategies/findings-ui/fix-run/phases'
+import { fixItemTone, fixTitle } from '@/lib/fix-strategies/findings-ui/fix-view'
+import { shortDateTime } from '@/lib/fix-strategies/findings-ui/site-view'
 
 type ReceiptRow = {
   itemId: string
   pageUrl: string | null
   plainEnglish: string
+  verdict?: string
   prUrl: string | null
   prNumber: number | null
   productionVerifiedAt: string | null
@@ -16,65 +27,40 @@ type ReceiptRow = {
   alsoPrNumbers?: number[]
 }
 
-export default function FixReceiptsPage() {
-  const [siteId, setSiteId] = useState<string | null>(null)
+type ActiveRun = {
+  id: string
+  prNumber: number | null
+  items: Array<{ id: string; findingId: string; status: string; failureReason: string | null }>
+}
+
+/** The receipts API returns at most this many; say so instead of implying "all". */
+const LISTED_MAX = 50
+
+export default function FixesPage() {
+  const { site, loading: sitesLoading } = useSites()
+  const siteId = site?.id ?? null
   const [receipts, setReceipts] = useState<ReceiptRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [recoverableRuns, setRecoverableRuns] = useState<
-    Array<{
-      id: string
-      prNumber: number | null
-      prUrl: string | null
-      createdAt: string
-      status?: string
-      phase?: string
-      errorDetail?: string | null
-    }>
-  >([])
+  const [activeRun, setActiveRun] = useState<ActiveRun | null>(null)
+  const [recoverableRuns, setRecoverableRuns] = useState<RecoverableRun[]>([])
   const [recoveringRunId, setRecoveringRunId] = useState<string | null>(null)
   const [recoverMsg, setRecoverMsg] = useState<string | null>(null)
-
-  useEffect(() => {
-    const sb = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
-    ;(async () => {
-      const { data: sites } = await sb
-        .from('connected_sites')
-        .select('id')
-        .order('is_primary', { ascending: false })
-        .limit(1)
-      const id = sites?.[0]?.id as string | undefined
-      if (!id) {
-        setLoading(false)
-        setError('Connect a site first.')
-        return
-      }
-      setSiteId(id)
-    })()
-  }, [])
 
   const load = useCallback(async (id: string) => {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(
-        `/api/fix-strategies/receipts?siteId=${encodeURIComponent(id)}`,
-      )
-      const body = (await res.json()) as {
-        receipts?: ReceiptRow[]
-        error?: string
-      }
+      const res = await fetch(`/api/fix-strategies/receipts?siteId=${encodeURIComponent(id)}`)
+      const body = (await res.json()) as { receipts?: ReceiptRow[]; error?: string }
       if (!res.ok) {
-        setError(body.error || 'Could not load receipts')
+        setError(body.error || 'Could not load fixes')
         setReceipts([])
         return
       }
       setReceipts(body.receipts || [])
     } catch {
-      setError('Could not load receipts')
+      setError('Could not load fixes')
     } finally {
       setLoading(false)
     }
@@ -89,21 +75,11 @@ export default function FixReceiptsPage() {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetch(
-          `/api/fix-strategies/runs?siteId=${encodeURIComponent(siteId)}&includeLastFailed=1`,
-        )
-        const json = (await res.json()) as {
-          recoverable?: Array<{
-            id: string
-            prNumber: number | null
-            prUrl: string | null
-            createdAt: string
-            status?: string
-            phase?: string
-            errorDetail?: string | null
-          }>
-        }
-        if (!cancelled) setRecoverableRuns(json.recoverable || [])
+        const res = await fetch(`/api/fix-strategies/runs?siteId=${encodeURIComponent(siteId)}&includeLastFailed=1`)
+        const json = (await res.json()) as { run?: ActiveRun | null; recoverable?: RecoverableRun[] }
+        if (cancelled) return
+        setActiveRun(json.run ?? null)
+        setRecoverableRuns(json.recoverable || [])
       } catch {
         /* ignore */
       }
@@ -123,111 +99,134 @@ export default function FixReceiptsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'recover' }),
       })
-      const ok = res.ok
-      if (!ok) {
+      if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string }
-        throw new Error(body.error || 'Recover failed')
+        throw new Error(body.error || 'The check failed')
       }
-      setRecoverMsg('Checked again — reloading receipts…')
+      setRecoverMsg('Checked again. Anything confirmed live is listed below.')
       if (siteId) await load(siteId)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Recover failed')
+      setError(e instanceof Error ? e.message : 'The check failed')
     } finally {
       setRecoveringRunId(null)
     }
   }
 
+  const header = (
+    <PageHeader
+      title="Fixes"
+      lead="Every fix SEORANKO made on this site, checked on the live page. Open one to see the proof."
+    />
+  )
+
+  if (!sitesLoading && !siteId) {
+    return (
+      <PageBody>
+        {header}
+        <EmptyState title="Add a site first" action={<ButtonLink href="/dashboard/settings?add=1">Add your first site</ButtonLink>}>
+          <p>Fixes appear here after SEORANKO audits a site and you approve a change.</p>
+        </EmptyState>
+      </PageBody>
+    )
+  }
+
   return (
-    <DashboardChrome>
-    <div className="mx-auto max-w-3xl px-8 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F0F0F]">Fix Receipts</h1>
-        <p className="text-sm text-[#6B6B6B] mt-1">
-          Verified live fixes for this site. Private by default — create a share
-          link on a receipt when you want to send proof.
-        </p>
-      </div>
+    <PageBody>
+      {header}
+      {error && (
+        <Notice status="needs" role="alert">
+          <p>{error}</p>
+        </Notice>
+      )}
+      {loading && <Loading label="Loading fixes…" />}
 
-      {loading && <p className="text-sm text-[#6B6B6B]">Loading…</p>}
-      {error && <p className="text-sm text-red-700">{error}</p>}
-
-      {!loading && !error && receipts.length === 0 && (
-        <div className="space-y-3">
-          <p className="text-sm text-[#6B6B6B]">
-            No verified fixes yet. Run an audit and Fix my site from{' '}
-            <Link href="/dashboard/findings" className="underline text-orange-700">
-              Audit
-            </Link>
-            .
-          </p>
-          {recoverableRuns.length > 0 && (
-            <div className="rounded-lg border border-[#E8E8E4] bg-white p-4">
-              <p className="text-sm font-medium text-[#0F0F0F]">Recover receipts</p>
-              <p className="text-xs text-[#6B6B6B] mt-1">
-                We found a previous Fix PR for this site. If you merged it already, check again to verify live and get a receipt.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => void recover(recoverableRuns[0]!.id)}
-                  disabled={Boolean(recoveringRunId)}
-                  className="px-3 py-1.5 rounded bg-[#0F0F0F] text-white text-xs disabled:opacity-50"
-                >
-                  {recoveringRunId ? 'Checking…' : 'PR merged? Check again & get receipt'}
-                </button>
-                {recoverMsg && (
-                  <span className="text-xs text-[#6B6B6B]">{recoverMsg}</span>
-                )}
-                {recoverableRuns[0]!.prNumber != null && recoverableRuns[0]!.prUrl && (
-                  <a
-                    href={recoverableRuns[0]!.prUrl!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-[#FF6B2C] underline"
+      {activeRun && activeRun.items.length > 0 && (
+        <section>
+          <SectionTitle>In progress</SectionTitle>
+          <Card padded={false}>
+            <ul className="divide-y divide-line">
+              {activeRun.items.map((i, n) => (
+                <li key={i.id}>
+                  <Link
+                    href={`/dashboard/findings/${i.findingId}`}
+                    className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-canvas"
                   >
-                    PR #{recoverableRuns[0]!.prNumber}
-                  </a>
-                )}
-              </div>
-              {recoverableRuns[0]!.errorDetail && recoverableRuns[0]!.status === 'failed' && (
-                <p className="mt-2 text-[11px] text-[#9B9B9B]">
-                  Last run finished with: {recoverableRuns[0]!.errorDetail}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+                    <span className="text-reading font-medium">
+                      Fix {n + 1}
+                      {activeRun.prNumber ? ` in pull request #${activeRun.prNumber}` : ''}
+                    </span>
+                    <StatusChip
+                      status={fixItemTone(i.status)}
+                      label={itemUiStep(i.status as Parameters<typeof itemUiStep>[0])}
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
       )}
 
-      <ul className="space-y-3">
-        {receipts.map((r) => (
-          <li
-            key={r.itemId}
-            className="border border-[#E8E8E4] rounded-lg bg-white p-4"
+      {!loading && !error && receipts.length === 0 && (
+        <>
+          <EmptyState
+            title="No verified fixes yet"
+            action={<ButtonLink href={withSite('/dashboard/findings', siteId)}>Open the audit</ButtonLink>}
           >
-            <Link
-              href={`/dashboard/receipts/${r.itemId}`}
-              className="text-sm font-medium text-[#0F0F0F] hover:underline"
-            >
-              {r.plainEnglish}
-            </Link>
-            {r.pageUrl && (
-              <p className="text-xs text-[#6B6B6B] mt-1 break-all">{r.pageUrl}</p>
-            )}
-            <p className="text-xs text-[#9B9B9B] mt-2">
-              {r.productionVerifiedAt
-                ? `Verified ${new Date(r.productionVerifiedAt).toLocaleString()}`
-                : 'Verified live'}
-              {r.prNumber ? ` · PR #${r.prNumber}` : ''}
-              {r.alsoPrNumbers && r.alsoPrNumbers.length > 0
-                ? ` · also PR #${r.alsoPrNumbers.join(', #')}`
-                : ''}
-              {r.sharePath ? ' · share link on' : ' · private'}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </div>
-    </DashboardChrome>
+            <p>When a fix goes live, SEORANKO loads the page again and records the before and after here.</p>
+          </EmptyState>
+          {recoverableRuns.length > 0 && (
+            <RecoverFixCard
+              run={recoverableRuns[0]!}
+              busy={Boolean(recoveringRunId)}
+              message={recoverMsg}
+              onCheck={() => void recover(recoverableRuns[0]!.id)}
+            />
+          )}
+        </>
+      )}
+
+      {receipts.length > 0 && (
+        <section>
+          <SectionTitle>Verified live</SectionTitle>
+          <Card padded={false}>
+            <ul className="divide-y divide-line" data-testid="fix-list">
+              {receipts.map((r) => (
+                <li key={r.itemId}>
+                  <Link
+                    href={`/dashboard/receipts/${r.itemId}`}
+                    className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 py-4 hover:bg-canvas sm:px-6"
+                  >
+                    <span className="min-w-0 flex-1 basis-72">
+                      <span className="block text-reading font-medium">{fixTitle(r.verdict, r.plainEnglish)}</span>
+                      {r.pageUrl && (
+                        <span className="mt-1 block break-all font-evidence text-secondary text-subtle">{r.pageUrl}</span>
+                      )}
+                      <span className="mt-1 block text-secondary tabular-nums text-subtle">
+                        {[
+                          r.productionVerifiedAt ? `Checked live ${shortDateTime(r.productionVerifiedAt)}` : null,
+                          r.prNumber
+                            ? `pull request #${[r.prNumber, ...(r.alsoPrNumbers ?? [])].slice(0, 4).join(', #')}${
+                                (r.alsoPrNumbers?.length ?? 0) > 3 ? ` and ${r.alsoPrNumbers!.length - 3} earlier` : ''
+                              }`
+                            : null,
+                          r.sharePath ? 'shared by link' : null,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </span>
+                    <StatusChip status="live" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <p className="mt-3 text-secondary text-subtle">
+            Taken from the latest {LISTED_MAX} verified fixes. Repeat fixes to the same page are shown once.
+          </p>
+        </section>
+      )}
+    </PageBody>
   )
 }
