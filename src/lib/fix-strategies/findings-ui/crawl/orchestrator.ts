@@ -80,7 +80,9 @@ import {
 } from './crawler-identity'
 import { safeCrawlFetch } from './safe-crawl-fetch'
 import { buildRawRenderMismatch } from '@/lib/crawl-render/raw-render-mismatch'
-import { persistEdgesFromHtml } from '@/lib/internal-link-map'
+// Per-page link-edge rows are no longer written during the crawl: nothing
+// reads them (the link graph is built from page HTML in persist_graph) and
+// the upserts (5,801 rows on a 167-page shop) stalled the free-plan DB.
 
 export type StartCrawlInput = {
   /**
@@ -840,14 +842,6 @@ export async function processCrawlTick(
             'Served HTML looks client_only and render did not produce a DOM — content detectors skipped',
           url: job.url,
         })
-        await persistEdgesFromHtml({
-          runId,
-          siteId: run.siteId,
-          userId: run.userId,
-          html: storedHtml,
-          pageUrl: page.finalUrl || job.url,
-          origin: run.origin,
-        })
         await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
         return null
       }
@@ -903,14 +897,6 @@ export async function processCrawlTick(
         })
       }
       await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
-      await persistEdgesFromHtml({
-        runId,
-        siteId: run.siteId,
-        userId: run.userId,
-        html: page.html,
-        pageUrl: page.finalUrl || job.url,
-        origin: run.origin,
-      })
 
       // Link-graph frontier expansion (same-host crawlable <a href> only).
       const links = extractSameHostLinks(page.html, page.finalUrl, run.origin).filter(
