@@ -133,6 +133,12 @@ export function postCrawlPhaseNeedsLargeJson(phase: PostCrawlPhase | null): bool
 
 /** Write post-crawl progress at most this often within one long phase. */
 export const POST_CRAWL_CHECKPOINT_MAX_MS = 20_000
+/**
+ * Phases that finish within this of the last checkpoint share the next one
+ * (28 Dec: the fixture ran ~17 short phases in one tick = 17 checkpoints,
+ * 11 s of writes). Work at risk if a tick is killed stays under ~5 s.
+ */
+export const POST_CRAWL_CHECKPOINT_MIN_MS = 5_000
 
 export function postCrawlPhaseNeedsPages(phase: PostCrawlPhase | null): boolean {
   return phase != null && POST_CRAWL_PHASES_NEEDING_PAGES.has(phase)
@@ -336,8 +342,10 @@ export async function advancePostCrawlPhases(
   let lastCheckpointAt = Date.now()
   let firstIteration = true
   while (phase !== 'done' && Date.now() < deadlineAt) {
+    const sinceCheckpoint = Date.now() - lastCheckpointAt
     const checkpointDue =
-      phase !== lastCheckpointPhase || Date.now() - lastCheckpointAt >= POST_CRAWL_CHECKPOINT_MAX_MS
+      (phase !== lastCheckpointPhase && sinceCheckpoint >= POST_CRAWL_CHECKPOINT_MIN_MS) ||
+      sinceCheckpoint >= POST_CRAWL_CHECKPOINT_MAX_MS
     if (!firstIteration && input.onCheckpoint && checkpointDue) {
       lastCheckpointPhase = phase
       lastCheckpointAt = Date.now()

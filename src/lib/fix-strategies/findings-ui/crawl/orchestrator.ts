@@ -80,7 +80,9 @@ import {
 } from './crawler-identity'
 import { safeCrawlFetch } from './safe-crawl-fetch'
 import { buildRawRenderMismatch } from '@/lib/crawl-render/raw-render-mismatch'
-import { persistEdgesFromHtml } from '@/lib/internal-link-map'
+// Per-page link-edge rows are no longer written during the crawl: nothing
+// reads them (the link graph is built from page HTML in persist_graph) and
+// the upserts (5,801 rows on a 167-page shop) stalled the free-plan DB.
 
 export type StartCrawlInput = {
   /**
@@ -130,6 +132,8 @@ export type TickPhaseTimings = {
   overheadMs?: number
   /** Wall ms per named step (reads, writes, loads). */
   steps?: Record<string, number>
+  /** Batch writes overlapped with URL work (not counted in overheadMs). */
+  bgSteps?: Record<string, number>
   /** Total wall ms for the tick. */
   totalMs: number
 }
@@ -404,6 +408,26 @@ export async function processCrawlTick(
     } finally {
       steps[name] = (steps[name] ?? 0) + (Date.now() - t)
     }
+  }
+  // Batch writes (emits, crawled marks, progress) run on one ordered chain
+  // while the next batch fetches: they overlap URL work instead of adding to
+  // the tick (28 Dec, London: 3–4 s a crawl tick spent waiting on them).
+  // Logged under bgSteps; only time spent waiting for the chain counts as
+  // overhead (batch.writeWait).
+  const bgSteps: Record<string, number> = {}
+  const bgTimed = async <T,>(name: string, fn: () => Promise<T>): Promise<T> => {
+    const t = Date.now()
+    try {
+      return await fn()
+    } finally {
+      bgSteps[name] = (bgSteps[name] ?? 0) + (Date.now() - t)
+    }
+  }
+  let writeChain: Promise<void> = Promise.resolve()
+  /** Set when a queued write finds the run cancelled / finished elsewhere. */
+  let writeStop: RunNoLongerActiveError | null = null
+  const enqueueWrite = (fn: () => Promise<void>) => {
+    writeChain = writeChain.then(fn)
   }
   const softBudgetMs = opts?.deadlineMs ?? CRAWL_TICK_TIME_BUDGET_MS
   /** Stop starting new URL work after this. */
@@ -818,14 +842,6 @@ export async function processCrawlTick(
             'Served HTML looks client_only and render did not produce a DOM — content detectors skipped',
           url: job.url,
         })
-        await persistEdgesFromHtml({
-          runId,
-          siteId: run.siteId,
-          userId: run.userId,
-          html: storedHtml,
-          pageUrl: page.finalUrl || job.url,
-          origin: run.origin,
-        })
         await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
         return null
       }
@@ -881,14 +897,6 @@ export async function processCrawlTick(
         })
       }
       await persistUrlObservation(store, run, job.url, page, fetchDurationMs)
-      await persistEdgesFromHtml({
-        runId,
-        siteId: run.siteId,
-        userId: run.userId,
-        html: page.html,
-        pageUrl: page.finalUrl || job.url,
-        origin: run.origin,
-      })
 
       // Link-graph frontier expansion (same-host crawlable <a href> only).
       const links = extractSameHostLinks(page.html, page.finalUrl, run.origin).filter(
@@ -1025,21 +1033,35 @@ export async function processCrawlTick(
           },
         ]
       })
-      await timed('batch.appendEmits', () =>
-        store.appendRunEmits(runId, compactInternalEmits([...emits, ...mismatchEmits])),
-      )
-      try {
-        const { persistPageRenderEvidenceBatch } = await import('@/lib/crawl-render/persist-evidence')
-        await persistPageRenderEvidenceBatch({
-          runId,
-          userId: run.userId,
-          pages,
-          jobs: [...jobsById.values()],
-        })
-      } catch {
-        /* memory store / missing table */
-      }
-      await timed('batch.markCrawled', () => store.markJobsCrawled(ids))
+      const batchEmits = compactInternalEmits([...emits, ...mismatchEmits])
+      const batchJobs = [...jobsById.values()]
+      // Order kept: emits, then render evidence, then crawled marks — a page
+      // is "crawled" only once its emits are stored (a killed tick re-queues
+      // it). A storage error records the pages as failed, as before.
+      enqueueWrite(async () => {
+        try {
+          await bgTimed('batch.appendEmits', () => store.appendRunEmits(runId, batchEmits))
+          try {
+            const { persistPageRenderEvidenceBatch } = await import('@/lib/crawl-render/persist-evidence')
+            await persistPageRenderEvidenceBatch({ runId, userId: run.userId, pages, jobs: batchJobs })
+          } catch {
+            /* memory store / missing table */
+          }
+          await bgTimed('batch.markCrawled', () => store.markJobsCrawled(ids))
+        } catch (err) {
+          const detail = err instanceof Error ? err.message : String(err)
+          console.warn('[orchestrator] storing a batch failed — pages recorded failed', { runId, detail })
+          for (const id of ids) {
+            await store.updateUrlJob(id, {
+              status: 'failed',
+              errorDetail: `detector_failed: storage: ${detail}`.slice(0, 500),
+            })
+          }
+          for (const p of pages) {
+            notes.push({ code: 'detector_failed', detail: `Not fully checked: results could not be stored (${detail})`, url: p.finalUrl })
+          }
+        }
+      })
       const ms = Date.now() - detectorsStarted
       detectorsMs += ms
       console.info('[detector-stats]', {
@@ -1107,6 +1129,15 @@ export async function processCrawlTick(
       !renderBudgetExhausted &&
       hardDeadline - Date.now() > minRoomMs
     ) {
+      // Writes now trail the next batch, so cancellation is read here, not
+      // from the progress write: a cancelled run never claims another chunk.
+      if (writeStop) throw writeStop
+      if (chunksClaimed > 0) {
+        const live = await timed('batch.statusCheck', () => store.getRun(runId))
+        if (live && live.status !== 'running' && live.status !== 'queued') {
+          throw new RunNoLongerActiveError(runId)
+        }
+      }
       const jobs = await timed('batch.claim', () => store.claimUrlChunk(runId, nextBatch))
       if (jobs.length === 0) {
         claimCameBackEmpty = true
@@ -1119,7 +1150,21 @@ export async function processCrawlTick(
       const batchPages = pages.filter((p): p is CrawledPage => p != null)
       crawled.push(...batchPages)
       const msPerPage = await detectBatch(batchPages, jobIdByUrl, jobsById)
-      await timed('batch.flushProgress', () => flushProgress('crawling'))
+      enqueueWrite(async () => {
+        try {
+          await bgTimed('batch.flushProgress', () => flushProgress('crawling'))
+        } catch (err) {
+          if (err instanceof RunNoLongerActiveError) {
+            writeStop = err
+            return
+          }
+          // Progress counters are re-written at the end of the tick.
+          console.warn('[orchestrator] progress flush failed', {
+            runId,
+            error: err instanceof Error ? err.message : String(err),
+          })
+        }
+      })
       if (msPerPage != null && msPerPage > 0) {
         nextBatch = Math.max(
           1,
@@ -1133,6 +1178,9 @@ export async function processCrawlTick(
       notes.push({ code: 'time_limit', detail: 'Tick time budget reached before claiming URL work' })
     }
 
+    // Every batch write lands before anything reads job state.
+    await timed('batch.writeWait', () => writeChain)
+    if (writeStop) throw writeStop
     let counts = await timed('counts', () => store.countJobsByStatus(runId))
     if (chunksClaimed === 0 && claimCameBackEmpty && counts.queued > 0) {
       // Queued rows that cannot be claimed — fail loudly instead of stalling.
@@ -1546,6 +1594,7 @@ export async function processCrawlTick(
       totalMs,
       overheadMs,
       steps,
+      bgSteps,
     }
     console.info('[crawl-tick]', {
       runId,
@@ -1570,6 +1619,8 @@ export async function processCrawlTick(
       tickCount: run.tickCount ?? 0,
     }
   } catch (err) {
+    // Let queued batch writes land first (they never reject).
+    await writeChain
     // Reclaim any claimed jobs still `running` so the next tick can progress.
     await store.requeueOrphanedRunningJobs(runId)
     if (err instanceof RunNoLongerActiveError) {
