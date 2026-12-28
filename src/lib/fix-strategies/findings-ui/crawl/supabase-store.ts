@@ -43,7 +43,9 @@ export const RUN_LIGHT_COLUMNS =
 
 /** Page HTML per request when post-crawl loads bodies (≈8 × 330 KB). */
 export const JOB_BODY_BATCH = 8
-export const JOB_BODY_CONCURRENCY = 4
+// 8 (was 4): 167 bodies loaded in 1.5–2.1 s a tick from London (28 Dec);
+// each statement still reads only JOB_BODY_BATCH rows.
+export const JOB_BODY_CONCURRENCY = 8
 
 const JOB_SUMMARY_COLUMNS =
   'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source, x_robots_tag'

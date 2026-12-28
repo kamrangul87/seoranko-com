@@ -227,8 +227,35 @@ describe('post-crawl requests and writes', () => {
         checkpoints.push(s.phase)
       },
     })
-    // 22 → 24 → 25 → 28 → (26 needs pages): one write per phase change.
-    expect(checkpoints).toEqual(['topic_24', 'topic_25', 'topic_28', 'topic_26'])
+    // 22 → 24 → 25 → 28 → (26 needs pages) all finish within
+    // POST_CRAWL_CHECKPOINT_MIN_MS: they share the caller's final write
+    // instead of one write each (never more than one per phase).
+    expect(checkpoints).toEqual([])
+  })
+
+  it('a phase change writes a checkpoint once 5 s have passed since the last one', async () => {
+    const checkpoints: string[] = []
+    let now = Date.now()
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => (now += 3_000))
+    try {
+      await advancePostCrawlPhases({
+        origin: 'https://shop.example.test',
+        pages: [],
+        phase: 'topic_22',
+        cursor: null,
+        sitemapInspection: null,
+        linkGraph: null,
+        deadlineAt: now + 600_000,
+        pagesLoaded: false,
+        onCheckpoint: async (s) => {
+          checkpoints.push(s.phase)
+        },
+      })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(checkpoints.length).toBeGreaterThan(0)
+    expect(new Set(checkpoints).size).toBe(checkpoints.length)
   })
 })
 
