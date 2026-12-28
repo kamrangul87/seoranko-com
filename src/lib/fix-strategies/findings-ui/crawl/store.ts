@@ -231,6 +231,11 @@ export type FindingsStore = {
     accepted: boolean
     userId: string
   }): Promise<PersistedFindingRow | null>
+  /**
+   * Store a live re-check result on the finding (evidenceValues.liveRecheck).
+   * Display only: the next crawl's upsert replaces it and decides resolution.
+   */
+  setFindingLiveRecheck(findingId: string, liveRecheck: Record<string, unknown>): Promise<void>
   counts(input: {
     siteId?: string | null
     detectOrigin?: string | null
@@ -1041,6 +1046,14 @@ export function createMemoryFindingsStore(): FindingsStore {
               : f.evidenceValues,
           verdict: input.verdict !== undefined ? input.verdict : f.verdict,
         })
+        return
+      }
+    },
+
+    async setFindingLiveRecheck(findingId, liveRecheck) {
+      for (const [key, f] of state().findings.entries()) {
+        if (f.id !== findingId) continue
+        state().findings.set(key, { ...f, evidenceValues: { ...(f.evidenceValues ?? {}), liveRecheck } })
         return
       }
     },

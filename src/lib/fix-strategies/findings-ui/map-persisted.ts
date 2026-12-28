@@ -10,6 +10,7 @@ import {
 } from './owner-copy'
 import { sourceById, sourcesForTopic } from './sources'
 import { classifyFinding, findingCopy } from './finding-class'
+import { findingGuidance, type FixContext } from './finding-guidance'
 import type {
   InternalEvidenceItem,
   LeftAloneItem,
@@ -18,6 +19,8 @@ import type {
   UiFinding,
 } from './types'
 import type { FindingBucket, FindingSurfaceClass } from './types'
+
+type FindingProposed = { summary?: string; before?: string | null; after?: string | null }
 
 function normalizeProposedDiff(
   raw: Record<string, unknown> | null,
@@ -66,6 +69,8 @@ export function persistedToUiFinding(
     fixFlow?: { prUrl: string | null; prNumber: number | null } | null
     /** When true, (topic, verdict) is circuit-breaker paused. */
     fixTypePaused?: boolean
+    /** Site connection + platform (detail page) for the per-case reason. */
+    fixContext?: FixContext | null
   },
 ): UiFinding {
   const surfaceClass = row.surfaceClass as FindingSurfaceClass
@@ -89,6 +94,37 @@ export function persistedToUiFinding(
       : null
 
   const copy = findingCopy({ kind: row.kind, verdict: row.verdict, topicId: row.topicId })
+  const legacyWhy = whyFindingNotAutoFixed({
+    autoFixable: row.autoFixable,
+    reportOnly: row.reportOnly,
+    surfaceClass,
+    verdict: row.verdict,
+    sourceUnresolvedReason: row.sourceUnresolvedReason,
+    sourceUnresolvedWhy:
+      typeof row.evidenceValues?.sourceUnresolvedWhy === 'string'
+        ? row.evidenceValues.sourceUnresolvedWhy
+        : null,
+    fixTypePaused,
+  })
+  const guidance = findingGuidance(
+    {
+      topicId: row.topicId,
+      kind: row.kind,
+      verdict: row.verdict,
+      bucket: row.bucket,
+      autoFixable: row.autoFixable,
+      pageUrl: row.pageUrl,
+      affectedUrlCount: row.affectedUrlCount,
+      proposedDiff: (row.proposedDiff as FindingProposed) ?? null,
+      evidenceValues: (row.evidenceValues as Record<string, unknown> | null) ?? null,
+    },
+    opts?.fixContext ?? null,
+    { fallbackWhy: legacyWhy, fallbackSources: sources },
+  )
+  const liveRecheck =
+    row.evidenceValues && typeof row.evidenceValues.liveRecheck === 'object'
+      ? (row.evidenceValues.liveRecheck as UiFinding['liveRecheck'])
+      : null
   return {
     id: row.id,
     siteId: row.siteId,
@@ -112,24 +148,22 @@ export function persistedToUiFinding(
     proposedDiff: normalizeProposedDiff(row.proposedDiff),
     evidenceValues:
       (row.evidenceValues as UiFinding['evidenceValues']) ?? null,
-    sources,
+    // Only the sources mapped to this finding's code (a noindex finding never
+    // cites 404/410 sources).
+    sources: guidance.sources,
     internalEvidence: mapInternalEvidence(evidence),
     dossierSlug,
     ownerPlainEnglish: ownerPlainEnglish(row.verdict),
     sourceTier: sourceTierForTopic(row.topicId),
-    primarySourceId,
-    whyNotAutoFixed: whyFindingNotAutoFixed({
-      autoFixable: row.autoFixable,
-      reportOnly: row.reportOnly,
-      surfaceClass,
-      verdict: row.verdict,
-      sourceUnresolvedReason: row.sourceUnresolvedReason,
-      sourceUnresolvedWhy:
-        typeof row.evidenceValues?.sourceUnresolvedWhy === 'string'
-          ? row.evidenceValues.sourceUnresolvedWhy
-          : null,
-      fixTypePaused,
-    }),
+    primarySourceId: guidance.sources[0]?.sourceId ?? primarySourceId,
+    // Paused fix types and the jurisdiction case keep their specific copy.
+    whyNotAutoFixed:
+      fixTypePaused || row.verdict === 'human-review-jurisdiction-not-set'
+        ? legacyWhy
+        : guidance.whyNotFixed,
+    plainChange: guidance.change,
+    whatToDo: guidance.whatToDo,
+    liveRecheck,
     fixTypePaused,
     status: row.status,
     resolvedAt: row.resolvedAt,

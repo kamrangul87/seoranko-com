@@ -6,6 +6,8 @@ import { persistedToUiFinding } from '@/lib/fix-strategies/findings-ui/map-persi
 import { latestFixRunItemForFinding } from '@/lib/fix-strategies/findings-ui/fix-run/latest-item'
 import { isFixTypePaused } from '@/lib/fix-strategies/findings-ui/fix-run/failure-learning'
 import { isFindingId } from '@/lib/fix-strategies/findings-ui/is-finding-id'
+import { findOwnedSiteConnection } from '@/lib/site-connection-lookup'
+import type { FixContext } from '@/lib/fix-strategies/findings-ui/finding-guidance'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +24,35 @@ function authClient() {
       },
     },
   )
+}
+
+/**
+ * Why a finding wasn't fixed depends on the site: its active connection
+ * (only a code-repository connection gets automatic fixes today) and the
+ * platform detected from its HTML on the latest crawl. Null on any error —
+ * the page then shows the generic reason.
+ */
+async function loadFixContext(
+  supabase: ReturnType<typeof authClient>,
+  store: ReturnType<typeof getFindingsStore>,
+  userId: string,
+  siteId: string | null,
+): Promise<FixContext | null> {
+  if (!siteId) return null
+  try {
+    const [{ data: site }, runs] = await Promise.all([
+      supabase.from('connected_sites').select('domain').eq('id', siteId).eq('user_id', userId).maybeSingle(),
+      store.latestRunsForAudit({ siteId }),
+    ])
+    const domain = (site as { domain?: string } | null)?.domain
+    const owned = domain ? await findOwnedSiteConnection(supabase, userId, `https://${domain}`) : null
+    return {
+      connection: owned?.cmsType ?? null,
+      platform: runs.latest?.detectedPlatform ?? null,
+    }
+  } catch {
+    return null
+  }
 }
 
 export async function GET(
@@ -59,11 +90,13 @@ export async function GET(
     userId: user.id,
   })
   const fixTypePaused = await isFixTypePaused(row.topicId, row.verdict)
+  const fixContext = await loadFixContext(supabase, store, user.id, row.siteId)
   const finding = persistedToUiFinding(row, evidence, {
     fixFlow: fixRunItem
       ? { prUrl: fixRunItem.prUrl, prNumber: fixRunItem.prNumber }
       : null,
     fixTypePaused,
+    fixContext,
   })
   return NextResponse.json({ finding, fixRunItem })
 }

@@ -152,7 +152,9 @@ describe('map-persisted owner fields', () => {
     ])
     expect(ui.ownerPlainEnglish).toMatch(/jump/)
     expect(ui.sourceTier).toBe('STANDARD')
-    expect(ui.primarySourceId).toBe(92)
+    // Primary source = the Google source mapped to this finding code.
+    expect(ui.sources[0]?.url).toMatch(/^https:\/\/developers\.google\.com\/search\//)
+    expect(ui.primarySourceId).toBe(ui.sources[0]!.sourceId)
     expect(ui.whyNotAutoFixed).toBeNull()
     expect(ui.internalEvidence[0]!.whyNotFixed).toMatch(/viewBox/)
     expect(aggregateLeftAlone([ui])[0]!.verdict).toBe('skip-svg-viewbox')

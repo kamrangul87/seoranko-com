@@ -34,6 +34,8 @@ export type FindingClassEntry = {
   /** One sentence on why it matters for indexing (or why it doesn't block it). */
   why: string
   source: FindingSource
+  /** Further sources for this code, shown after `source` (never other codes'). */
+  extraSources?: FindingSource[]
   /** Verdict-specific class where one code covers cases of different weight. */
   verdictClass?: Record<string, FindingClass>
   /** Note for the classification doc (why this class). */
@@ -87,8 +89,8 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'broken-internal-link/404', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages that don\'t exist', why: 'A linked page that returns 404 cannot be indexed, so the page you meant to link is missing from Google.', source: S.httpStatus },
   { kind: 'broken-internal-link/410', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to removed pages', why: 'A linked page that returns 410 is dropped from the index.', source: S.httpStatus },
   { kind: 'broken-internal-link/soft-404', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages that look like errors', why: 'Google leaves soft-404 pages out of the index, so the page you meant to link is missing from Google.', source: S.soft404 },
-  { kind: 'broken-internal-link/200-noindex', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages marked noindex', why: 'Google won\'t index a page with noindex, so these links lead to pages that can\'t appear in search.', source: S.noindex },
-  { kind: 'internal-links/broken', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages that can\'t be indexed', why: 'A linked page that returns an error or noindex cannot appear in Google.', source: S.httpStatus },
+  { kind: 'broken-internal-link/200-noindex', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages marked noindex', why: 'Google won\'t index a page with noindex, so these links lead to pages that can\'t appear in search.', source: S.robotsMeta, extraSources: [S.noindex] },
+  { kind: 'internal-links/broken', topicIds: ['1'], cls: 'BLOCKS_INDEXING', title: 'Internal links point to pages that can\'t be indexed', why: 'A linked page that returns an error or noindex cannot appear in Google.', source: S.httpStatus, extraSources: [S.robotsMeta] },
   { kind: 'internal-links/origin-prefixed-external-href', topicIds: ['74'], cls: 'QUALITY', title: 'External links have your domain glued in front', why: 'These links lead visitors and Google to URLs that don\'t exist; the linking page itself is still indexed.', source: S.links },
 
   // ── Redirects ─────────────────────────────────────────────────────────
@@ -112,15 +114,15 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'canonical/points-elsewhere', topicIds: ['14'], cls: 'BLOCKS_INDEXING', title: 'Canonical points to a different page', why: 'A canonical on another URL asks Google to index that URL instead of this page.', source: S.canonical },
   { kind: 'canonical/soft-404-target', topicIds: ['14'], cls: 'BLOCKS_INDEXING', title: 'Canonical points to a page that looks like an error', why: 'Google can\'t use a soft-404 page as the canonical.', source: S.canonical },
   { kind: 'canonical/chain', topicIds: ['14'], cls: 'BLOCKS_INDEXING', title: 'Canonical points to a page with its own different canonical', why: 'Chained canonicals are unreliable signals and Google may ignore them.', source: S.canonical },
-  { kind: 'canonical/points-to-noindexed', topicIds: ['15'], cls: 'BLOCKS_INDEXING', verdictClass: { 'human-review-indeterminate': 'TOOL_LIMITATION' }, title: 'Canonical points to a page marked noindex', why: 'Canonical and noindex conflict: Google may drop both pages.', source: S.canonical },
+  { kind: 'canonical/points-to-noindexed', topicIds: ['15'], cls: 'BLOCKS_INDEXING', verdictClass: { 'human-review-indeterminate': 'TOOL_LIMITATION' }, title: 'Canonical points to a page marked noindex', why: 'Canonical and noindex conflict: Google may drop both pages.', source: S.canonical, extraSources: [S.robotsMeta] },
   { kind: 'canonical/html-header-disagree', topicIds: ['16'], cls: 'BLOCKS_INDEXING', title: 'HTML and HTTP header give different canonicals', why: 'Conflicting canonical signals make Google ignore them.', source: S.canonical },
   { kind: 'canonical/multiple-tags', topicIds: ['17'], cls: 'BLOCKS_INDEXING', title: 'Page has more than one canonical tag', why: 'With several canonicals Google ignores all of them.', source: S.canonical },
   { kind: 'gsc/google-chosen-canonical-mismatch', topicIds: ['55'], cls: 'BLOCKS_INDEXING', title: 'Google chose a different canonical', why: 'Search Console shows Google indexing another URL instead of the one you declared.', source: S.urlInspection },
   { kind: 'pagination/series-misconfigured', topicIds: ['71'], cls: 'BLOCKS_INDEXING', title: 'Paginated pages canonicalise to page 1', why: 'Pointing page 2+ at page 1 hides the items on later pages from Google.', source: S.pagination },
 
   // ── Noindex / robots ──────────────────────────────────────────────────
-  { kind: 'indexability/noindex-should-index', topicIds: ['19'], cls: 'BLOCKS_INDEXING', verdictClass: { 'indeterminate-generateMetadata': 'TOOL_LIMITATION' }, title: 'Page you want in Google is marked noindex', why: 'Google will not index a page with a noindex directive.', source: S.noindex },
-  { kind: 'indexability/meta-header-disagree', topicIds: ['20'], cls: 'BLOCKS_INDEXING', title: 'Robots meta tag and X-Robots-Tag disagree', why: 'Google applies the most restrictive directive, so a stray noindex in either place wins.', source: S.robotsMeta },
+  { kind: 'indexability/noindex-should-index', topicIds: ['19'], cls: 'BLOCKS_INDEXING', verdictClass: { 'indeterminate-generateMetadata': 'TOOL_LIMITATION' }, title: 'Page you want in Google is marked noindex', why: 'Google will not index a page with a noindex directive.', source: S.robotsMeta, extraSources: [S.noindex] },
+  { kind: 'indexability/meta-header-disagree', topicIds: ['20'], cls: 'BLOCKS_INDEXING', title: 'Robots meta tag and X-Robots-Tag disagree', why: 'Google applies the most restrictive directive, so a stray noindex in either place wins.', source: S.robotsMeta, extraSources: [S.noindex] },
   { kind: 'robots/invalid-or-unreachable', topicIds: ['22'], cls: 'BLOCKS_INDEXING', verdictClass: { 'auto-remove-crawl-delay': 'QUALITY', 'auto-set-text-plain': 'QUALITY' }, title: 'robots.txt can\'t be read', why: 'If robots.txt returns a server error Google stops crawling the site.', source: S.robotsTxt, note: 'crawl-delay is ignored by Google and a wrong content type does not stop parsing: those verdicts are QUALITY.' },
   { kind: 'robots/syntax-invalid', topicIds: ['22'], cls: 'BLOCKS_INDEXING', title: 'robots.txt has rules Google can\'t parse', why: 'Unparseable rules are ignored or can block more than intended.', source: S.robotsTxt },
   { kind: 'robots/blocking-css-js', topicIds: ['21'], cls: 'BLOCKS_INDEXING', title: 'robots.txt blocks CSS or JavaScript the page needs', why: 'Google can\'t render the page properly when its CSS or JS is blocked.', source: S.jsFix },

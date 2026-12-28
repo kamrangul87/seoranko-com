@@ -1301,6 +1301,22 @@ export function createSupabaseFindingsStore(
       if (error) throw new Error(error.message)
     },
 
+    async setFindingLiveRecheck(findingId, liveRecheck) {
+      const { data, error } = await db()
+        .from('fix_strategies_findings')
+        .select('evidence_values')
+        .eq('id', findingId)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) return
+      const ev = ((data as { evidence_values: Record<string, unknown> | null }).evidence_values ?? {}) as Record<string, unknown>
+      const { error: upErr } = await db()
+        .from('fix_strategies_findings')
+        .update({ evidence_values: { ...ev, liveRecheck } })
+        .eq('id', findingId)
+      if (upErr) throw new Error(upErr.message)
+    },
+
     async setFindingAccepted(input) {
       const { data: raw, error: readErr } = await db()
         .from('fix_strategies_findings')
