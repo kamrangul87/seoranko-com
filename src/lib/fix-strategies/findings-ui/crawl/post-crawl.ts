@@ -1217,6 +1217,21 @@ async function runGscTopics(ctx: PhaseCtx): Promise<DetectorEmit[]> {
   return out
 }
 
+/** Normalized URLs this run attempted (jobs + loaded pages). */
+function attemptedUrlSet(ctx: PhaseCtx): ReadonlySet<string> | undefined {
+  const out = new Set<string>()
+  const add = (u: string | null | undefined) => {
+    const n = u ? normalizeFixStrategyUrl(u) : null
+    if (n) out.add(n)
+  }
+  for (const j of ctx.jobs) {
+    add(j.url)
+    add(j.finalUrl)
+  }
+  for (const p of ctx.pages) add(p.url)
+  return out.size > 0 ? out : undefined
+}
+
 async function runFullSnapshotPhase(
   ctx: PhaseCtx,
 ): Promise<DetectorPhaseResult> {
@@ -1433,6 +1448,7 @@ async function runFullSnapshotPhase(
         paginationPatternUrls: paginationPatternUrlsFromCrawl(
           ctx.pages.map((p) => p.url),
         ),
+        measuredUrls: attemptedUrlSet(ctx),
       }),
       out,
     )

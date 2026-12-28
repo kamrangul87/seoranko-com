@@ -50,6 +50,13 @@ export type DetectTopic45Options = {
   build?: BuildLinkGraphOptions
   /** URLs known to be reached only through pagination archives. */
   paginationPatternUrls?: string[]
+  /**
+   * Normalized URLs the crawl attempted. When given, depth is reported only
+   * for these: a linked URL the crawl never fetched (cart / filter / sort
+   * parameters) is not a page of the site's architecture (28 Dec: 1,104
+   * depth rows for a 167-page crawl).
+   */
+  measuredUrls?: ReadonlySet<string>
 }
 
 /** Never attribute a numeric depth threshold to Google. */
@@ -111,6 +118,7 @@ export function detectCrawlDepth(
 
   for (const node of graph.nodes) {
     if (node.urlNormalized === graph.homepageNormalized) continue
+    if (options.measuredUrls && !options.measuredUrls.has(node.urlNormalized)) continue
 
     if (node.depth == null) {
       findings.push({
