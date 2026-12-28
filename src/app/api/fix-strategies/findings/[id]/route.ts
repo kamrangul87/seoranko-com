@@ -97,6 +97,7 @@ export async function GET(
       : null,
     fixTypePaused,
     fixContext,
+    scopeEvidenceToFinding: true,
   })
   return NextResponse.json({ finding, fixRunItem })
 }

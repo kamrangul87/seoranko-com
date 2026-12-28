@@ -29,7 +29,7 @@ import {
   selectAllKeyset,
 } from '@/lib/supabase/keyset-paging'
 import { pgJson, pgText } from './pg-text'
-import { decideFindingResolution } from './resolution'
+import { decideFindingResolution, linkTargetForResolution } from './resolution'
 import type { CrawlJobSummary } from './constants'
 
 /** Columns of a url job without its body. */
@@ -1049,7 +1049,7 @@ export function createSupabaseFindingsStore(
         build: () => {
           let q = db()
             .from('fix_strategies_findings')
-            .select('id, topic_id, kind, page_url, last_seen_run_id, status, bucket')
+            .select('id, topic_id, kind, page_url, last_seen_run_id, status, bucket, evidence_values')
             .neq('bucket', 'internal')
             .in('status', ['open', 'regressed'])
             .neq('last_seen_run_id', runId)
@@ -1069,6 +1069,11 @@ export function createSupabaseFindingsStore(
             topicId: String(row.topic_id),
             kind: String(row.kind ?? ''),
             pageUrl: (row.page_url as string | null)?.trim() || null,
+            targetUrl: linkTargetForResolution(
+              String(row.kind ?? ''),
+              (row.page_url as string | null)?.trim() || null,
+              row.evidence_values as Record<string, unknown> | null,
+            ),
           },
           runId,
           crawlStatus,

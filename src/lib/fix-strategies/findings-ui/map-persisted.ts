@@ -62,6 +62,31 @@ function mapInternalEvidence(
   )
 }
 
+/**
+ * Evidence rows are attached per topic (any finding of that topic gets the
+ * run's "left alone" rows), and the last 3 crawls are kept. Shown on a
+ * finding, that read as if it were about this page (28 Dec: a resolved
+ * noindex finding listed 24 Dec "deliberate-utility-noindex" rows about cart
+ * links). Only rows from the finding's own latest run, about one of its own
+ * pages, are shown.
+ */
+export function evidenceAboutThisFinding(
+  row: Pick<PersistedFindingRow, 'pageUrl' | 'lastSeenRunId' | 'evidenceValues'>,
+  evidence: PersistedEvidenceRow[],
+): PersistedEvidenceRow[] {
+  const norm = (u: string) => u.replace(/#.*$/, '').replace(/\/$/, '')
+  const pages = new Set<string>()
+  if (row.pageUrl) pages.add(norm(row.pageUrl))
+  const members = row.evidenceValues?.memberUrls
+  if (Array.isArray(members)) for (const m of members) if (typeof m === 'string') pages.add(norm(m))
+  return evidence.filter(
+    (e) =>
+      (!row.lastSeenRunId || e.runId === row.lastSeenRunId) &&
+      !!e.pageUrl &&
+      pages.has(norm(e.pageUrl)),
+  )
+}
+
 export function persistedToUiFinding(
   row: PersistedFindingRow,
   evidence: PersistedEvidenceRow[] = [],
@@ -71,6 +96,8 @@ export function persistedToUiFinding(
     fixTypePaused?: boolean
     /** Site connection + platform (detail page) for the per-case reason. */
     fixContext?: FixContext | null
+    /** Detail page: only evidence from this finding's latest run and pages. */
+    scopeEvidenceToFinding?: boolean
   },
 ): UiFinding {
   const surfaceClass = row.surfaceClass as FindingSurfaceClass
@@ -151,7 +178,9 @@ export function persistedToUiFinding(
     // Only the sources mapped to this finding's code (a noindex finding never
     // cites 404/410 sources).
     sources: guidance.sources,
-    internalEvidence: mapInternalEvidence(evidence),
+    internalEvidence: mapInternalEvidence(
+      opts?.scopeEvidenceToFinding ? evidenceAboutThisFinding(row, evidence) : evidence,
+    ),
     dossierSlug,
     ownerPlainEnglish: ownerPlainEnglish(row.verdict),
     sourceTier: sourceTierForTopic(row.topicId),

@@ -29,7 +29,7 @@ import {
   logicalPresentFindingKey,
 } from './dedupe-present-findings'
 import { findingAcceptanceFingerprint } from '../acceptance-fingerprint'
-import { decideFindingResolution } from './resolution'
+import { decideFindingResolution, linkTargetForResolution } from './resolution'
 
 export type FindingsStore = {
   /** Which persistence backs this store (inline drains lease only on Supabase). */
@@ -893,6 +893,7 @@ export function createMemoryFindingsStore(): FindingsStore {
             topicId: f.topicId,
             kind: f.kind,
             pageUrl: f.pageUrl?.trim() || null,
+            targetUrl: linkTargetForResolution(f.kind, f.pageUrl?.trim() || null, f.evidenceValues),
           },
           runId,
           crawlStatus,

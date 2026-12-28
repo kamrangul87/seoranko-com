@@ -149,7 +149,20 @@ export default function FindingDetailPage() {
                 {finding.whyItMatters && (
                   <p className="text-sm text-[#333] mb-3">{finding.whyItMatters}</p>
                 )}
-                {liveRecheck?.conditionGone === true && (
+                {finding.status === 'resolved' && (
+                  <div
+                    className="mb-3 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950"
+                    data-testid="finding-resolved"
+                  >
+                    <p className="font-semibold">Resolved</p>
+                    <p className="mt-1">
+                      The crawl
+                      {finding.resolvedAt ? ` of ${new Date(finding.resolvedAt).toLocaleString()}` : ''} re-checked
+                      this and found it fixed.
+                    </p>
+                  </div>
+                )}
+                {finding.status !== 'resolved' && liveRecheck?.conditionGone === true && (
                   <div
                     className="mb-3 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950"
                     data-testid="may-be-fixed"
@@ -377,7 +390,7 @@ export default function FindingDetailPage() {
                   )}
               </section>
 
-              {finding.plainChange && (
+              {finding.status !== 'resolved' && finding.plainChange && (
                 <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5" data-testid="proposed-change">
                   <h2 className="text-sm font-medium mb-2">Proposed change</h2>
                   <p className="text-sm text-[#0F0F0F]">
@@ -394,7 +407,7 @@ export default function FindingDetailPage() {
                 </section>
               )}
 
-              {finding.whatToDo && (
+              {finding.status !== 'resolved' && finding.whatToDo && (
                 <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5" data-testid="what-to-do">
                   <h2 className="text-sm font-medium mb-2">What to do</h2>
                   <p className="text-[#0F0F0F] leading-relaxed">{finding.whatToDo}</p>
@@ -472,7 +485,7 @@ export default function FindingDetailPage() {
                 </section>
               )}
 
-              {finding.whyNotAutoFixed && (
+              {finding.status !== 'resolved' && finding.whyNotAutoFixed && (
                 <section className="rounded-[10px] border border-[#E8E8E4] bg-white p-5">
                   <h2 className="text-sm font-medium mb-2">
                     Why SEORANKO did not fix this
