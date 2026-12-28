@@ -2,7 +2,13 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { DashboardNav } from '@/components/DashboardNav'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Loading } from '@/components/ui/Loading'
+import { Notice } from '@/components/ui/Notice'
+import { PageBody, PageHeader } from '@/components/ui/PageHeader'
+import { StatusChip } from '@/components/ui/StatusChip'
+import { Tag } from '@/components/ui/Tag'
 import {
   DEFAULT_SEORANKO_PLAN_ID,
   getSeorankoPlan,
@@ -38,19 +44,6 @@ function statusLabel(status: string): string {
     default:
       return status
   }
-}
-
-function statusTone(status: string): string {
-  if (status === 'active' || status === 'trialing') {
-    return 'bg-green-50 text-green-800 border-green-200'
-  }
-  if (status === 'past_due' || status === 'unpaid') {
-    return 'bg-amber-50 text-amber-900 border-amber-200'
-  }
-  if (status === 'canceled') {
-    return 'bg-[#F5F5F5] text-[#6B6B6B] border-[#E5E5E5]'
-  }
-  return 'bg-[#FAFAFA] text-[#0F0F0F] border-[#E5E5E5]'
 }
 
 function BillingContent() {
@@ -127,126 +120,91 @@ function BillingContent() {
     : null
 
   return (
-    <div className="max-w-2xl mx-auto px-8 py-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Billing</h1>
-        <p className="text-[#6B6B6B] mt-1">
-          Detect-only site audits stay free. An active subscription unlocks applying fixes to your
-          connected site and a higher daily crawl limit.
-        </p>
-      </div>
+    <PageBody narrow>
+      <PageHeader
+        title="Billing"
+        lead="Audits are free. A plan lets SEORANKO apply fixes to your connected site, and raises your daily crawl limit."
+      />
 
       {checkoutState === 'success' && (
-        <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
-          Payment received. If your plan status hasn&apos;t updated yet, wait a few seconds and
-          refresh — the Stripe webhook syncs this page.
-          <button type="button" onClick={() => void load()} className="ml-2 underline font-medium">
-            Refresh now
-          </button>
-        </div>
+        <Notice
+          status="info"
+          title="Payment received"
+          action={
+            <Button variant="secondary" onClick={() => void load()}>
+              Refresh now
+            </Button>
+          }
+        >
+          <p>If your plan below hasn&apos;t changed yet, wait a few seconds and refresh.</p>
+        </Notice>
       )}
       {checkoutState === 'cancel' && (
-        <div className="rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm text-[#6B6B6B]">
-          Checkout canceled — no charge was made.
-        </div>
+        <Notice status="info">
+          <p>Checkout was canceled. You were not charged.</p>
+        </Notice>
       )}
-
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {error}
-        </div>
+        <Notice status="needs" role="alert">
+          <p>{error}</p>
+        </Notice>
       )}
 
-      <section className="rounded-xl border border-[#E5E5E5] bg-white p-5 space-y-4">
+      <Card>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="text-xs font-medium text-[#9B9B9B] uppercase tracking-wide">
-              Current plan
-            </div>
-            <h2 className="text-xl font-semibold mt-1">{manageable ? planMeta.label : 'Free'}</h2>
-            <p className="text-sm text-[#6B6B6B] mt-1">
+          <div className="min-w-0">
+            <p className="text-secondary font-medium text-subtle">Current plan</p>
+            <h2 className="mt-1 text-title-section font-semibold">
+              {loading ? 'Loading…' : manageable ? planMeta.label : 'Free'}
+            </h2>
+          </div>
+          {subscription &&
+            (subscription.status === 'past_due' || subscription.status === 'unpaid' ? (
+              <StatusChip status="needs" label={statusLabel(subscription.status)} />
+            ) : (
+              <Tag>{statusLabel(subscription.status)}</Tag>
+            ))}
+        </div>
+
+        {!loading && (
+          <>
+            <p className="mt-2 text-reading text-subtle">
               {manageable
                 ? planMeta.description
-                : 'Free includes detect-only audits (limited crawls). Subscribe to commit Fix Agent changes.'}
+                : 'Audits with a daily crawl limit. Subscribe to let SEORANKO apply fixes.'}
             </p>
-          </div>
-          {subscription && (
-            <span
-              className={`text-xs px-2.5 py-1 rounded-full border ${statusTone(subscription.status)}`}
-            >
-              {statusLabel(subscription.status)}
-            </span>
-          )}
-        </div>
-
-        {loading ? (
-          <p className="text-sm text-[#9B9B9B]">Loading subscription…</p>
-        ) : manageable ? (
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-[#9B9B9B]">Plan</dt>
-              <dd className="mt-0.5">{planMeta.label}</dd>
-            </div>
-            <div>
-              <dt className="text-[#9B9B9B]">Current period ends</dt>
-              <dd className="mt-0.5">{periodEnd || 'See billing portal'}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="text-sm text-[#6B6B6B]">Free plan, no renewal.</p>
+            {manageable && (
+              <p className="mt-4 text-reading">
+                <span className="font-medium">Current period ends: </span>
+                {periodEnd || 'see Manage billing'}
+              </p>
+            )}
+          </>
         )}
 
-        <div className="flex flex-wrap gap-2 pt-2">
-          {!manageable ? (
-            <button
-              type="button"
-              onClick={() => void startCheckout()}
-              disabled={busy || loading}
-              className="px-4 py-2 rounded-lg bg-[#FF6B2C] text-white text-sm font-medium disabled:opacity-50"
-            >
-              {busy ? 'Redirecting…' : `Subscribe — ${planMeta.label}`}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void openPortal()}
-              disabled={busy || loading}
-              className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm font-medium disabled:opacity-50"
-            >
+        <div className="mt-6 flex flex-wrap gap-3">
+          {manageable ? (
+            <Button onClick={() => void openPortal()} disabled={busy || loading}>
               {busy ? 'Opening…' : 'Manage billing'}
-            </button>
+            </Button>
+          ) : (
+            <Button onClick={() => void startCheckout()} disabled={busy || loading}>
+              {busy ? 'Opening checkout…' : `Subscribe to ${planMeta.label}`}
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading || busy}
-            className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
-          >
+          <Button variant="secondary" onClick={() => void load()} disabled={loading || busy}>
             Refresh status
-          </button>
+          </Button>
         </div>
-      </section>
-
-    </div>
+      </Card>
+    </PageBody>
   )
 }
 
 export default function BillingPage() {
   return (
-    <div
-      className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F] overflow-hidden"
-      style={{ fontFamily: "'Outfit', sans-serif", fontSize: '15px' }}
-    >
-      <DashboardNav />
-      <main className="flex-1 overflow-y-auto">
-        <Suspense
-          fallback={
-            <div className="max-w-2xl mx-auto px-8 py-8 text-sm text-[#9B9B9B]">Loading billing…</div>
-          }
-        >
-          <BillingContent />
-        </Suspense>
-      </main>
-    </div>
+    <Suspense fallback={<Loading label="Loading billing…" />}>
+      <BillingContent />
+    </Suspense>
   )
 }

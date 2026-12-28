@@ -421,7 +421,7 @@ describe('Settings multi-CMS connect UI', () => {
     expect(src).not.toMatch(/\/api\/ranko\//)
     expect(src).not.toMatch(/type=\{?['"]password/)
     expect(src).not.toMatch(/method: 'POST'/)
-    expect(src).toMatch(/are not available yet/)
+    expect(src).toMatch(/aren&apos;t available for \{detection\.name\} sites yet/)
     expect(src).not.toMatch(/No WordPress/)
     // No silent autodun-specific defaults in placeholders
     expect(src).not.toMatch(/placeholder: 'autodun/)

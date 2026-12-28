@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   const jurisdiction = normalizeSiteJurisdiction(body.jurisdiction)
   if (body.jurisdiction && !jurisdiction) {
     return NextResponse.json(
-      { error: 'Jurisdiction must be UK, EU, or US' },
+      { error: 'Choose a country from the list' },
       { status: 400 },
     )
   }

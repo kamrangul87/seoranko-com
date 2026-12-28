@@ -6,7 +6,7 @@
  * WordPress / Shopify / Webflow write paths are not available), so the fixes
  * state is one of:
  *   - "Connected via GitHub"
- *   - "Not connected: connect to let SEORANKO open fix PRs"
+ *   - "Not connected: connect for fixes"
  *   - "Not available for <platform> yet"
  * The platform comes from the site's connection when there is one, else from
  * the HTML SEORANKO already fetched for the site's homepage (no new request).
@@ -46,7 +46,7 @@ export type FixesState =
   | { kind: 'not_connected'; label: string }
   | { kind: 'unsupported'; label: string; platform: SitePlatform }
 
-export const NOT_CONNECTED_LABEL = 'Not connected: connect to let SEORANKO open fix PRs'
+export const NOT_CONNECTED_LABEL = 'Not connected: connect for fixes'
 
 function asPlatform(v: string | null | undefined): SitePlatform | null {
   const k = (v ?? '').toLowerCase()
@@ -80,7 +80,7 @@ export type FixMySiteCard =
 
 export const NOTHING_TO_FIX_MESSAGE = 'Nothing to fix automatically right now.'
 export const CONNECT_GITHUB_MESSAGE =
-  'Connect GitHub for this site in Settings so Fix my site can open a pull request.'
+  'Connect GitHub for this site on the Sites page, and SEORANKO can open a pull request with the fixes.'
 
 export function platformUnsupportedMessage(platform: SitePlatform): string {
   return `Automatic fixes aren't available for ${PLATFORM_NAMES[platform]} sites yet. SEORANKO audits this site and shows you what to change.`

@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { DashboardNav } from '@/components/DashboardNav'
+import { Loading } from '@/components/ui/Loading'
+import { PageBody, PageHeader } from '@/components/ui/PageHeader'
 import { OrganisationSchemaSettings } from '@/components/OrganisationSchemaSettings'
 import { ChangePasswordPanel } from '@/components/ChangePasswordPanel'
 import { createClient } from '@/lib/supabase/client'
@@ -60,32 +61,18 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F] overflow-hidden" style={{ fontFamily: "'Outfit', sans-serif", fontSize: '15px' }}>
-      <DashboardNav />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-8 py-8">
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold mb-1">Settings</h1>
-            <p className="text-[#6B6B6B] text-sm">Your password and organisation details.</p>
+    <PageBody narrow>
+      <PageHeader title="Settings" lead="Your password and organisation details." />
+      {loading ? (
+        <Loading label="Loading your settings…" />
+      ) : (
+        <>
+          <div id="account">
+            <ChangePasswordPanel />
           </div>
-          {loading ? (
-            <div className="space-y-4">
-              {[1, 2].map(i => (
-                <div key={i} className="h-24 bg-white border border-[#E8E8E4] rounded-[10px] animate-pulse" />
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div id="account" className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <ChangePasswordPanel />
-              </div>
-              <div className="bg-white border border-[#E8E8E4] rounded-[10px] p-6">
-                <OrganisationSchemaSettings initial={orgInitial} onSave={handleSaveOrg} />
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+          <OrganisationSchemaSettings initial={orgInitial} onSave={handleSaveOrg} />
+        </>
+      )}
+    </PageBody>
   )
 }

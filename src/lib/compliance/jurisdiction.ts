@@ -3,27 +3,32 @@
  * country default, and never auto-written legal text.
  */
 
-export const SITE_JURISDICTION_OPTIONS = [
-  { value: 'UK', label: 'United Kingdom' },
-  { value: 'EU', label: 'European Union' },
-  { value: 'US', label: 'United States' },
-] as const
+import { ISO_3166_1 } from './iso-3166'
 
-export type SiteJurisdiction = (typeof SITE_JURISDICTION_OPTIONS)[number]['value']
+/** Stored value: the ISO code, except the United Kingdom, stored as 'UK' since before this list. */
+export const SITE_JURISDICTION_OPTIONS: ReadonlyArray<{ value: string; label: string }> = ISO_3166_1.map(
+  ([code, label]) => ({ value: code === 'GB' ? 'UK' : code, label }),
+)
 
-const ALLOWED = new Set<string>(SITE_JURISDICTION_OPTIONS.map((o) => o.value))
+/** 'EU' was an option before the country list. Saved values stay valid; new choices are countries. */
+export const LEGACY_JURISDICTION_LABELS: Record<string, string> = { EU: 'European Union' }
+
+export type SiteJurisdiction = string
+
+const ALLOWED = new Set<string>([
+  ...SITE_JURISDICTION_OPTIONS.map((o) => o.value),
+  ...Object.keys(LEGACY_JURISDICTION_LABELS),
+])
 
 export function normalizeSiteJurisdiction(
   raw: string | null | undefined,
 ): SiteJurisdiction | null {
-  const v = (raw ?? '').trim()
-  if (!v) return null
-  if (ALLOWED.has(v)) return v as SiteJurisdiction
-  const upper = v.toUpperCase()
+  const upper = (raw ?? '').trim().toUpperCase()
+  if (!upper) return null
   if (upper === 'GB' || upper === 'UNITED KINGDOM') return 'UK'
   if (upper === 'UNITED STATES' || upper === 'USA') return 'US'
   if (upper === 'EUROPEAN UNION' || upper === 'EEA') return 'EU'
-  return null
+  return ALLOWED.has(upper) ? upper : null
 }
 
 export function jurisdictionSettingsHref(siteId?: string | null): string {

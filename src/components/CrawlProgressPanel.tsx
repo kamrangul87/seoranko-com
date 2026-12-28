@@ -5,11 +5,13 @@
  * from the run's own measured rate. Shown while a crawl is queued/running;
  * the page polls the findings API every few seconds, so this re-renders with
  * fresh DB counters even when no browser tab drives the crawl.
- *
- * Styling: tokens from tailwind.config.ts only (card, border, foreground,
- * muted, accent, success, warning).
  */
 
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Disclosure } from '@/components/ui/Disclosure'
+import { ProgressBar } from '@/components/ui/ProgressBar'
+import { StatusChip } from '@/components/ui/StatusChip'
 import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
 import {
   crawlCounters,
@@ -20,6 +22,7 @@ import {
   postCrawlStepLabel,
 } from '@/lib/fix-strategies/findings-ui/crawl/crawl-progress-ui'
 import { POST_CRAWL_PHASE_IDS } from '@/lib/fix-strategies/findings-ui/crawl/constants'
+import { gapLabel } from '@/lib/fix-strategies/findings-ui/site-view'
 
 /** Confirmation shown once before cancelling. */
 export const CANCEL_CRAWL_CONFIRM = 'Stop this crawl? Pages already checked are kept.'
@@ -62,56 +65,37 @@ export function CrawlProgressPanel({
   const barPercent =
     step && stepIndex >= 0 ? Math.round((stepIndex / POST_CRAWL_PHASE_IDS.length) * 100) : v.percent
   const eta = running && !step ? formatEta(v.etaMinutes) : null
-  const failed = crawl.coverageNotes.filter((n) => FAILURE_CODES.has(n.code) && n.url)
 
   return (
-    <div
-      className="mb-4 rounded-md border border-border bg-card px-4 py-3 text-sm text-foreground"
-      data-testid="crawl-progress"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium">
-          {crawl.status === 'cancelled' && crawl.partialReason
-            ? crawl.partialReason
-            : step ?? crawlPhaseLabel(crawl.progressPhase, crawl.status, crawl)}
-        </span>
-        <span className="flex items-center gap-3 text-foreground-secondary">
-          <span data-testid="crawl-counts">
-            {crawlCountsLine(k)}
-            {(crawl.pagesRendered ?? 0) > 0 ? ` · ${crawl.pagesRendered} rendered` : ''}
-          </span>
-          {running && onCancel && (
-            <button
-              type="button"
-              disabled={cancelling}
-              onClick={() => {
-                if (window.confirm(CANCEL_CRAWL_CONFIRM)) onCancel()
-              }}
-              className="rounded-md border border-border bg-card px-2 py-0.5 text-xs text-foreground hover:bg-muted disabled:opacity-50"
-            >
-              {cancelling ? 'Cancelling…' : 'Cancel crawl'}
-            </button>
-          )}
-        </span>
-      </div>
-      <div
-        className="mt-2 h-2 w-full overflow-hidden rounded-sm bg-muted"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={barPercent}
-        aria-label="Crawl progress"
-      >
-        <div
-          className={`h-full rounded-sm ${running ? 'bg-accent' : crawl.status === 'complete' ? 'bg-success' : 'bg-warning'}`}
-          style={{ width: `${barPercent}%` }}
-        />
-      </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-foreground-secondary">
-        <span>{barPercent}%</span>
-        {v.pagesPerMinute != null && running && (
-          <span>{Math.round(v.pagesPerMinute)} pages/min</span>
+    <Card data-testid="crawl-progress">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {running && <StatusChip status="working" label="Checking now" />}
+          <p className="text-title-card font-semibold">
+            {crawl.status === 'cancelled' && crawl.partialReason
+              ? crawl.partialReason
+              : step ?? crawlPhaseLabel(crawl.progressPhase, crawl.status, crawl)}
+          </p>
+        </div>
+        {running && onCancel && (
+          <Button
+            variant="secondary"
+            disabled={cancelling}
+            onClick={() => {
+              if (window.confirm(CANCEL_CRAWL_CONFIRM)) onCancel()
+            }}
+          >
+            {cancelling ? 'Cancelling…' : 'Cancel crawl'}
+          </Button>
         )}
+      </div>
+      <div className="mt-4">
+        <ProgressBar percent={barPercent} label="Crawl progress" idle={!running} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-secondary tabular-nums text-subtle">
+        <span className="font-medium text-ink">{barPercent}%</span>
+        <span data-testid="crawl-counts">{crawlCountsLine(k)}</span>
+        {v.pagesPerMinute != null && running && <span>{Math.round(v.pagesPerMinute)} pages a minute</span>}
         {eta && <span>{eta} left</span>}
         {running && crawl.lastProgressAt && (
           <span title={crawl.lastProgressAt}>
@@ -120,26 +104,32 @@ export function CrawlProgressPanel({
         )}
       </div>
       {!running && crawl.status !== 'cancelled' && crawl.partialReason && (
-        <p className="mt-2 text-foreground-secondary">
+        <p className="mt-3 text-reading text-subtle">
           {/^Complete with errors/.test(crawl.partialReason)
             ? crawl.partialReason
             : `Stopped early: ${crawl.partialReason}`}
         </p>
       )}
-      {!running && failed.length > 0 && (
-        <details className="mt-2">
-          <summary className="cursor-pointer text-foreground-secondary">
-            {failed.length} URL{failed.length === 1 ? '' : 's'} could not be checked
-          </summary>
-          <ul className="mt-1 max-h-48 overflow-auto text-xs text-foreground-secondary">
+      {!running && <FailedPages crawl={crawl} />}
+    </Card>
+  )
+}
+
+export function FailedPages({ crawl }: { crawl: Crawl }) {
+  const failed = crawl.coverageNotes.filter((n) => FAILURE_CODES.has(n.code) && n.url)
+  if (failed.length === 0) return null
+  return (
+    <Disclosure
+          label={`${failed.length} page${failed.length === 1 ? '' : 's'} could not be checked`}
+        >
+      <ul className="max-h-64 space-y-2 overflow-auto text-secondary text-subtle" tabIndex={0}>
             {failed.slice(0, 200).map((n, i) => (
-              <li key={`${n.url}-${i}`} className="truncate">
-                {n.url} — {n.detail}
-              </li>
+          <li key={`${n.url}-${i}`}>
+            <span className="block break-all font-evidence text-ink">{n.url}</span>
+                {gapLabel(n.code)}. {n.detail}
+          </li>
             ))}
-          </ul>
-        </details>
-      )}
-    </div>
+      </ul>
+    </Disclosure>
   )
 }

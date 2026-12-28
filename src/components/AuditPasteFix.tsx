@@ -37,13 +37,13 @@ export function AuditPasteFix({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="text-xs text-[#FF6B2C] underline"
+        className="min-h-[40px] text-secondary text-ink underline"
       >
         {open ? 'Hide paste-and-fix' : 'Paste and fix (no coding)'}
       </button>
       {open && (
-        <div className="mt-2 border border-green-200 rounded-lg p-3 bg-green-50 space-y-2">
-          <p className="text-xs text-[#6B6B6B]">
+        <div className="mt-2 border border-line rounded-control p-3 bg-canvas space-y-2">
+          <p className="text-secondary text-subtle">
             Paste your page HTML below. We return the same content with only this issue corrected — using your
             existing text, trimmed or restructured mechanically.
           </p>
@@ -52,28 +52,28 @@ export function AuditPasteFix({
             onChange={(e) => setHtml(e.target.value)}
             placeholder="Paste your page HTML here…"
             rows={5}
-            className="w-full text-xs font-mono border border-[#E5E5E5] rounded-lg p-2 bg-white"
+            className="w-full text-secondary font-evidence border border-line rounded-control p-2 bg-surface"
           />
           <button
             type="button"
             onClick={runFix}
             disabled={!html.trim()}
-            className="text-xs px-3 py-1.5 rounded-lg bg-green-800 text-white disabled:opacity-50"
+            className="min-h-[40px] text-secondary px-3 py-1.5 rounded-control bg-ink text-surface disabled:opacity-50"
           >
             Apply fix
           </button>
-          {error && <p className="text-xs text-red-700">{error}</p>}
-          {summary && <p className="text-xs text-green-800">{summary}</p>}
+          {error && <p className="text-secondary text-needs">{error}</p>}
+          {summary && <p className="text-secondary text-ink">{summary}</p>}
           {output && (
             <div className="space-y-1">
               <button
                 type="button"
                 onClick={() => void copyToClipboard(output)}
-                className="text-xs px-2 py-0.5 rounded bg-[#0F0F0F] text-white"
+                className="text-secondary px-2 py-0.5 rounded bg-ink text-surface"
               >
                 Copy fixed content
               </button>
-              <pre className="text-xs font-mono p-2 bg-white border rounded-lg max-h-48 overflow-auto whitespace-pre-wrap break-all">
+              <pre className="text-secondary font-evidence p-2 bg-surface border rounded-control max-h-48 overflow-auto whitespace-pre-wrap break-all">
                 {output}
               </pre>
             </div>

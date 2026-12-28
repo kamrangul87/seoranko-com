@@ -166,6 +166,8 @@ export type WhatChangedDigestUi = {
   generatedAt: string
   summaryLine: string
   stillOpenCount: number
+  /** Open findings whose evidence this run could not read again. */
+  notRecheckedCount?: number
   newFindingGroups?: WhatChangedGroupUi[]
   newInformationalGroups?: WhatChangedGroupUi[]
   newFindings: Array<{

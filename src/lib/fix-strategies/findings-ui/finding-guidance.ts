@@ -156,7 +156,7 @@ function whyNotFixed(f: FindingGuidanceInput, ctx: FixContext | null | undefined
 function whatToDo(f: FindingGuidanceInput, ctx: FixContext | null | undefined): string | null {
   const target = path(findingTargetUrl(f))
   const n = linkingPages(f)
-  const linkers = `${n} page${n === 1 ? '' : 's'}`
+  const linkers = n === 1 ? '1 page that links' : `${n} pages that link`
   const platform = platformName(ctx?.platform ?? null)
   if (f.bucket !== 'actionable') return 'Nothing needed for indexing. Improve it when convenient.'
   if (NOINDEX_KINDS.has(f.kind)) {
@@ -168,12 +168,12 @@ function whatToDo(f: FindingGuidanceInput, ctx: FixContext | null | undefined): 
           : `remove the noindex from ${target} (its robots meta tag or X-Robots-Tag header)`
     const keep =
       f.kind === 'broken-internal-link/200-noindex'
-        ? ` If it should stay out of Google, remove the links to it from the ${linkers} that link to it, or mark this finding OK.`
+        ? ` If it should stay out of Google, remove the links to it from the ${linkers} to it, or mark this finding OK.`
         : ' If it should stay out of Google, mark this finding OK.'
     return `If ${target} should be in Google: ${how}, then run a new crawl.${keep}`
   }
   if (DEAD_LINK_KINDS.has(f.kind)) {
-    return `Change or remove the link to ${target} on the ${linkers} that link to it, or restore that page (or redirect it to its replacement). Then run a new crawl.`
+    return `Change or remove the link to ${target} on the ${linkers} to it, or restore that page (or redirect it to its replacement). Then run a new crawl.`
   }
   if (f.kind === 'broken-internal-link/soft-404' || f.kind === 'soft-404/potential' || f.kind === 'indexability/potential-soft-404') {
     return `Give ${target} real content, or make it return 404/410 if it's gone and update the links to it. Then run a new crawl.`

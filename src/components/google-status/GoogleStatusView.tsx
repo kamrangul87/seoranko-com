@@ -2,8 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import Link from 'next/link'
-import { DashboardNav } from '@/components/DashboardNav'
+import { Loading } from '@/components/ui/Loading'
+import { PageBody, PageHeader } from '@/components/ui/PageHeader'
 import { UrlInspectionPanel } from '@/components/google-status/UrlInspectionPanel'
 import { createClient } from '@/lib/supabase/client'
 
@@ -122,17 +122,7 @@ export type GoogleStatusMode = 'search-console' | 'experiments'
  */
 export function GoogleStatusView({ mode }: { mode: GoogleStatusMode }) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F]"
-          style={{ fontFamily: "'Outfit', sans-serif" }}
-        >
-          <DashboardNav />
-          <main className="flex-1 p-8 text-sm text-[#9B9B9B]">Loading…</main>
-        </div>
-      }
-    >
+    <Suspense fallback={<Loading label="Loading…" />}>
       <GoogleStatusInner mode={mode} />
     </Suspense>
   )
@@ -449,7 +439,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
     }
     setBusy(true)
     setError(null)
-    setMessage('Creating sites and attaching Search Console mappings…')
+    setMessage('Adding your sites…')
     try {
       const res = await fetch('/api/gsc/register', {
         method: 'POST',
@@ -468,11 +458,11 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
           `Tracking ${mapped.length} propert${mapped.length === 1 ? 'y' : 'ies'}`,
           created.length ? `(${created.length} new site${created.length === 1 ? '' : 's'} created)` : null,
           data.syncNote || null,
-          data.sync?.error ? `Sync note: ${data.sync.error}` : null,
-          'Remaining properties stay listed below — select more anytime.',
+          data.sync?.error ? `Update note: ${data.sync.error}` : null,
+          'Remaining properties stay listed below. Pick more at any time.',
         ]
           .filter(Boolean)
-          .join(' — '),
+          .join('. '),
       )
       const list = await reloadSites()
       await loadAccount()
@@ -495,7 +485,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
     if (!siteId || !propertyUrl) return
     setBusy(true)
     setError(null)
-    setMessage('Saving property and backfilling Search Console history… this can take a minute.')
+    setMessage('Saving, then loading your Search Console history. This can take a minute.')
     try {
       const res = await fetch('/api/gsc/connect', {
         method: 'POST',
@@ -509,8 +499,8 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
       setPickingProperty(false)
       setMessage(
         data.sync?.error
-          ? `Property saved, but sync reported: ${data.sync.error}`
-          : `Backfill complete — ${data.sync?.rowsUpserted ?? 0} daily URL rows upserted.`,
+          ? `Saved, but the update stopped with: ${data.sync.error}`
+          : 'Saved. Your Search Console history is loaded.',
       )
       await loadStatus(siteId)
     } catch (err) {
@@ -663,7 +653,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Action failed')
       if (data.sync?.error) setError(data.sync.error)
-      else setMessage(action === 'recheck' ? 'Readiness rechecked.' : 'Sync finished.')
+      else setMessage(action === 'recheck' ? 'Readiness rechecked.' : 'Updated.')
       await loadStatus(siteId)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action failed')
@@ -694,7 +684,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
     connection?.status === 'active'
       ? 'Connected'
       : connection?.status === 'expired'
-        ? 'Expired — reconnect'
+        ? 'Expired: reconnect'
         : connection?.status === 'revoked'
           ? 'Revoked'
           : 'Not connected'
@@ -703,47 +693,30 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
     : 'never'
 
   return (
-    <div
-      className="flex h-screen bg-[#FAFAF8] text-[#0F0F0F] overflow-hidden"
-      style={{ fontFamily: "'Outfit', sans-serif", fontSize: '15px' }}
-    >
-      <DashboardNav />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-8 py-8 space-y-6">
-          <div>
-            {experiments ? (
-              <>
-                <h1 className="text-2xl font-semibold mb-2">Experiments</h1>
-                <p className="text-[#6B6B6B]">
-                  Which fixes actually move Search Console outcomes. Measurement windows are weeks,
-                  not days: short windows will look flat even when the method is working.
-                </p>
-              </>
-            ) : (
-              <>
-                <Link href="/dashboard/settings" className="text-sm text-[#6B6B6B] hover:text-[#0F0F0F]">
-                  ← Sites
-                </Link>
-                <h1 className="text-2xl font-semibold mb-2 mt-2">Search Console</h1>
-                <p className="text-[#6B6B6B]">
-                  Connect Google Search Console for a site, then compare what Google last recorded
-                  for each URL (URL Inspection) with what our crawler sees.
-                </p>
-              </>
-            )}
-          </div>
+    <PageBody narrow>
+          {experiments ? (
+            <PageHeader
+              title="Experiments"
+              lead="Measures what Search Console recorded after each fix. Measurement windows are weeks, not days."
+            />
+          ) : (
+            <PageHeader
+              back={{ href: '/dashboard/settings', label: 'Sites' }}
+              title="Search Console"
+              lead="Connect Google Search Console to see what Google last recorded for each page, next to what SEORANKO found."
+            />
+          )}
 
           {/* Account-level GSC entry — primary onboarding path */}
-          <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
+          <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
             <h2 className="font-medium">Connect Google Search Console</h2>
-            <p className="text-sm text-[#6B6B6B]">
-              Start here. After you connect, we list every Search Console property on that Google
-              account — pick the ones to track and we create a site for each host with GSC already
-              attached. GitHub, WordPress, and Shopify stay a separate per-site step.
+            <p className="text-reading text-subtle">
+              After you connect, SEORANKO lists the sites in your Search Console account. Pick the
+              ones to track, and each one is added as a site here.
             </p>
             {accountConnected ? (
               <div className="flex flex-wrap gap-2 items-center">
-                <span className="text-sm text-[#6B6B6B]">
+                <span className="text-reading text-subtle">
                   Google account: Connected
                   {account?.connected_at
                     ? ` · since ${new Date(account.connected_at).toLocaleDateString()}`
@@ -753,7 +726,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   type="button"
                   disabled={busy}
                   onClick={() => void loadAccountProperties()}
-                  className="px-3 py-1.5 rounded-lg bg-[#0F0F0F] text-white text-sm disabled:opacity-50"
+                  className="min-h-[40px] px-3 py-1.5 rounded-control bg-ink text-surface text-reading disabled:opacity-50"
                 >
                   {busy ? 'Loading…' : 'Choose properties to track'}
                 </button>
@@ -761,14 +734,14 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   type="button"
                   disabled={busy}
                   onClick={() => void startAccountConnect()}
-                  className="text-sm underline text-[#6B6B6B]"
+                  className="min-h-[40px] text-reading underline text-subtle"
                 >
                   Reconnect Google
                 </button>
               </div>
             ) : accountExpired ? (
               <div className="space-y-2">
-                <p className="text-sm text-amber-900">
+                <p className="text-reading text-needs">
                   Google account authorization expired
                   {account?.last_error ? `: ${account.last_error}` : ''}. Reconnect to list
                   properties again.
@@ -777,7 +750,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   type="button"
                   disabled={busy}
                   onClick={() => void startAccountConnect()}
-                  className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface disabled:opacity-50"
                 >
                   {busy ? 'Redirecting…' : 'Reconnect Google Search Console'}
                 </button>
@@ -787,26 +760,25 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void startAccountConnect()}
-                className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface disabled:opacity-50"
               >
                 {busy ? 'Redirecting…' : 'Connect Google Search Console'}
               </button>
             )}
-            <p className="text-xs text-[#9B9B9B]">
-              Sites without a Google property can still be added manually in Settings → Your Sites.
+            <p className="text-secondary text-subtle">
+              Not in Search Console? You can still add a site by hand on the Sites page.
             </p>
           </div>
 
           {pickingProperties && (
-            <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
+            <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
               <h2 className="font-medium">Select properties to track</h2>
-              <p className="text-sm text-[#6B6B6B]">
-                Each selected property becomes its own site (exact host). Already-tracked properties
-                stay checked and disabled. After you save, this list stays open so you can keep
-                adding others without starting over.
+              <p className="text-reading text-subtle">
+                Each one you pick becomes its own site. The list stays open after you save, so you can
+                add more.
               </p>
               {properties.length === 0 ? (
-                <p className="text-sm text-[#6B6B6B]">No properties found on this Google account.</p>
+                <p className="text-reading text-subtle">No properties found on this Google account.</p>
               ) : (
                 <ul className="space-y-2">
                   {properties.map((p) => {
@@ -814,8 +786,8 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                     return (
                       <li key={p.siteUrl}>
                         <label
-                          className={`flex gap-3 items-start border border-[#E5E5E5] rounded-lg px-3 py-2 ${
-                            p.alreadyTracked ? 'bg-[#FAFAF8] opacity-80' : 'hover:bg-[#FAFAF8] cursor-pointer'
+                          className={`flex gap-3 items-start border border-line rounded-control px-3 py-2 ${
+                            p.alreadyTracked ? 'bg-canvas opacity-80' : 'hover:bg-canvas cursor-pointer'
                           }`}
                         >
                           <input
@@ -826,12 +798,12 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                             onChange={() => toggleProperty(p.siteUrl, !!p.alreadyTracked)}
                           />
                           <span className="min-w-0">
-                            <span className="block font-medium text-sm break-all">{p.siteUrl}</span>
-                            <span className="block text-xs text-[#6B6B6B]">
+                            <span className="block font-medium text-reading break-all">{p.siteUrl}</span>
+                            <span className="block text-secondary text-subtle">
                               {p.permissionLevel}
                               {p.domain ? ` · ${p.domain}` : ''}
                               {p.alreadyTracked ? ' · already tracking' : ''}
-                              {p.siteExists && !p.alreadyTracked ? ' · site exists — will attach GSC' : ''}
+                              {p.siteExists && !p.alreadyTracked ? ' · already one of your sites' : ''}
                             </span>
                           </span>
                         </label>
@@ -845,7 +817,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   type="button"
                   disabled={busy || selectedProperties.size === 0}
                   onClick={() => void registerSelectedProperties()}
-                  className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface disabled:opacity-50"
                 >
                   {busy
                     ? 'Saving…'
@@ -855,7 +827,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   type="button"
                   disabled={busy}
                   onClick={() => setPickingProperties(false)}
-                  className="px-3 py-2 rounded-lg border border-[#E5E5E5] text-sm"
+                  className="min-h-[40px] px-3 py-2 rounded-control border border-line text-reading"
                 >
                   Cancel
                 </button>
@@ -865,9 +837,9 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
 
           {sites.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center">
-              <label className="text-sm text-[#6B6B6B]">Site</label>
+              <label className="text-reading text-subtle">Site</label>
               <select
-                className="border border-[#E5E5E5] rounded-lg px-3 py-2 bg-white"
+                className="min-h-[40px] border border-line rounded-control px-3 py-2 bg-surface"
                 value={siteId}
                 onChange={(e) => {
                   setSiteId(e.target.value)
@@ -882,32 +854,30 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-[#9B9B9B] w-full">
-                {sites.length} registered site{sites.length === 1 ? '' : 's'} — each has its own
-                baseline and readiness check.
+              <p className="text-secondary text-subtle w-full">
+                {sites.length} site{sites.length === 1 ? '' : 's'} in your account.
               </p>
             </div>
           )}
 
           {error && (
-            <div className="border border-red-200 bg-red-50 text-red-900 rounded-lg px-3 py-2 text-sm">
+            <div className="border border-line bg-needs-bg text-needs rounded-control px-3 py-2 text-reading">
               {error}
             </div>
           )}
           {message && (
-            <div className="border border-sky-200 bg-sky-50 text-sky-900 rounded-lg px-3 py-2 text-sm">
+            <div className="border border-line bg-canvas text-ink rounded-control px-3 py-2 text-reading">
               {message}
             </div>
           )}
 
-          {loading && siteId && <p className="text-sm text-[#6B6B6B]">Loading site…</p>}
+          {loading && siteId && <p className="text-reading text-subtle">Loading site…</p>}
 
           {!loading && siteId && !hasConnectionRow && !pickingProperties && (
-            <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
-              <h2 className="font-medium">This site has no Search Console mapping</h2>
-              <p className="text-sm text-[#6B6B6B]">
-                Prefer the full property checklist above so you can attach several hosts at once.
-                Connecting GSC for this site alone still works if you only need one mapping.
+            <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
+              <h2 className="font-medium">This site isn&apos;t linked to Search Console</h2>
+              <p className="text-reading text-subtle">
+                Pick several sites at once from the full list, or connect only this one.
               </p>
               <div className="flex flex-wrap gap-2">
                 {accountConnected ? (
@@ -915,41 +885,39 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                     type="button"
                     disabled={busy}
                     onClick={() => void loadAccountProperties()}
-                    className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm disabled:opacity-50"
+                    className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface text-reading disabled:opacity-50"
                   >
-                    {busy ? 'Loading…' : 'Show all account properties'}
+                    {busy ? 'Loading…' : 'Choose from the full list'}
                   </button>
                 ) : null}
                 <button
                   type="button"
                   disabled={busy || !siteId}
                   onClick={() => void startSiteConnect()}
-                  className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
                 >
-                  {busy ? 'Redirecting…' : 'Connect GSC for this site only'}
+                  {busy ? 'Redirecting…' : 'Connect only this site'}
                 </button>
               </div>
             </div>
           )}
 
           {!loading && isExpired && hasProperty && !pickingProperties && (
-            <div className="border border-amber-300 rounded-lg px-4 py-4 bg-amber-50 space-y-3">
-              <h2 className="font-medium text-amber-950">Search Console authorization expired</h2>
-              <p className="text-sm text-amber-900">
+            <div className="border border-line rounded-control px-4 py-4 bg-needs-bg space-y-3">
+              <h2 className="font-medium text-needs">Google needs you to sign in again</h2>
+              <p className="text-reading text-needs">
                 <span className="font-medium">{selectedSite?.domain || 'This site'}</span>
-                {connection?.property_url ? ` · ${connection.property_url}` : ''} cannot sync.
-                Last successful sync: {lastSyncLabel}. Google rejected the stored refresh token
-                {connection?.last_error ? ` (${connection.last_error})` : ''} — Sync cannot renew it.
+                {connection?.property_url ? ` · ${connection.property_url}` : ''} can&apos;t be updated.
+                Last update: {lastSyncLabel}.
               </p>
-              <p className="text-sm text-amber-900">
-                Reconnect to authorize offline access again. Experiments and readiness stay hidden
-                until a live token is restored — older metrics are not shown as current.
+              <p className="text-reading text-needs">
+                Reconnect to keep Google&apos;s records up to date. Older numbers stay hidden until then.
               </p>
               <button
                 type="button"
                 disabled={busy || !siteId}
                 onClick={() => void startSiteConnect()}
-                className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface text-reading disabled:opacity-50"
               >
                 {busy ? 'Redirecting…' : 'Reconnect Search Console'}
               </button>
@@ -957,12 +925,11 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
           )}
 
           {!loading && hasConnectionRow && !isExpired && (pickingProperty || !hasProperty) && !pickingProperties && (
-            <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
-              <h2 className="font-medium">Attach a Search Console property to this site</h2>
-              <p className="text-sm text-[#6B6B6B]">
-                Status: {statusLabel}. To onboard several hosts at once, use &quot;Choose properties to
-                track&quot; above — the checklist stays open after each save. Below is the single-site
-                attach path only.
+            <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
+              <h2 className="font-medium">Link this site to Search Console</h2>
+              <p className="text-reading text-subtle">
+                Status: {statusLabel}. Pick the Search Console entry for this site, or choose several
+                sites at once from the full list.
               </p>
               {accountConnected ? (
                 <button
@@ -972,16 +939,16 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                     setPickingProperty(false)
                     void loadAccountProperties()
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm disabled:opacity-50"
+                  className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface text-reading disabled:opacity-50"
                 >
-                  {busy ? 'Loading…' : 'Open full property checklist'}
+                  {busy ? 'Loading…' : 'Open the full list'}
                 </button>
               ) : null}
               {properties.length === 0 ? (
                 <button
                   type="button"
                   disabled={busy}
-                  className="text-sm underline"
+                  className="min-h-[40px] text-reading underline"
                   onClick={() => {
                     setPickingProperty(true)
                     void (async () => {
@@ -992,7 +959,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                     })()
                   }}
                 >
-                  Load properties for this site
+                  Show entries for this site
                 </button>
               ) : (
                 <ul className="space-y-2">
@@ -1002,10 +969,10 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void selectProperty(p.siteUrl)}
-                        className="w-full text-left border border-[#E5E5E5] rounded-lg px-3 py-2 hover:bg-[#FAFAF8] disabled:opacity-50"
+                        className="min-h-[40px] w-full text-left border border-line rounded-control px-3 py-2 hover:bg-canvas disabled:opacity-50"
                       >
-                        <div className="font-medium text-sm">{p.siteUrl}</div>
-                        <div className="text-xs text-[#6B6B6B]">{p.permissionLevel}</div>
+                        <div className="font-medium text-reading">{p.siteUrl}</div>
+                        <div className="text-secondary text-subtle">{p.permissionLevel}</div>
                       </button>
                     </li>
                   ))}
@@ -1015,18 +982,17 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
           )}
 
           {!loading && isExpired && !hasProperty && !pickingProperties && (
-            <div className="border border-amber-300 rounded-lg px-4 py-4 bg-amber-50 space-y-3">
-              <h2 className="font-medium text-amber-950">Search Console authorization expired</h2>
-              <p className="text-sm text-amber-900">
-                <span className="font-medium">{selectedSite?.domain || 'This site'}</span> has an
-                expired Google token and no property attached. Last successful sync: {lastSyncLabel}.
-                Reconnect, then pick a property.
+            <div className="border border-line rounded-control px-4 py-4 bg-needs-bg space-y-3">
+              <h2 className="font-medium text-needs">Google needs you to sign in again</h2>
+              <p className="text-reading text-needs">
+                <span className="font-medium">{selectedSite?.domain || 'This site'}</span> isn&apos;t
+                linked yet, and Google&apos;s sign-in has expired. Reconnect, then pick the entry for it.
               </p>
               <button
                 type="button"
                 disabled={busy || !siteId}
                 onClick={() => void startSiteConnect()}
-                className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white text-sm disabled:opacity-50"
+                className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface text-reading disabled:opacity-50"
               >
                 {busy ? 'Redirecting…' : 'Reconnect Search Console'}
               </button>
@@ -1036,8 +1002,8 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
           {!loading && isActive && hasProperty && (
             <div className="space-y-4">
               {experiments && (
-              <div className="border border-[#E5E5E5] rounded-lg px-4 py-3 bg-white">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="border border-line rounded-control px-4 py-3 bg-surface">
+                <div className="flex flex-wrap items-center gap-2 text-reading">
                   {(
                     [
                       ['Baseline', pipelineStatus?.baseline],
@@ -1051,14 +1017,14 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                       <span
                         className={
                           done
-                            ? 'font-medium text-[#0F0F0F]'
-                            : 'text-[#9B9B9B]'
+                            ? 'font-medium text-ink'
+                            : 'text-subtle'
                         }
                       >
                         {label}
                       </span>
                       {idx < arr.length - 1 && (
-                        <span className="text-[#C4C4C4]" aria-hidden>
+                        <span className="text-subtle" aria-hidden>
                           →
                         </span>
                       )}
@@ -1068,20 +1034,20 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
               </div>
               )}
 
-              <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-2">
+              <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-2">
                 <div className="flex flex-wrap justify-between gap-2 items-start">
                   <div>
                     <h2 className="font-medium">Search Console</h2>
-                    <p className="text-sm text-[#6B6B6B]">
+                    <p className="text-reading text-subtle">
                       {statusLabel} · {connection?.property_url}
                     </p>
                     {connection?.last_sync_at && (
-                      <p className="text-xs text-[#9B9B9B]">
-                        Last sync {new Date(connection.last_sync_at).toLocaleString()}
+                      <p className="text-secondary text-subtle">
+                        Last update {new Date(connection.last_sync_at).toLocaleString()}
                       </p>
                     )}
                     {connection?.last_error && (
-                      <p className="text-sm text-red-700 mt-1">Sync error: {connection.last_error}</p>
+                      <p className="text-reading text-needs mt-1">The last update stopped with: {connection.last_error}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1089,17 +1055,17 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                       type="button"
                       disabled={busy}
                       onClick={() => void runSync('sync')}
-                      className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+                      className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
                     >
-                      Sync now
+                      Update now
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void runSync('backfill')}
-                      className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+                      className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
                     >
-                      Full backfill
+                      Reload full history
                     </button>
                     {experiments && (
                     <>
@@ -1107,7 +1073,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                       type="button"
                       disabled={busy}
                       onClick={() => void runSync('recheck')}
-                      className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+                      className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
                     >
                       Recheck readiness
                     </button>
@@ -1135,7 +1101,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                           }
                         })()
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm disabled:opacity-50"
+                      className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading disabled:opacity-50"
                     >
                       Run analysis
                     </button>
@@ -1145,7 +1111,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                       type="button"
                       disabled={busy}
                       onClick={() => void startSiteConnect()}
-                      className="px-3 py-1.5 rounded-lg border border-[#E5E5E5] bg-white text-sm text-[#6B6B6B] disabled:opacity-50"
+                      className="min-h-[40px] px-3 py-1.5 rounded-control border border-line bg-surface text-reading text-subtle disabled:opacity-50"
                     >
                       Reconnect
                     </button>
@@ -1156,17 +1122,17 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
 
               {experiments && (
               <>
-              <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
+              <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
                 <h2 className="font-medium">Interventions</h2>
                 {interventions.length === 0 ? (
-                  <p className="text-sm text-[#6B6B6B]">
+                  <p className="text-reading text-subtle">
                     No interventions recorded yet (Fix Agent has not persisted an
                     intervention_events row for this site).
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead className="text-xs text-[#6B6B6B] border-b border-[#E5E5E5]">
+                    <table className="w-full text-reading text-left">
+                      <thead className="text-secondary text-subtle border-b border-line">
                         <tr>
                           <th className="py-2 pr-3 font-medium">Type</th>
                           <th className="py-2 pr-3 font-medium">Applied</th>
@@ -1187,7 +1153,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                               ? result.effect_estimate.toFixed(3)
                               : 'insufficient evidence'
                           return (
-                            <tr key={row.id} className="border-b border-[#F0F0F0]">
+                            <tr key={row.id} className="border-b border-line">
                               <td className="py-2 pr-3">
                                 {row.intervention_type}/{row.intervention_subtype}
                               </td>
@@ -1217,13 +1183,13 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                 )}
               </div>
 
-              <div className="border border-[#E5E5E5] rounded-lg px-4 py-4 bg-white space-y-3">
+              <div className="border border-line rounded-control px-4 py-4 bg-surface space-y-3">
             {weekly ? (
-              <div className="mb-3 border border-[#F0F0F0] rounded-lg p-3 bg-[#FCFCFA]">
+              <div className="mb-3 border border-line rounded-control p-3 bg-canvas">
                 <div className="flex justify-between items-center">
                   <div>
                     <h2 className="font-medium">This week</h2>
-                    <p className="text-xs text-[#6B6B6B]">
+                    <p className="text-secondary text-subtle">
                       {weekly.weekStart && weekly.weekEnd
                         ? `${weekly.weekStart} → ${weekly.weekEnd}`
                         : weekly.weekEnding
@@ -1234,19 +1200,19 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   </div>
                   <div className="flex gap-4">
                     <div className="text-center">
-                      <div className="text-[18px] font-semibold text-[#0F0F0F]">{weekly.totals.clicks.current.toLocaleString()}</div>
-                      <div className="text-xs text-[#6B6B6B]">Clicks ({weekly.totals.clicks.delta >= 0 ? '+' : ''}{weekly.totals.clicks.delta})</div>
+                      <div className="text-title-card font-semibold text-ink">{weekly.totals.clicks.current.toLocaleString()}</div>
+                      <div className="text-secondary text-subtle">Clicks ({weekly.totals.clicks.delta >= 0 ? '+' : ''}{weekly.totals.clicks.delta})</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-[18px] font-semibold text-[#0F0F0F]">{weekly.totals.impressions.current.toLocaleString()}</div>
-                      <div className="text-xs text-[#6B6B6B]">Impr. ({weekly.totals.impressions.delta >= 0 ? '+' : ''}{weekly.totals.impressions.delta})</div>
+                      <div className="text-title-card font-semibold text-ink">{weekly.totals.impressions.current.toLocaleString()}</div>
+                      <div className="text-secondary text-subtle">Impr. ({weekly.totals.impressions.delta >= 0 ? '+' : ''}{weekly.totals.impressions.delta})</div>
                     </div>
                   </div>
                 </div>
-                <div className="mt-2 text-xs">
+                <div className="mt-2 text-secondary">
                   {weekly.wins.length > 0 ? (
                     <div>
-                      <span className="font-medium text-[#0F0F0F]">Wins:</span>{' '}
+                      <span className="font-medium text-ink">Wins:</span>{' '}
                       {weekly.wins.map((w, i) => (
                         <span key={i} className="mr-2">
                           “{w.query}” pos {w.week2.avg_position.toFixed(1)} ({w.clicksDelta >= 0 ? '+' : ''}{w.clicksDelta} clicks)
@@ -1258,7 +1224,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   )}
                   {weekly.nextAction ? (
                     <div className="mt-1">
-                      <span className="font-medium text-[#0F0F0F]">Next:</span>{' '}
+                      <span className="font-medium text-ink">Next:</span>{' '}
                       {weekly.nextAction.suggestedFix === 'title_meta'
                         ? 'Improve title/description'
                         : weekly.nextAction.suggestedFix === 'internal_links'
@@ -1267,7 +1233,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                             ? 'Cover missing subtopics'
                             : 'Add schema'}{' '}
                       for “{weekly.nextAction.query}”.{' '}
-                      <a className="underline text-[#FF6B2C]" href="#page2-opportunities">
+                      <a className="underline text-ink" href="#page2-opportunities">
                         Open suggestion
                       </a>
                     </div>
@@ -1278,7 +1244,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                 <div id="page2-opportunities" className="flex flex-wrap justify-between gap-2 items-start">
                   <div>
                     <h2 className="font-medium">Page‑2 opportunities</h2>
-                    <p className="text-sm text-[#6B6B6B]">
+                    <p className="text-reading text-subtle">
                       Queries and pages with average position 8–20 in the last{' '}
                       {opportunities?.windowDays ?? 28} days, sorted by opportunity
                       (impressions × closeness to top 5).
@@ -1286,16 +1252,16 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   </div>
                 </div>
                 {!opportunities ? (
-                  <p className="text-sm text-[#6B6B6B]">Loading…</p>
+                  <p className="text-reading text-subtle">Loading…</p>
                 ) : opportunities.opportunities.length === 0 ? (
-                  <p className="text-sm text-[#6B6B6B]">
+                  <p className="text-reading text-subtle">
                     No finalized Search Console data in range. Connect Search Console above, then
                     check back after the next sync.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left">
-                      <thead className="text-xs text-[#6B6B6B] border-b border-[#E5E5E5]">
+                    <table className="w-full text-reading text-left">
+                      <thead className="text-secondary text-subtle border-b border-line">
                         <tr>
                           <th className="py-2 pr-3 font-medium">Query</th>
                           <th className="py-2 pr-3 font-medium">Page</th>
@@ -1311,10 +1277,10 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                           <tr
                             id={`page2-row-${encodeURIComponent(row.url)}`}
                             key={`${row.query}\0${row.url}\0${idx}`}
-                            className="border-b border-[#F0F0F0] align-top"
+                            className="border-b border-line align-top"
                           >
                             <td className="py-2 pr-3 max-w-[280px] break-words">{row.query}</td>
-                            <td className="py-2 pr-3 max-w-[360px] break-all text-[#0F0F0F]">{row.url}</td>
+                            <td className="py-2 pr-3 max-w-[360px] break-all text-ink">{row.url}</td>
                             <td className="py-2 pr-3">{row.avg_position.toFixed(1)}</td>
                             <td className="py-2 pr-3">{row.impressions.toLocaleString()}</td>
                             <td className="py-2 pr-3">{row.clicks.toLocaleString()}</td>
@@ -1322,7 +1288,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                           <td className="py-2 align-top">
                             <div className="mt-2">
                               <button
-                                className="text-xs px-2 py-1 border rounded hover:bg-[#F5F5F2]"
+                                className="text-secondary px-2 py-1 border rounded hover:bg-canvas"
                                 onClick={() => fetchInternalLinkSuggestions(row.url)}
                                 disabled={Boolean(linkSuggestions[row.url]?.loading)}
                               >
@@ -1335,7 +1301,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                             </div>
                             <div className="mt-2">
                               <button
-                                className="text-xs px-2 py-1 border rounded hover:bg-[#F5F5F2]"
+                                className="text-secondary px-2 py-1 border rounded hover:bg-canvas"
                                 onClick={() => fetchContentGaps(row.url)}
                                 disabled={Boolean(contentGaps[row.url]?.loading)}
                               >
@@ -1343,23 +1309,23 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                               </button>
                             </div>
                             {linkSuggestions[row.url] && !linkSuggestions[row.url]?.loading && (
-                              <div className="mt-2 text-xs">
+                              <div className="mt-2 text-secondary">
                                 {linkSuggestions[row.url]?.error ? (
-                                  <div className="text-red-600">{linkSuggestions[row.url]?.error}</div>
+                                  <div className="text-needs">{linkSuggestions[row.url]?.error}</div>
                                 ) : linkSuggestions[row.url]?.sources.length === 0 ? (
                                   <div>No suggestions.</div>
                                 ) : (
                                   <div className="space-y-1">
                                     <div>
-                                      <span className="font-medium text-[#0F0F0F]">Anchor:</span> {linkSuggestions[row.url]?.anchorText}
+                                      <span className="font-medium text-ink">Anchor:</span> {linkSuggestions[row.url]?.anchorText}
                                     </div>
-                                    <div className="font-medium text-[#0F0F0F]">Suggested sources:</div>
+                                    <div className="font-medium text-ink">Suggested sources:</div>
                                     <ul className="list-disc pl-5 space-y-1">
                                       {linkSuggestions[row.url]?.sources.map((s, i) => (
                                         <li key={i}>
                                           <span className="break-all">{s.sourceUrl}</span>{' '}
                                           <button
-                                            className="ml-2 text-xs px-2 py-0.5 border rounded bg-[#0F0F0F] text-white hover:opacity-90"
+                                            className="ml-2 text-secondary px-2 py-0.5 border rounded bg-ink text-surface hover:opacity-90"
                                             onClick={() => openInternalLinksPr(row.url, s.sourceUrl)}
                                           >
                                             Create PR
@@ -1372,26 +1338,26 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                               </div>
                             )}
                             {contentGaps[row.url] && !contentGaps[row.url]?.loading && (
-                              <div className="mt-2 text-xs">
+                              <div className="mt-2 text-secondary">
                                 {contentGaps[row.url]?.error ? (
-                                  <div className="text-red-600">{contentGaps[row.url]?.error}</div>
+                                  <div className="text-needs">{contentGaps[row.url]?.error}</div>
                                 ) : contentGaps[row.url]?.gaps.length === 0 ? (
                                   <div>No clear gaps detected.</div>
                                 ) : (
                                   <div className="space-y-1">
-                                    <div className="font-medium text-[#0F0F0F]">What’s missing:</div>
+                                    <div className="font-medium text-ink">What’s missing:</div>
                                     <ul className="list-disc pl-5 space-y-1">
                                       {contentGaps[row.url]?.gaps.map((g, i) => (
                                         <li key={i}>
-                                          <span className="text-[#0F0F0F]">{g.gap}</span>
+                                          <span className="text-ink">{g.gap}</span>
                                           {g.servesQueries?.length ? (
-                                            <span className="ml-2 text-[#6B6B6B]">({g.servesQueries.join(', ')})</span>
+                                            <span className="ml-2 text-subtle">({g.servesQueries.join(', ')})</span>
                                           ) : null}
                                         </li>
                                       ))}
                                     </ul>
                                     {contentGaps[row.url]?.notes?.length ? (
-                                      <p className="text-[#6B6B6B]">{contentGaps[row.url]?.notes.join(' ')}</p>
+                                      <p className="text-subtle">{contentGaps[row.url]?.notes.join(' ')}</p>
                                     ) : null}
                                   </div>
                                 )}
@@ -1399,12 +1365,12 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                             )}
                               <ul className="list-disc pl-5 space-y-0.5">
                                 {row.suggested_actions.map((a, i) => (
-                                  <li key={i} className="text-[#0F0F0F]">{a}</li>
+                                  <li key={i} className="text-ink">{a}</li>
                                 ))}
                               </ul>
                             <div className="mt-2">
                               <button
-                                className="text-xs px-2 py-1 border rounded hover:bg-[#F5F5F2]"
+                                className="text-secondary px-2 py-1 border rounded hover:bg-canvas"
                                 onClick={() => fetchSuggestion(row.url)}
                                 disabled={Boolean(suggestions[row.url]?.loading)}
                               >
@@ -1416,27 +1382,27 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                               </button>
                             </div>
                             {suggestions[row.url] && !suggestions[row.url]?.loading && (
-                              <div className="mt-2 text-xs">
+                              <div className="mt-2 text-secondary">
                                 {suggestions[row.url]?.error ? (
-                                  <div className="text-red-600">{suggestions[row.url]?.error}</div>
+                                  <div className="text-needs">{suggestions[row.url]?.error}</div>
                                 ) : (
                                   <>
                                     <div>
-                                      <span className="font-medium text-[#0F0F0F]">Title:</span>{' '}
-                                      <span className="line-through decoration-red-400/70">{suggestions[row.url]?.currentTitle || '—'}</span>{' '}
-                                      → <span className="text-[#0F0F0F]">{suggestions[row.url]?.suggestedTitle || '—'}</span>
+                                      <span className="font-medium text-ink">Title:</span>{' '}
+                                      <span className="line-through decoration-line-strong">{suggestions[row.url]?.currentTitle || '—'}</span>{' '}
+                                      → <span className="text-ink">{suggestions[row.url]?.suggestedTitle || '—'}</span>
                                     </div>
                                     <div className="mt-1">
-                                      <span className="font-medium text-[#0F0F0F]">Description:</span>{' '}
-                                      <span className="line-through decoration-red-400/70">{suggestions[row.url]?.currentDescription || '—'}</span>{' '}
-                                      → <span className="text-[#0F0F0F]">{suggestions[row.url]?.suggestedDescription || '—'}</span>
+                                      <span className="font-medium text-ink">Description:</span>{' '}
+                                      <span className="line-through decoration-line-strong">{suggestions[row.url]?.currentDescription || '—'}</span>{' '}
+                                      → <span className="text-ink">{suggestions[row.url]?.suggestedDescription || '—'}</span>
                                     </div>
                                     <div className="mt-1">
-                                      <span className="font-medium text-[#0F0F0F]">Targets queries:</span> {suggestions[row.url]?.targetedQueries.join(', ') || '—'}
+                                      <span className="font-medium text-ink">Targets queries:</span> {suggestions[row.url]?.targetedQueries.join(', ') || '—'}
                                     </div>
                                     <div className="mt-2">
                                       <button
-                                        className="text-xs px-2 py-1 border rounded bg-[#0F0F0F] text-white hover:opacity-90 disabled:opacity-50"
+                                        className="text-secondary px-2 py-1 border rounded bg-ink text-surface hover:opacity-90 disabled:opacity-50"
                                         onClick={() => openTitleMetaPr(row)}
                                         disabled={!suggestions[row.url]?.suggestedTitle && !suggestions[row.url]?.suggestedDescription}
                                       >
@@ -1452,7 +1418,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                         ))}
                       </tbody>
                     </table>
-                    <p className="text-xs text-[#9B9B9B] mt-2">
+                    <p className="text-secondary text-subtle mt-2">
                       Observational guidance only — no ranking promises. Based on finalized Search Console
                       data from {opportunities.startDate} to {opportunities.endDate}.
                     </p>
@@ -1461,10 +1427,10 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
               </div>
 
               {readiness && !readiness.passed && (
-                <div className="border border-amber-200 rounded-lg px-4 py-4 bg-amber-50 space-y-2">
-                  <h2 className="font-medium text-amber-950">Baseline not ready</h2>
-                  <p className="text-sm text-amber-900">{readiness.reasonLabel}</p>
-                  <ul className="text-sm text-amber-900/90 space-y-1">
+                <div className="border border-line rounded-control px-4 py-4 bg-needs-bg space-y-2">
+                  <h2 className="font-medium text-needs">Baseline not ready</h2>
+                  <p className="text-reading text-needs">{readiness.reasonLabel}</p>
+                  <ul className="text-reading text-needs space-y-1">
                     <li>
                       URLs with impressions: {readiness.evidence.urlCountWithImpressions ?? '—'} /{' '}
                       {readiness.evidence.minUrlsRequired ?? 30} required
@@ -1493,7 +1459,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                       </li>
                     )}
                   </ul>
-                  <p className="text-xs text-amber-800">
+                  <p className="text-secondary text-needs">
                     Rank movement is slow — keep collecting weeks of clean baseline before starting an
                     experiment.
                   </p>
@@ -1501,27 +1467,27 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
               )}
 
               {readiness?.passed && metricsSummary && (
-                <div className="border border-green-200 rounded-lg px-4 py-4 bg-green-50 space-y-3">
-                  <h2 className="font-medium text-green-950">Baseline ready</h2>
-                  <div className="grid grid-cols-2 gap-3 text-sm text-green-950">
+                <div className="border border-line rounded-control px-4 py-4 bg-canvas space-y-3">
+                  <h2 className="font-medium text-ink">Baseline ready</h2>
+                  <div className="grid grid-cols-2 gap-3 text-reading text-ink">
                     <div>
-                      <div className="text-xs text-green-800">URLs</div>
+                      <div className="text-secondary text-ink">URLs</div>
                       <div className="font-medium">{metricsSummary.urlCount}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-green-800">Date range</div>
+                      <div className="text-secondary text-ink">Date range</div>
                       <div className="font-medium">
                         {metricsSummary.baselineStart} → {metricsSummary.baselineEnd}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-green-800">Total impressions</div>
+                      <div className="text-secondary text-ink">Total impressions</div>
                       <div className="font-medium">
                         {metricsSummary.totalImpressions.toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-green-800">Median avg. position</div>
+                      <div className="text-secondary text-ink">Median avg. position</div>
                       <div className="font-medium">
                         {metricsSummary.medianAvgPosition != null
                           ? metricsSummary.medianAvgPosition.toFixed(1)
@@ -1530,7 +1496,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                     </div>
                   </div>
                   {metricsSummary.provisionalRowCount > 0 && (
-                    <p className="text-xs text-green-800">
+                    <p className="text-secondary text-ink">
                       {metricsSummary.provisionalRowCount} provisional row(s) in the GSC lag window
                       will be overwritten on later syncs.
                     </p>
@@ -1538,7 +1504,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   <button
                     type="button"
                     disabled={busy || !siteId}
-                    className="px-4 py-2 rounded-lg bg-[#0F0F0F] text-white disabled:opacity-40"
+                    className="min-h-[40px] px-4 py-2 rounded-control bg-ink text-surface disabled:opacity-40"
                     onClick={async () => {
                       if (!siteId) return
                       setBusy(true)
@@ -1566,7 +1532,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
                   >
                     Create experiment
                   </button>
-                  <p className="text-xs text-green-800">
+                  <p className="text-secondary text-ink">
                     Expect measurement windows measured in weeks. A flat 48-hour chart is normal — not
                     a product failure.
                   </p>
@@ -1574,7 +1540,7 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
               )}
 
               {!readiness && hasProperty && (
-                <div className="border border-[#E5E5E5] rounded-lg px-4 py-3 bg-white text-sm text-[#6B6B6B]">
+                <div className="border border-line rounded-control px-4 py-3 bg-surface text-reading text-subtle">
                   No readiness check stored yet. Run a sync or backfill to compute one.
                 </div>
               )}
@@ -1582,8 +1548,6 @@ function GoogleStatusInner({ mode }: { mode: GoogleStatusMode }) {
               )}
             </div>
           )}
-        </div>
-      </main>
-    </div>
+    </PageBody>
   )
 }

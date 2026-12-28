@@ -1,5 +1,8 @@
 'use client'
 import { useState } from 'react'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Field, Input, Textarea } from '@/components/ui/Field'
 
 interface OrgSettings {
   org_name: string
@@ -45,98 +48,41 @@ export function OrganisationSchemaSettings({ initial, onSave }: OrganisationSche
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-        </svg>
-        <h3 className="text-base font-semibold text-gray-900">Publisher / Organisation</h3>
+    <Card title="Organisation details">
+      <p className="text-reading text-subtle">
+        Kept with your account. SEORANKO doesn&apos;t publish them or add them to your site.
+      </p>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <Field label="Organisation name">
+          <Input value={data.org_name} onChange={update('org_name')} />
+        </Field>
+        <Field label="Website">
+          <Input type="url" value={data.org_url} onChange={update('org_url')} placeholder="https://www.example.com" />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Short description">
+            <Textarea value={data.org_description} onChange={update('org_description')} rows={2} />
+          </Field>
+        </div>
+        <Field label="LinkedIn page">
+          <Input type="url" value={data.org_linkedin} onChange={update('org_linkedin')} placeholder="https://" />
+        </Field>
+        <Field label="X profile">
+          <Input type="url" value={data.org_twitter} onChange={update('org_twitter')} placeholder="https://" />
+        </Field>
+        <Field label="GitHub organisation">
+          <Input type="url" value={data.org_github} onChange={update('org_github')} placeholder="https://" />
+        </Field>
+        <Field label="Country code" help="Two letters, such as DE or US.">
+          <Input value={data.org_address_country} onChange={update('org_address_country')} />
+        </Field>
+        <Field label="Year founded">
+          <Input type="number" value={data.org_founding_year} onChange={update('org_founding_year')} />
+        </Field>
       </div>
-
-      <div className="flex gap-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
-        <svg className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <p className="text-xs text-blue-700 leading-relaxed">
-          Fill this in once. SEORANKO adds Organisation schema + sameAs links to every article you generate.
-          This is one of the most important signals for AI engines (ChatGPT, Perplexity, Gemini) to verify
-          and cite your brand. Social profiles go in sameAs below.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3">
-        <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Organisation / Brand name</label>
-          <input type="text" value={data.org_name} onChange={update('org_name')}
-            placeholder="Acme"
-            className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-        </div>
-
-        <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Website URL</label>
-          <input type="url" value={data.org_url} onChange={update('org_url')}
-            placeholder="https://www.example.com"
-            className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-        </div>
-
-        <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Short description (1-2 sentences)</label>
-          <textarea value={data.org_description} onChange={update('org_description')}
-            placeholder="A short description of what your organisation does."
-            rows={2}
-            className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400 resize-none" />
-        </div>
-
-        <div className="border-t border-gray-100 pt-3">
-          <p className="text-xs font-medium text-gray-600 mb-2">sameAs profiles — paste full URLs</p>
-          <p className="text-xs text-gray-400 mb-3">These tell AI engines this is the same organisation across the web. Add as many as you have.</p>
-
-          <div className="space-y-2">
-            <div>
-              <label className="text-xs text-gray-500 block mb-1">LinkedIn company page</label>
-              <input type="url" value={data.org_linkedin} onChange={update('org_linkedin')}
-                placeholder="https://www.linkedin.com/company/your-company"
-                className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 block mb-1">Twitter / X profile</label>
-              <input type="url" value={data.org_twitter} onChange={update('org_twitter')}
-                placeholder="https://x.com/yourhandle"
-                className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500 block mb-1">GitHub profile or organisation</label>
-              <input type="url" value={data.org_github} onChange={update('org_github')}
-                placeholder="https://github.com/your-org"
-                className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Country code</label>
-            <input type="text" value={data.org_address_country} onChange={update('org_address_country')}
-              placeholder="US"
-              className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-gray-600 block mb-1">Founded year</label>
-            <input type="number" value={data.org_founding_year} onChange={update('org_founding_year')}
-              placeholder="2024"
-              className="w-full text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-orange-400" />
-          </div>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={handleSave}
-        disabled={saving}
-        className="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-      >
-        {saving ? 'Saving...' : saved ? 'Saved' : 'Save organisation settings'}
-      </button>
-    </div>
+      <Button className="mt-6" onClick={handleSave} disabled={saving}>
+        {saving ? 'Saving…' : saved ? 'Saved' : 'Save details'}
+      </Button>
+    </Card>
   )
 }
