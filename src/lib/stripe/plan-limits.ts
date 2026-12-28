@@ -73,7 +73,7 @@ function paidLimits(env: PriceEnvVar): PlanLimits {
   }
 }
 
-/** Limits for a plan id from the same table (used for the master/dogfood account). */
+/** Limits for a plan id from the same table (used for complimentary plans). */
 export function planLimitsForPlanId(planId: SeorankoPlanId): PlanLimits {
   const env = (Object.keys(PLAN_LIMITS_BY_PRICE_ENV) as PriceEnvVar[]).find(
     (k) => PLAN_LIMITS_BY_PRICE_ENV[k].planId === planId,

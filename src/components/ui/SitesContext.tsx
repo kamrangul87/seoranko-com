@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { getSupabaseClient } from '@/lib/supabase-client'
-import { hasManageableSubscription } from '@/lib/stripe/plans'
+import { currentPlanLabel, type PlanStatusSource } from '@/lib/stripe/plans'
 import { getConnectedSites, type ConnectedSite } from '@/lib/connected-sites'
 import type { Session } from '@supabase/supabase-js'
 
@@ -54,8 +54,7 @@ export function SitesProvider({ children }: { children: ReactNode }) {
     try {
       const res = await fetch('/api/billing/subscription')
       if (!res.ok) return
-      const b = (await res.json()) as { subscription?: { status?: string } | null; plan?: { label?: string } }
-      const plan = hasManageableSubscription(b.subscription?.status) ? b.plan?.label ?? null : 'Free'
+      const plan = currentPlanLabel((await res.json()) as PlanStatusSource)
       setUser((cur) => (cur ? { ...cur, plan } : cur))
     } catch {
       /* no badge rather than a wrong one */

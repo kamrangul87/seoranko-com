@@ -5,6 +5,7 @@ import {
   isMasterUserEmail,
   planLimitsForUser,
 } from '@/lib/stripe/entitlements'
+import { currentPlanLabel } from '@/lib/stripe/plans'
 import { UnknownPlanPriceError } from '@/lib/stripe/plan-limits'
 import {
   reserveCrawlStart,
@@ -29,14 +30,21 @@ function mockSubscriptionRow(
     plan_id?: string
     stripe_subscription_id?: string
   } | null,
-) {
-  const maybeSingle = vi.fn().mockResolvedValue({
-    data: row,
+  complimentary: { data: { plan_id: string } | null; error: { message: string } | null } = {
+    data: null,
     error: null,
+  },
+) {
+  const from = vi.fn((table: string) => {
+    const q = {
+      select: () => q,
+      eq: () => q,
+      is: () => q,
+      maybeSingle: async () =>
+        table === 'complimentary_plans' ? complimentary : { data: row, error: null },
+    }
+    return q
   })
-  const eq = vi.fn().mockReturnValue({ maybeSingle })
-  const select = vi.fn().mockReturnValue({ eq })
-  const from = vi.fn().mockReturnValue({ select })
   vi.mocked(createServiceRoleClient).mockReturnValue({ from } as never)
 }
 
@@ -67,14 +75,15 @@ describe('assertFixWriteEntitled', () => {
     delete process.env.MASTER_EMAIL
   })
 
-  it('allows master without a subscription row', async () => {
+  it('allows a complimentary plan without a subscription row', async () => {
+    mockSubscriptionRow(null, { data: { plan_id: 'seoranko_agency' }, error: null })
+    await expect(assertFixWriteEntitled({ userId: 'u1' })).resolves.toEqual({ ok: true, reason: 'complimentary' })
+  })
+
+  it("the owner's email alone grants nothing", async () => {
     process.env.MASTER_EMAIL = 'owner@example.com'
-    const result = await assertFixWriteEntitled({
-      userId: 'u1',
-      email: 'owner@example.com',
-    })
-    expect(result).toEqual({ ok: true, reason: 'master' })
-    expect(createServiceRoleClient).not.toHaveBeenCalled()
+    mockSubscriptionRow(null)
+    await expect(assertFixWriteEntitled({ userId: 'u1', email: 'owner@example.com' })).resolves.toMatchObject({ ok: false })
   })
 
   it('allows active subscribers', async () => {
@@ -194,12 +203,32 @@ describe('planLimitsForUser', () => {
     expect(err).toHaveBeenCalled()
   })
 
-  it('master email → Agency limits without a subscription row', async () => {
-    process.env.MASTER_EMAIL = 'owner@example.com'
-    await expect(
-      planLimitsForUser({ userId: 'u1', email: 'owner@example.com' }),
-    ).resolves.toMatchObject({ crawlPagesPerRun: 2000, planLabel: 'Agency', isFree: false })
-    expect(createServiceRoleClient).not.toHaveBeenCalled()
+  it('complimentary Agency → Agency limits without a subscription row or Stripe', async () => {
+    mockSubscriptionRow(null, { data: { plan_id: 'seoranko_agency' }, error: null })
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({
+      crawlPagesPerRun: 2000,
+      planLabel: 'Agency',
+      isFree: false,
+    })
+    expect(getStripe).not.toHaveBeenCalled()
+  })
+
+  it('a failed or unknown grant → free tier, logged', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockSubscriptionRow(null, { data: null, error: { message: 'db down' } })
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({ isFree: true })
+    mockSubscriptionRow(null, { data: { plan_id: 'seoranko_gold' }, error: null })
+    await expect(planLimitsForUser({ userId: 'u1' })).resolves.toMatchObject({ isFree: true })
+    expect(err).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('currentPlanLabel', () => {
+  const agency = { label: 'Agency' }
+  it('names a complimentary plan as such, and a real subscription first', () => {
+    expect(currentPlanLabel({ complimentary: agency })).toBe('Agency (complimentary)')
+    expect(currentPlanLabel({ subscription: { status: 'canceled' }, plan: { label: 'Pro' } })).toBe('Free')
+    expect(currentPlanLabel({ subscription: { status: 'active' }, plan: { label: 'Pro' }, complimentary: agency })).toBe('Pro')
   })
 })
 

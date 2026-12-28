@@ -144,3 +144,15 @@ export function isSeorankoStripeApp(metadata: Record<string, string> | null | un
 export function hasManageableSubscription(status: string | null | undefined): boolean {
   return status === 'active' || status === 'trialing' || status === 'past_due'
 }
+
+export type PlanStatusSource = {
+  subscription?: { status?: string } | null
+  plan?: { label?: string }
+  complimentary?: { label: string } | null
+}
+
+/** The plan name shown to its owner: Billing and the account badge both use this. */
+export function currentPlanLabel(b: PlanStatusSource): string {
+  if (hasManageableSubscription(b.subscription?.status) && b.plan?.label) return b.plan.label
+  return b.complimentary ? `${b.complimentary.label} (complimentary)` : SEORANKO_FREE_PLAN.label
+}
