@@ -288,3 +288,41 @@ describe('grouping by cause', () => {
     expect(findings[0]!.affectedUrlCount).toBe(5)
   })
 })
+
+describe('source resolution never turns an informational finding into Needs you', () => {
+  it('grouped topic-74 finding with no single source file stays informational', async () => {
+    const out: DetectorEmit[] = []
+    for (const [page, href] of [
+      [`${ORIGIN}/`, '/https://www.example.org/a'],
+      [`${ORIGIN}/about.html`, '/https://www.example.org/b'],
+    ] as const) {
+      takeBuckets(
+        '74',
+        'internal-links/origin-prefixed-external-href',
+        {
+          findings: [
+            {
+              verdict: 'auto-unwrap-origin-prefix',
+              pageUrl: page,
+              detail: 'Malformed internal link: an external URL is prefixed with this site\'s own domain.',
+              evidenceValues: { href, rewriteHref: href.slice(1) },
+              autoFixable: true,
+            },
+          ],
+        },
+        out,
+        page,
+      )
+    }
+    const { findings } = rollupAndClassify(out)
+    expect(findings).toHaveLength(1)
+    const patch = await resolveOneFindingSource({
+      siteId: 'fixture',
+      finding: persistedFromRolled(findings[0]!),
+      tree: [],
+      treeShas: {},
+      readFile: async () => null,
+    })
+    expect(patch.surfaceClass ?? findings[0]!.surfaceClass).toBe('informational')
+  })
+})
