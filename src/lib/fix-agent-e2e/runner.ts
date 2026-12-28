@@ -1041,12 +1041,12 @@ async function stepRecrawlAssert(
 }
 
 async function stepFinalize(run: E2eRunRow) {
-  const days = (await consecutivePassingE2eDays()) + 1
+  const days = await consecutivePassingE2eDays({ justPassed: true })
   const steps = markStep(run.steps, 'finalize', {
     status: 'passed',
     startedAt: new Date().toISOString(),
     finishedAt: new Date().toISOString(),
-    detail: `passed; consecutive days ≈ ${days}`,
+    detail: `passed; consecutive days: ${days}`,
   })
   const updated = await updateE2eRun(run.id, {
     status: 'passed',

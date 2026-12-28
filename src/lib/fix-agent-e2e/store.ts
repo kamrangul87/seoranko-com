@@ -304,38 +304,40 @@ export async function listRecentE2eRuns(limit = 20): Promise<E2eRunRow[]> {
   return (data || []) as E2eRunRow[]
 }
 
-/** Count consecutive calendar days (UTC) with a passed run, ending today or yesterday. */
-export async function consecutivePassingE2eDays(): Promise<number> {
+type E2eDayRow = Pick<E2eRunRow, 'status' | 'finished_at' | 'started_at'>
+
+/**
+ * Distinct UTC days in a row with at least one pass, ending today. A day whose
+ * finished runs all failed ends the streak, today included; a today with nothing
+ * finished yet doesn't. `justPassed` counts a run being marked passed right now.
+ */
+export function countPassingDays(rows: E2eDayRow[], nowMs: number, justPassed = false): number {
+  const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+  const passedOn = new Map<string, boolean>()
+  for (const r of rows) {
+    if (r.status === 'running') continue
+    const day = (r.finished_at || r.started_at || '').slice(0, 10)
+    if (day) passedOn.set(day, passedOn.get(day) === true || r.status === 'passed')
+  }
+  if (justPassed) passedOn.set(dayOf(nowMs), true)
+  let ms = passedOn.has(dayOf(nowMs)) ? nowMs : nowMs - 86_400_000
+  let n = 0
+  while (passedOn.get(dayOf(ms))) {
+    n += 1
+    ms -= 86_400_000
+  }
+  return n
+}
+
+export async function consecutivePassingE2eDays(opts?: { justPassed?: boolean }): Promise<number> {
   const { data, error } = await sb()
     .from('e2e_runs')
     .select('status, finished_at, started_at')
     .eq('kind', 'fix_agent_fixture')
     .order('started_at', { ascending: false })
-    .limit(90)
+    .limit(1000)
   if (error) throw new Error(error.message)
-  const rows = data || []
-  const passDays = new Set<string>()
-  for (const r of rows) {
-    if (r.status !== 'passed') continue
-    const d = (r.finished_at || r.started_at || '').slice(0, 10)
-    if (d) passDays.add(d)
-  }
-  if (passDays.size === 0) return 0
-  const today = new Date()
-  let cursor = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()))
-  // Allow streak to start from today or yesterday
-  const todayKey = cursor.toISOString().slice(0, 10)
-  const y = new Date(cursor)
-  y.setUTCDate(y.getUTCDate() - 1)
-  const yKey = y.toISOString().slice(0, 10)
-  if (!passDays.has(todayKey) && !passDays.has(yKey)) return 0
-  if (!passDays.has(todayKey)) cursor = y
-  let n = 0
-  while (passDays.has(cursor.toISOString().slice(0, 10))) {
-    n += 1
-    cursor.setUTCDate(cursor.getUTCDate() - 1)
-  }
-  return n
+  return countPassingDays((data || []) as E2eDayRow[], Date.now(), opts?.justPassed)
 }
 
 export async function getActiveE2eRun(): Promise<E2eRunRow | null> {
