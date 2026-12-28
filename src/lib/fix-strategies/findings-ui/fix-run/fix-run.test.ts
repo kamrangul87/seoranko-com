@@ -540,6 +540,11 @@ describe('fix-run fixture acceptance (3 defects → 1 PR)', () => {
     }
 
     expect(state.run.phase).toBe('done')
+    // Every step of the proof page has a time, and a merge by SEORANKO is not
+    // mistaken for one by the customer.
+    expect(state.run.prOpenedAt).toBeTruthy()
+    expect(state.run.mergedAt).toBeTruthy()
+    expect(state.run.mergedByCustomer).not.toBe(true)
     expect(state.run.status).toBe('complete')
     expect(state.run.mergeSha).toBeTruthy()
     expect(

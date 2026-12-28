@@ -30,6 +30,7 @@ export type FixReceipt = {
   /** Times of the run's own steps (owner proof page only). */
   runCreatedAt?: string | null
   approvedAt?: string | null
+  prOpenedAt?: string | null
   mergedAt?: string | null
   /** fix_outcomes row for this item (owner view only; null until terminal). */
   outcome?: FixReceiptOutcome | null
@@ -96,6 +97,7 @@ type ItemJoinRow = {
     merge_sha: string | null
     created_at: string | null
     approved_at: string | null
+    pr_opened_at: string | null
     merged_at: string | null
   } | null
   fix_strategies_findings: {
@@ -137,6 +139,7 @@ function rowToReceipt(row: ItemJoinRow): FixReceipt | null {
     createdAt: row.created_at,
     runCreatedAt: run.created_at ?? null,
     approvedAt: run.approved_at ?? null,
+    prOpenedAt: run.pr_opened_at ?? null,
     mergedAt: run.merged_at ?? null,
   }
 }
@@ -144,7 +147,7 @@ function rowToReceipt(row: ItemJoinRow): FixReceipt | null {
 const ITEM_SELECT = `
   id, run_id, finding_id, status, path, commit_sha,
   preview_verified_at, production_verified_at, share_token, created_at,
-  fix_strategies_runs!inner ( id, user_id, site_id, pr_url, pr_number, merge_sha, created_at, approved_at, merged_at ),
+  fix_strategies_runs!inner ( id, user_id, site_id, pr_url, pr_number, merge_sha, created_at, approved_at, pr_opened_at, merged_at ),
   fix_strategies_findings!inner ( id, page_url, topic_id, verdict )
 `
 

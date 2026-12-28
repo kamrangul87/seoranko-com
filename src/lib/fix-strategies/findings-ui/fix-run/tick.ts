@@ -245,7 +245,7 @@ export async function tickFixRun(input: {
   if (
     run.phase === 'done' &&
     run.status !== 'complete' &&
-    (run.mergedByCustomer || (run.mergedAt && String(run.mergedAt).length > 0)) &&
+    run.mergedByCustomer &&
     run.items.some((i) => i.status === 'committed' || i.status === 'preview_verified')
   ) {
     run.phase = 'verify_production_next'
@@ -787,6 +787,7 @@ export async function tickFixRun(input: {
     }
     run.prNumber = pr.prNumber
     run.prUrl = pr.prUrl
+    run.prOpenedAt = run.prOpenedAt ?? pr.openedAt ?? input.deps.now?.() ?? new Date().toISOString()
     run.phase = 'wait_preview'
     advanced = true
     detail = `PR #${pr.prNumber}`
@@ -1354,6 +1355,7 @@ export async function tickFixRun(input: {
       return finish({ advanced: true, detail })
     }
     run.mergeSha = merged.mergeSha
+    run.mergedAt = input.deps.now?.() ?? new Date().toISOString()
     run.phase = 'verify_production_next'
     advanced = true
     detail = `merged ${merged.mergeSha}`
@@ -1369,7 +1371,7 @@ export async function tickFixRun(input: {
     // (older builds), treat committed items as production-ready once the merge
     // deploy is READY — this lets us generate Fix Receipts for already-live fixes.
     const committedQueue =
-      run.mergedByCustomer || run.mergedAt
+      run.mergedByCustomer
         ? run.items
             .filter((i) => i.status === 'committed')
             .sort((a, b) => a.position - b.position)
@@ -1452,7 +1454,7 @@ export async function tickFixRun(input: {
           (!canPollDeploy || prod.pending !== false) &&
           (elapsed >= PROD_DEPLOY_WAIT_TIMEOUT_MS ||
             (Number.isFinite(sinceMerge) && sinceMerge >= PROD_DEPLOY_WAIT_TIMEOUT_MS))
-        if (assumeReady && (run.mergedByCustomer || run.mergedAt)) {
+        if (assumeReady && run.mergedByCustomer) {
           run.prevContents = {
             ...run.prevContents,
             [PROD_DEPLOY_READY_KEY]: '1',
