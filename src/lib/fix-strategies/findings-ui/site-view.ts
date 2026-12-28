@@ -190,7 +190,7 @@ export function shortDateTime(iso: string): string {
 }
 
 /**
- * Next weekly crawl. Mirrors the schedule in vercel.json (Mondays 07:00 UTC);
+ * Next weekly crawl. Mirrors the pg_cron job (Mondays from 07:00 UTC);
  * site-view.test.ts fails if that schedule changes.
  */
 export function nextScheduledCrawl(nowMs: number = Date.now()): Date {

@@ -6,7 +6,7 @@
  * - Applies plan page limit; capped runs are partial with plan_page_limit named.
  * - Selective render stays in the crawl orchestrator (no render of pages that
  *   do not need it).
- * - Skip when last two *scheduled* crawls failed; report why.
+ * - After two failed scheduled crawls in a row, skip one week, then try again.
  * - Drain ticks until complete/partial with finished_at — never leave running.
  * - Resolution only for URLs assessed in that run (orchestrator contract).
  */
@@ -48,6 +48,12 @@ export function utcWeekStartMs(nowMs: number = Date.now()): number {
   )
 }
 
+/**
+ * Two failures in a row pause a site for one weekly slot. It must expire: a
+ * permanent skip left a site without a scheduled crawl from Oct to Dec 2026.
+ */
+export const SCHEDULED_FAILURE_PAUSE_MS = 10 * 24 * 60 * 60 * 1000
+
 export type ScheduledSkipReason =
   | 'already_ran_this_week'
   | 'in_progress_this_week'
@@ -65,7 +71,7 @@ export type ScheduledSiteDecision =
  * `scheduledRuns` must be newest-first (as listRunsForSite returns).
  */
 export function decideScheduledRecrawl(
-  scheduledRuns: CrawlRunRecord[],
+  scheduledRuns: Array<Pick<CrawlRunRecord, 'id' | 'status' | 'createdAt' | 'errorDetail'>>,
   nowMs: number = Date.now(),
 ): ScheduledSiteDecision {
   const weekStart = utcWeekStartMs(nowMs)
@@ -101,7 +107,8 @@ export function decideScheduledRecrawl(
   const lastTwo = scheduledRuns.slice(0, 2)
   if (
     lastTwo.length >= 2 &&
-    lastTwo.every((r) => r.status === 'failed')
+    lastTwo.every((r) => r.status === 'failed') &&
+    nowMs - Date.parse(lastTwo[0].createdAt) < SCHEDULED_FAILURE_PAUSE_MS
   ) {
     const reasons = lastTwo
       .map((r) => r.errorDetail || r.status)
@@ -109,7 +116,7 @@ export function decideScheduledRecrawl(
     return {
       action: 'skip',
       reason: 'two_consecutive_scheduled_failures',
-      detail: `Last two scheduled crawls failed — skipping rather than retrying indefinitely (${reasons}).`,
+      detail: `Last two scheduled crawls failed — pausing this week, retrying next week (${reasons}).`,
     }
   }
 

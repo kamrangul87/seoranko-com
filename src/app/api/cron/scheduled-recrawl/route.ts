@@ -1,5 +1,8 @@
 /**
- * Change Monitoring 3.3 — weekly scheduled recrawl (Hobby-safe: once weekly).
+ * Change Monitoring 3.3 — weekly scheduled recrawl.
+ *
+ * Called by pg_cron (seoranko-scheduled-recrawl) every 15 minutes on Mondays from
+ * 07:00 UTC. Each call takes sites that haven't run this week, a few at a time.
  *
  * Auth: Authorization: Bearer $CRON_SECRET
  * Optional: ?domain=autodun.com to limit to one host (acceptance / ops).
@@ -7,12 +10,16 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { runAsBackgroundDbWork } from '@/lib/supabase/db-egress-background'
-import { createSupabaseJsClient } from '@/lib/supabase/js-client'
 import { requireCronSecret } from '@/lib/cron-auth'
 import {
   runScheduledRecrawlForSite,
   runScheduledRecrawlPass,
 } from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl'
+import {
+  loadRecrawlState,
+  orderRecrawlCandidates,
+  type RecrawlSite,
+} from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl-due'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import { summarizePartialCoverage } from '@/lib/fix-strategies/findings-ui/crawl/partial-coverage'
 
@@ -63,25 +70,23 @@ async function handle(req: NextRequest) {
     )
   }
 
-  const supabase = createSupabaseJsClient(url, key)
-  const { data: sites, error } = await supabase
-    .from('connected_sites')
-    .select('id, user_id, domain')
-    .order('created_at', { ascending: true })
-    .limit(100)
-
-  if (error) {
-    return NextResponse.json(
-      { ok: false, error: error.message },
-      { status: 500 },
-    )
+  const nowMs = Date.now()
+  let candidates: RecrawlSite[]
+  try {
+    const { sites, runs } = await loadRecrawlState(nowMs)
+    // A named domain is an explicit ops request; its own rules still apply below.
+    candidates = domainFilter ? sites : orderRecrawlCandidates(sites, runs, nowMs)
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err)
+    console.error('[scheduled-recrawl]', { error })
+    return NextResponse.json({ ok: false, error }, { status: 500 })
   }
 
-  const inputs = (sites ?? []).map((s) => {
-    const domain = String(s.domain).replace(/^www\./, '')
+  const inputs = candidates.map((s) => {
+    const domain = s.domain.replace(/^www\./, '')
     return {
-      siteId: String(s.id),
-      userId: String(s.user_id),
+      siteId: s.id,
+      userId: s.userId,
       origin: `https://${domain}`,
       detectOnly: false as const,
     }

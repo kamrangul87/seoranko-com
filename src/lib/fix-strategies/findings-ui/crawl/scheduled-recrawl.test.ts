@@ -115,7 +115,7 @@ describe('decideScheduledRecrawl', () => {
     }
   })
 
-  it('skips when last two scheduled crawls failed (any week)', () => {
+  it('skips one week after two failed scheduled crawls, then retries', () => {
     const d = decideScheduledRecrawl(
       [
         baseRun({
@@ -139,6 +139,11 @@ describe('decideScheduledRecrawl', () => {
       expect(d.detail).toMatch(/timeout/)
       expect(d.detail).toMatch(/dns/)
     }
+    const failures = [
+      baseRun({ id: 'f2', status: 'failed', createdAt: '2026-09-21T08:00:00.000Z' }),
+      baseRun({ id: 'f1', status: 'failed', createdAt: '2026-09-14T08:00:00.000Z' }),
+    ]
+    expect(decideScheduledRecrawl(failures, Date.parse('2026-10-05T07:00:00.000Z')).action).toBe('run')
   })
 
   it('allows a new week after a prior-week complete', () => {

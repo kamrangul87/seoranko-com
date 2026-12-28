@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -98,11 +98,14 @@ describe('crawl facts', () => {
     expect(sinceLastCrawl({ ...w, previousRunId: null } as unknown as WhatChangedDigestUi)).toBeNull()
     expect(sinceLastCrawl({ ...w, previousRunId: 'r' } as unknown as WhatChangedDigestUi)!.map((c) => c.count)).toEqual([1, 0, 2, 3])
   })
-  it('shows the next crawl that vercel.json really schedules', () => {
-    const cfg = JSON.parse(readFileSync(path.resolve(__dirname, '../../../../vercel.json'), 'utf8')) as {
-      crons: Array<{ path: string; schedule: string }>
-    }
-    expect(cfg.crons.find((c) => c.path === '/api/cron/scheduled-recrawl')?.schedule).toBe('0 7 * * 1')
+  it('shows the next crawl that pg_cron really schedules', () => {
+    const dir = path.resolve(__dirname, '../../../../supabase/migrations')
+    const latest = readdirSync(dir)
+      .sort()
+      .map((f) => readFileSync(path.join(dir, f), 'utf8'))
+      .filter((sql) => sql.includes("'seoranko-scheduled-recrawl',"))
+      .pop()
+    expect(latest).toMatch(/'seoranko-scheduled-recrawl',\s+'\*\/15 7-23 \* \* 1'/)
     for (const [now, next] of [
       ['2026-12-28T06:59:00Z', '2026-12-28T07:00:00.000Z'],
       ['2026-12-28T07:00:00Z', '2027-01-04T07:00:00.000Z'],
