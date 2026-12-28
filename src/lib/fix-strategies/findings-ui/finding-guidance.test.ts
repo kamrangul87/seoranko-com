@@ -133,3 +133,24 @@ describe('live re-check ("May already be fixed: recrawl to confirm")', () => {
     expect(await recheckFindingLive({ ...noindexLink, kind: 'head/meta-description' }, page(null))).toBeNull()
   })
 })
+
+describe('finding detail evidence', () => {
+  it('shows only rows from the finding\'s latest run about its own pages', async () => {
+    const { evidenceAboutThisFinding } = await import('./map-persisted')
+    const row = {
+      pageUrl: `${O}/wardrobes/`,
+      lastSeenRunId: 'run-now',
+      evidenceValues: { memberUrls: [`${O}/wardrobes/`, `${O}/wardrobes/page/2/`] },
+    }
+    const ev = (runId: string, pageUrl: string | null, verdict: string) => ({
+      id: `${runId}-${verdict}`, findingId: 'f', runId, topicId: '1', verdict, detail: '', pageUrl,
+    })
+    const kept = evidenceAboutThisFinding(row as never, [
+      ev('run-old', `${O}/wardrobes/`, 'deliberate-utility-noindex'),
+      ev('run-now', `${O}/product/sofa/`, 'deliberate-utility-noindex'),
+      ev('run-now', null, 'healthy-200'),
+      ev('run-now', `${O}/wardrobes/page/2/`, 'healthy-200'),
+    ] as never)
+    expect(kept.map((e) => `${e.runId}|${e.pageUrl}`)).toEqual([`run-now|${O}/wardrobes/page/2/`])
+  })
+})

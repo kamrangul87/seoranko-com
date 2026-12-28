@@ -25,6 +25,28 @@ export type ResolutionCandidate = {
   topicId: string
   kind: string
   pageUrl: string | null
+  /**
+   * Link findings (broken-internal-link/*): the linked page. Its status is
+   * the evidence, so the run must have fetched it — the linking page alone
+   * is not enough (a target topic 1 answered "not checked" would resolve).
+   */
+  targetUrl?: string | null
+}
+
+/** Link-target URL from stored evidence, for link findings only. */
+export function linkTargetForResolution(
+  kind: string,
+  pageUrl: string | null,
+  evidenceValues: Record<string, unknown> | null | undefined,
+): string | null {
+  if (!kind.startsWith('broken-internal-link/') && kind !== 'internal-links/broken') return null
+  const href = evidenceValues?.href
+  if (typeof href !== 'string' || !href) return null
+  try {
+    return new URL(href, pageUrl ?? undefined).href
+  } catch {
+    return null
+  }
 }
 
 export type ResolutionDecision = {
@@ -84,8 +106,27 @@ export function decideFindingResolution(input: {
     }
   }
 
+  // Link findings: this run must also have fetched the link target and got
+  // a definite answer (2xx page, or a confirmed 4xx). Otherwise topic 1 had
+  // no current evidence for it — "not re-checked", never resolved.
+  let targetStatus: number | null = null
+  if (refetched && finding.targetUrl) {
+    const want = normUrl(finding.targetUrl)
+    const t = input.jobs.find(
+      (j) => normUrl(j.url) === want || (j.finalUrl != null && normUrl(j.finalUrl) === want),
+    )
+    targetStatus = t?.httpStatus ?? null
+    const fetchedOk = t != null && t.status === 'crawled' && targetStatus != null && targetStatus >= 200 && targetStatus < 300
+    const confirmedGone = t != null && t.status === 'failed' && (targetStatus === 404 || targetStatus === 410)
+    if (!fetchedOk && !confirmedGone) {
+      refetched = false
+      detail = `link target ${finding.targetUrl} was not fetched by this run — not re-checked`
+    }
+  }
+
   const evidence = {
     runId: input.runId,
+    ...(finding.targetUrl ? { targetUrl: finding.targetUrl, targetStatus } : {}),
     source: check.source,
     sourceUrl: check.sourceUrl,
     httpStatus: check.httpStatus,
