@@ -71,3 +71,49 @@ export function fixesStateFor(input: {
   }
   return { kind: 'not_connected', label: NOT_CONNECTED_LABEL }
 }
+
+export type FixMySiteCard =
+  | { kind: 'ready'; message: null; showButton: true }
+  | { kind: 'nothing_to_fix'; message: string; showButton: false }
+  | { kind: 'platform_unsupported'; message: string; showButton: false; platform: SitePlatform }
+  | { kind: 'connect_github'; message: string; showButton: false }
+
+export const NOTHING_TO_FIX_MESSAGE = 'Nothing to fix automatically right now.'
+export const CONNECT_GITHUB_MESSAGE =
+  'Connect GitHub for this site in Settings so Fix my site can open a pull request.'
+
+export function platformUnsupportedMessage(platform: SitePlatform): string {
+  return `Automatic fixes aren't available for ${PLATFORM_NAMES[platform]} sites yet. SEORANKO audits this site and shows you what to change.`
+}
+
+/**
+ * Audit page "Fix my site" card. Follows the site: a hosted CMS (detected
+ * from its HTML or its connection) is never told to connect GitHub; only a
+ * GitHub-hostable site (static, Next.js and the like) that isn't connected
+ * is. With nothing fixable there is no disabled "0 fixes" button.
+ */
+export function fixMySiteCard(input: {
+  connectionCmsType: string | null
+  detectedPlatform: string | null
+  readyCount: number
+}): FixMySiteCard {
+  const state = fixesStateFor({
+    connectionCmsType: input.connectionCmsType,
+    detectedPlatform: asPlatform(input.detectedPlatform),
+  })
+  if (state.kind === 'unsupported') {
+    return {
+      kind: 'platform_unsupported',
+      platform: state.platform,
+      message: platformUnsupportedMessage(state.platform),
+      showButton: false,
+    }
+  }
+  if (state.kind === 'not_connected') {
+    return { kind: 'connect_github', message: CONNECT_GITHUB_MESSAGE, showButton: false }
+  }
+  if (input.readyCount <= 0) {
+    return { kind: 'nothing_to_fix', message: NOTHING_TO_FIX_MESSAGE, showButton: false }
+  }
+  return { kind: 'ready', message: null, showButton: true }
+}

@@ -250,6 +250,8 @@ export type FindingsListResponse = {
     postCrawlPhase?: string | null
     /** Post-crawl checks that did not run ("Complete with errors"). */
     postCrawlErrors?: Array<{ phase: string; reason: string }>
+    /** Platform seen in the site's HTML on this crawl (e.g. 'wordpress'). */
+    detectedPlatform?: string | null
   } | null
   /** Present when the latest run is terminal — CM Stage 4. */
   whatChanged?: WhatChangedDigestUi | null
