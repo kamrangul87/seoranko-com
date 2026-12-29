@@ -199,6 +199,8 @@ export type WhatChangedDigestUi = {
 export type FindingsListResponse = {
   origin: string
   crawledAt: string | null
+  /** When the scheduler crawls this site next (crawl_schedule). Null = no date. */
+  nextCrawlAt?: string | null
   demo: boolean
   siteId: string | null
   /**

@@ -1,10 +1,9 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createMemoryFindingsStore,
   decideScheduledRecrawl,
   resetMemoryFindingsStore,
   runScheduledRecrawlForSite,
-  utcWeekStartMs,
   useMemoryFindingsStore,
   type CrawlRunRecord,
 } from './index'
@@ -61,251 +60,128 @@ function baseRun(
   }
 }
 
-describe('utcWeekStartMs', () => {
-  it('returns Monday 00:00 UTC for a Wednesday', () => {
-    // 2026-09-30 is Wednesday
-    const wed = Date.parse('2026-09-30T15:00:00.000Z')
-    expect(new Date(utcWeekStartMs(wed)).toISOString()).toBe(
-      '2026-09-28T00:00:00.000Z',
-    )
-  })
-})
+const NOW = Date.parse('2026-09-30T12:00:00.000Z')
+const DUE = '2026-09-30T11:45:00.000Z'
 
 describe('decideScheduledRecrawl', () => {
-  const weekStart = Date.parse('2026-09-28T00:00:00.000Z')
-  const midWeek = Date.parse('2026-09-30T12:00:00.000Z')
-
-  it('runs when no prior scheduled crawls', () => {
-    expect(decideScheduledRecrawl([], midWeek)).toEqual({ action: 'run' })
+  it('runs when the date has passed, on any day of the week', () => {
+    expect(decideScheduledRecrawl([], DUE, NOW)).toEqual({ action: 'run' })
+    const done = baseRun({ id: 'r', status: 'complete', createdAt: '2026-09-28T08:00:00.000Z' })
+    expect(decideScheduledRecrawl([done], DUE, NOW)).toEqual({ action: 'run' })
   })
 
-  it('skips when a scheduled crawl already finished this UTC week', () => {
-    const d = decideScheduledRecrawl(
-      [
-        baseRun({
-          id: 'r1',
-          status: 'partial',
-          createdAt: new Date(weekStart + 3600_000).toISOString(),
-          finishedAt: new Date(weekStart + 7200_000).toISOString(),
-        }),
-      ],
-      midWeek,
-    )
-    expect(d.action).toBe('skip')
-    if (d.action === 'skip') {
-      expect(d.reason).toBe('already_ran_this_week')
+  it('waits until the date, and never runs without one', () => {
+    for (const at of ['2026-09-30T12:00:01.000Z', null, undefined]) {
+      expect(decideScheduledRecrawl([], at, NOW)).toMatchObject({ action: 'skip', reason: 'not_due' })
     }
   })
 
-  it('skips when a scheduled crawl is still running this week', () => {
-    const d = decideScheduledRecrawl(
-      [
-        baseRun({
-          id: 'r-open',
-          status: 'running',
-          createdAt: new Date(weekStart + 1000).toISOString(),
-          finishedAt: null,
-        }),
-      ],
-      midWeek,
-    )
-    expect(d.action).toBe('skip')
-    if (d.action === 'skip') {
-      expect(d.reason).toBe('in_progress_this_week')
-    }
+  it('continues an unfinished scheduled crawl instead of starting another', () => {
+    const open = baseRun({ id: 'r-open', status: 'running', createdAt: '2026-09-30T11:00:00.000Z' })
+    expect(decideScheduledRecrawl([open], DUE, NOW)).toMatchObject({ action: 'skip', reason: 'in_progress' })
   })
 
-  it('skips one week after two failed scheduled crawls, then retries', () => {
-    const d = decideScheduledRecrawl(
-      [
-        baseRun({
-          id: 'f2',
-          status: 'failed',
-          createdAt: '2026-09-21T08:00:00.000Z',
-          errorDetail: 'timeout',
-        }),
-        baseRun({
-          id: 'f1',
-          status: 'failed',
-          createdAt: '2026-09-14T08:00:00.000Z',
-          errorDetail: 'dns',
-        }),
-      ],
-      midWeek,
-    )
-    expect(d.action).toBe('skip')
-    if (d.action === 'skip') {
-      expect(d.reason).toBe('two_consecutive_scheduled_failures')
-      expect(d.detail).toMatch(/timeout/)
-      expect(d.detail).toMatch(/dns/)
-    }
+  it('skips one crawl after two failures, then retries', () => {
     const failures = [
-      baseRun({ id: 'f2', status: 'failed', createdAt: '2026-09-21T08:00:00.000Z' }),
-      baseRun({ id: 'f1', status: 'failed', createdAt: '2026-09-14T08:00:00.000Z' }),
+      baseRun({ id: 'f2', status: 'failed', createdAt: '2026-09-23T08:00:00.000Z', errorDetail: 'timeout' }),
+      baseRun({ id: 'f1', status: 'failed', createdAt: '2026-09-16T08:00:00.000Z', errorDetail: 'dns' }),
     ]
-    expect(decideScheduledRecrawl(failures, Date.parse('2026-10-05T07:00:00.000Z')).action).toBe('run')
-  })
-
-  it('allows a new week after a prior-week complete', () => {
-    const d = decideScheduledRecrawl(
-      [
-        baseRun({
-          id: 'old',
-          status: 'complete',
-          createdAt: '2026-09-21T08:00:00.000Z',
-          finishedAt: '2026-09-21T08:30:00.000Z',
-        }),
-      ],
-      midWeek,
-    )
-    expect(d).toEqual({ action: 'run' })
+    const d = decideScheduledRecrawl(failures, DUE, NOW)
+    expect(d).toMatchObject({ action: 'skip', reason: 'two_consecutive_scheduled_failures' })
+    expect(d.action === 'skip' && d.detail).toMatch(/timeout; dns/)
+    expect(decideScheduledRecrawl(failures, '2026-10-07T11:45:00.000Z', Date.parse('2026-10-07T12:00:00Z')).action).toBe('run')
   })
 })
 
-describe('runScheduledRecrawlForSite (quota + week skip)', () => {
+describe('runScheduledRecrawlForSite', () => {
   beforeEach(() => {
     resetMemoryFindingsStore()
     useMemoryFindingsStore()
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
+  afterEach(() => vi.restoreAllMocks())
 
-  it('skips a second scheduled start in the same UTC week', async () => {
+  const site = (origin = 'https://shop.seoranko-demo.com') => ({ siteId: 'site-q', userId: 'user-q', origin, nextCrawlAt: DUE as string | null })
+  function setup() {
+    const moves: Array<{ from: string; to: string | null; reason: string | null }> = []
+    const reserve = vi.fn(async () => ({ allowed: true, blockedReason: null as string | null, count: 1 }))
+    const release = vi.fn(async () => undefined)
     const store = createMemoryFindingsStore()
-    const weekStart = utcWeekStartMs(
-      Date.parse('2026-09-30T12:00:00.000Z'),
-    )
-    // Seed a finished scheduled run this week without network.
-    const seeded = await store.createRun({
-      siteId: 'site-a',
-      userId: 'user-a',
-      origin: 'https://example.com',
-      trigger: 'scheduled',
-    })
-    await store.updateRun(seeded.id, {
-      status: 'partial',
-      finishedAt: new Date(weekStart + 3_600_000).toISOString(),
-      isPartial: true,
-      coverageNotes: [
-        {
-          code: 'plan_page_limit',
-          detail: '25 of 80 pages crawled — Free plan limit',
+    const opts = {
+      store,
+      nowMs: NOW,
+      reserve,
+      release,
+      dailyLimit: 1,
+      maxPages: 25,
+      planLabel: 'Free',
+      everyDays: 7,
+      resolves: async () => true,
+      storageCheck: async (): Promise<unknown> => null,
+      schedule: {
+        save: async () => undefined,
+        move: async (_id: string, from: string, p: { nextCrawlAt: string | null; skipReason: string | null }) => {
+          moves.push({ from, to: p.nextCrawlAt, reason: p.skipReason })
+          return true
         },
-      ],
-      urlCap: 25,
-      urlsFound: 80,
-      urlsDiscovered: 25,
-      urlsCrawled: 25,
-    })
-    // createRun sets createdAt=now; patch by re-writing via update isn't enough
-    // for createdAt. Re-seed by mutating memory through a second create then
-    // rely on decide logic via injected nowMs — instead insert with backdated
-    // createdAt by updating the in-memory map through get+manual is hard.
-    // Work around: call decide directly on listed runs after forcing createdAt.
-    const listed = await store.listRunsForSite('site-a')
-    // Force createdAt into this week on the record (memory store keeps object refs).
-    ;(listed[0] as CrawlRunRecord).createdAt = new Date(
-      weekStart + 1000,
-    ).toISOString()
-    ;(listed[0] as CrawlRunRecord).trigger = 'scheduled'
-
-    const reserve = vi.fn(async () => ({
-      allowed: true,
-      blockedReason: null,
-      count: 1,
-    }))
-
-    const second = await runScheduledRecrawlForSite(
-      {
-        siteId: 'site-a',
-        userId: 'user-a',
-        origin: 'https://example.com',
       },
-      {
-        store,
-        nowMs: Date.parse('2026-09-30T12:00:00.000Z'),
-        reserve,
-        maxPages: 25,
-        planLabel: 'Free',
-      },
-    )
-
-    expect(second.decision.action).toBe('skip')
-    if (second.decision.action === 'skip') {
-      expect(second.decision.reason).toBe('already_ran_this_week')
     }
-    expect(reserve).not.toHaveBeenCalled()
+    return { moves, reserve, release, store, opts }
+  }
+  const daysAhead = (iso: string | null) => (Date.parse(iso!) - NOW) / 86_400_000
+
+  it('does nothing before the date', async () => {
+    const t = setup()
+    const r = await runScheduledRecrawlForSite({ ...site(), nextCrawlAt: '2026-10-01T00:00:00.000Z' }, t.opts)
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'not_due' })
+    expect(t.reserve).not.toHaveBeenCalled()
+    expect(t.moves).toEqual([])
   })
 
-  it('respects crawl quota and does not start when reservation is denied', async () => {
-    const store = createMemoryFindingsStore()
-    const reserve = vi.fn(async () => ({
-      allowed: false,
-      blockedReason: 'Daily crawl quota reached (1 starts / UTC day).',
-      count: 1,
-    }))
-
-    const result = await runScheduledRecrawlForSite(
-      {
-        siteId: 'site-q',
-        userId: 'user-q',
-        origin: 'https://example.com',
-      },
-      {
-        store,
-        nowMs: Date.parse('2026-09-30T12:00:00.000Z'),
-        reserve,
-        dailyLimit: 1,
-        maxPages: 25,
-        planLabel: 'Free',
-      },
-    )
-
-    expect(result.decision.action).toBe('skip')
-    if (result.decision.action === 'skip') {
-      expect(result.decision.reason).toBe('crawl_quota')
-      expect(result.decision.detail).toMatch(/quota/i)
-    }
-    const runs = await store.listRunsForSite('site-q')
-    expect(runs).toHaveLength(0)
+  it('daily quota used up: no crawl, and the next try is tomorrow, not in a week', async () => {
+    const t = setup()
+    t.reserve.mockResolvedValue({ allowed: false, blockedReason: 'Daily crawl quota reached.', count: 1 })
+    const r = await runScheduledRecrawlForSite(site(), t.opts)
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'crawl_quota' })
+    expect(await t.store.listRunsForSite('site-q')).toHaveLength(0)
+    expect(daysAhead(t.moves[0].to)).toBeLessThan(2)
   })
 
-  it('skips after two consecutive scheduled failures and reports why', async () => {
-    const store = createMemoryFindingsStore()
-    for (const [id, detail] of [
-      ['a', 'upstream 503'],
-      ['b', 'dns failure'],
-    ] as const) {
-      const r = await store.createRun({
-        siteId: 'site-fail',
-        userId: 'u',
-        origin: 'https://example.com',
-        trigger: 'scheduled',
-      })
-      await store.updateRun(r.id, {
-        status: 'failed',
-        finishedAt: new Date().toISOString(),
-        errorDetail: detail,
-      })
-      const listed = await store.listRunsForSite('site-fail')
-      const row = listed.find((x) => x.id === r.id)!
-      row.trigger = 'scheduled'
-      row.createdAt = id === 'a' ? '2026-09-21T08:00:00.000Z' : '2026-09-14T08:00:00.000Z'
-      void id
-    }
+  it('another call took it first: nothing starts and the quota is given back', async () => {
+    const t = setup()
+    t.opts.schedule.move = async () => false
+    const r = await runScheduledRecrawlForSite(site(), t.opts)
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'taken_by_another_call' })
+    expect(t.release).toHaveBeenCalledTimes(1)
+    expect(await t.store.listRunsForSite('site-q')).toHaveLength(0)
+  })
 
-    // Ensure newest-first order for decide (listRunsForSite is created_at desc —
-    // our backdated createdAt may not re-sort Map iteration). Sort manually via
-    // decide on filtered list:
-    const scheduled = (await store.listRunsForSite('site-fail'))
-      .filter((r) => r.trigger === 'scheduled')
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    const d = decideScheduledRecrawl(
-      scheduled,
-      Date.parse('2026-09-30T12:00:00.000Z'),
-    )
-    expect(d.action).toBe('skip')
-    if (d.action === 'skip') {
-      expect(d.reason).toBe('two_consecutive_scheduled_failures')
-      expect(d.detail).toMatch(/503|dns/i)
-    }
+  it('waits for a manual crawl of the same site', async () => {
+    const t = setup()
+    await t.store.createRun({ siteId: 'site-q', userId: 'user-q', origin: site().origin, trigger: 'manual' })
+    const r = await runScheduledRecrawlForSite(site(), t.opts)
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'crawl_active' })
+    expect(daysAhead(t.moves[0].to)).toBeCloseTo(30 / 1440)
+  })
+
+  it('never crawls a placeholder domain, whatever its date says', async () => {
+    const t = setup()
+    const resolves = vi.fn(async () => true)
+    const r = await runScheduledRecrawlForSite(site('https://safety-check.example'), { ...t.opts, resolves })
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'placeholder_domain' })
+    expect(resolves).not.toHaveBeenCalled()
+    expect(t.reserve).not.toHaveBeenCalled()
+  })
+
+  it('skips a domain without DNS, says so once, and looks again next time', async () => {
+    const t = setup()
+    const opts = { ...t.opts, resolves: async () => false }
+    const r = await runScheduledRecrawlForSite(site(), opts)
+    expect(r.decision).toMatchObject({ action: 'skip', reason: 'does_not_resolve' })
+    expect(t.moves[0].reason).toBe('does_not_resolve')
+    expect(daysAhead(t.moves[0].to)).toBeGreaterThan(6)
+    await runScheduledRecrawlForSite({ ...site(), skipReason: 'does_not_resolve' }, opts)
+    expect(console.info).toHaveBeenCalledTimes(1)
   })
 })

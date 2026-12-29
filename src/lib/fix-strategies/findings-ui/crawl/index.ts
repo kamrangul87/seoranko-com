@@ -109,7 +109,6 @@ export {
 export type { FixPrRef, RegressionReport } from './regression-report'
 
 export {
-  utcWeekStartMs,
   decideScheduledRecrawl,
   drainCrawlRunToTerminal,
   runScheduledRecrawlForSite,

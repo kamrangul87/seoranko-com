@@ -24,13 +24,14 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
     useMemoryFindingsStore()
   })
 
-  it('runs once to complete/partial with finished_at; second same-week call skips', async () => {
+  it('runs once to complete/partial with finished_at; a second call before the next date skips', async () => {
     const store = createMemoryFindingsStore()
     const site = {
       siteId: null as string | null,
       userId: 'live-acceptance-user',
       origin: 'https://autodun.com',
       detectOnly: true,
+      nextCrawlAt: new Date().toISOString() as string | null,
     }
 
     // Bypass durable quota in live agent VMs without SERVICE_ROLE; production
@@ -93,7 +94,7 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
       ).toBe(true)
     }
 
-    const second = await runScheduledRecrawlForSite(site, {
+    const second = await runScheduledRecrawlForSite({ ...site, nextCrawlAt: new Date(Date.now() + 86_400_000).toISOString() }, {
       store,
       reserve,
       release,
@@ -105,7 +106,7 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
     console.log(
       JSON.stringify(
         {
-          acceptance: 'autodun-scheduled-second-same-week',
+          acceptance: 'autodun-scheduled-second-before-next-date',
           decision: second.decision,
           runId: second.runId ?? null,
         },
@@ -116,7 +117,7 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
 
     expect(second.decision.action).toBe('skip')
     if (second.decision.action === 'skip') {
-      expect(second.decision.reason).toBe('already_ran_this_week')
+      expect(second.decision.reason).toBe('not_due')
     }
     expect(second.runId).toBeUndefined()
   }, 300_000)

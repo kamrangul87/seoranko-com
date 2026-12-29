@@ -7,7 +7,7 @@ import {
   findingTone,
   groupProblems,
   leftAloneText,
-  nextScheduledCrawl,
+  nextCrawlText,
   plainDuration,
   sinceLastCrawl,
   siteVerdict,
@@ -98,20 +98,17 @@ describe('crawl facts', () => {
     expect(sinceLastCrawl({ ...w, previousRunId: null } as unknown as WhatChangedDigestUi)).toBeNull()
     expect(sinceLastCrawl({ ...w, previousRunId: 'r' } as unknown as WhatChangedDigestUi)!.map((c) => c.count)).toEqual([1, 0, 2, 3])
   })
-  it('shows the next crawl that pg_cron really schedules', () => {
+  it('shows the date the scheduler uses, and pg_cron runs every day', () => {
     const dir = path.resolve(__dirname, '../../../../supabase/migrations')
     const latest = readdirSync(dir)
       .sort()
       .map((f) => readFileSync(path.join(dir, f), 'utf8'))
       .filter((sql) => sql.includes("'seoranko-scheduled-recrawl',"))
       .pop()
-    expect(latest).toMatch(/'seoranko-scheduled-recrawl',\s+'\*\/15 7-23 \* \* 1'/)
-    for (const [now, next] of [
-      ['2026-12-28T06:59:00Z', '2026-12-28T07:00:00.000Z'],
-      ['2026-12-28T07:00:00Z', '2027-01-04T07:00:00.000Z'],
-      ['2026-12-27T23:00:00Z', '2026-12-28T07:00:00.000Z'],
-    ]) {
-      expect(nextScheduledCrawl(Date.parse(now)).toISOString()).toBe(next)
-    }
+    expect(latest).toMatch(/'seoranko-scheduled-recrawl',\s+'\*\/15 \* \* \* \*'/)
+    const now = Date.parse('2026-12-29T12:00:00Z')
+    expect(nextCrawlText(null, now)).toBeNull()
+    expect(nextCrawlText('2026-12-29T11:59:00Z', now)).toMatch(/starting soon/)
+    expect(nextCrawlText('2027-01-05T09:15:00Z', now)).toMatch(/^Next automatic crawl: .*5.*\.$/)
   })
 })
