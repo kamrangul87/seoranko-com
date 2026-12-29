@@ -48,24 +48,24 @@ describe('registerGscPropertiesForUser', () => {
 
     const result = await registerGscPropertiesForUser(client, {
       userId: 'user-1',
-      propertyUrls: ['sc-domain:ev.example.com', 'https://unknown.example.org/'],
+      propertyUrls: ['sc-domain:ev.demobrand.com', 'https://unknown.example.org/'],
       refreshTokenEncrypted: 'enc:v1:test',
-      allowedPropertyUrls: new Set(['sc-domain:ev.example.com']),
+      allowedPropertyUrls: new Set(['sc-domain:ev.demobrand.com']),
     })
 
     expect(result.registered).toHaveLength(1)
-    expect(result.registered[0]?.domain).toBe('ev.example.com')
+    expect(result.registered[0]?.domain).toBe('ev.demobrand.com')
     expect(result.registered[0]?.createdSite).toBe(true)
     expect(result.skipped).toHaveLength(1)
     expect(result.skipped[0]?.reason).toMatch(/Not a verified/)
     expect(upserted[0]).toMatchObject({
       site_id: 'site-new',
-      property_url: 'sc-domain:ev.example.com',
+      property_url: 'sc-domain:ev.demobrand.com',
       status: 'active',
     })
     expect(insertedSites[0]).toMatchObject({
-      domain: 'ev.example.com',
-      brand: 'example',
+      domain: 'ev.demobrand.com',
+      brand: 'demobrand',
     })
   })
 

@@ -3,6 +3,7 @@
  */
 
 import * as Sentry from '@sentry/nextjs'
+import { isPlaceholderEmail } from '@/lib/placeholder-sites'
 
 export async function notifyE2eFailure(input: {
   runId: string
@@ -35,7 +36,7 @@ export async function notifyE2eFailure(input: {
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim()
-  if (apiKey && master) {
+  if (apiKey && master && !isPlaceholderEmail(master)) {
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -68,7 +69,7 @@ export async function notifyE2eFailure(input: {
       console.info('[e2e] resend error', e instanceof Error ? e.message : e)
     }
   } else {
-    console.info('[e2e] skip email — missing RESEND_API_KEY or MASTER_EMAIL')
+    console.info('[e2e] skip email — missing RESEND_API_KEY, or MASTER_EMAIL missing or a placeholder')
   }
 
   return { emailOk, sentryOk }

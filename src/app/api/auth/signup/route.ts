@@ -4,6 +4,7 @@ import { tryConsumeSignupSlot } from '@/lib/auth/signup-rate-limit'
 import { clientIpFromHeaders } from '@/lib/public-index-diagnosis/validate-domain'
 import { createSupabaseJsClient } from '@/lib/supabase/js-client'
 import { SEORANKO_FREE_PLAN, SEORANKO_PLANS } from '@/lib/stripe/plans'
+import { isPlaceholderEmail } from '@/lib/placeholder-sites'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,6 +57,11 @@ export async function POST(request: NextRequest) {
       { error: 'Please enter your real name (first and last).' },
       { status: 400 },
     )
+  }
+
+  // Reserved names never have a mailbox, so the confirmation would bounce.
+  if (isPlaceholderEmail(email)) {
+    return NextResponse.json({ error: 'Please enter an email address that can receive mail.' }, { status: 400 })
   }
 
   const ip = clientIpFromHeaders(request.headers)

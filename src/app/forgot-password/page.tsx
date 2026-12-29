@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { SeorankoWordmark } from '@/components/SeorankoLogo'
 import { TurnstileField, turnstileRequired } from '@/components/TurnstileField'
 import { passwordResetRedirectTo } from '@/lib/auth/password-recovery'
+import { isPlaceholderEmail } from '@/lib/placeholder-sites'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -21,6 +22,13 @@ export default function ForgotPasswordPage() {
 
     if (turnstileRequired() && !captchaToken) {
       setError('Please complete the security check.')
+      setLoading(false)
+      return
+    }
+
+    // Reserved names never have a mailbox.
+    if (isPlaceholderEmail(email)) {
+      setError('Please enter an email address that can receive mail.')
       setLoading(false)
       return
     }

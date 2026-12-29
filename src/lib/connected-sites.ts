@@ -1,3 +1,4 @@
+import { isPlaceholderDomain } from '@/lib/placeholder-sites'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // src/lib/connected-sites.ts
 // The user's real domains. Every diagnostic tool reads from here rather than
@@ -79,6 +80,10 @@ export async function addConnectedSite(
   // Reject anything that isn't plausibly a hostname.
   if (!cleanDomain || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(cleanDomain)) {
     return { success: false, error: 'Enter a valid domain, e.g. example.com or app.example.com' }
+  }
+
+  if (isPlaceholderDomain(cleanDomain)) {
+    return { success: false, error: `${cleanDomain} is a reserved name, so there is no live site to check.` }
   }
 
   const existing = await getConnectedSites(supabase, userId)
