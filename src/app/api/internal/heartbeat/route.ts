@@ -18,6 +18,7 @@ import { reconcileMissingOutcomes } from '@/lib/fix-strategies/findings-ui/fix-r
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import { recoverFailedRunsWithCheckedPages } from '@/lib/fix-strategies/findings-ui/crawl/page-findings'
 import { alertOverdueScheduledCrawls } from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl-due'
+import { alertOverdueMonitor } from '@/lib/monitor/run'
 import { checkStorageGuard } from '@/lib/fix-strategies/findings-ui/crawl/storage-budget'
 
 export const dynamic = 'force-dynamic'
@@ -63,6 +64,11 @@ async function heartbeat() {
       await alertOverdueScheduledCrawls()
     } catch (err) {
       console.error('[internal/heartbeat] overdue scheduled crawls', err)
+    }
+    try {
+      await alertOverdueMonitor()
+    } catch (err) {
+      console.error('[internal/heartbeat] overdue site checks', err)
     }
     // Supabase free plan: error + Sentry above 70 % of 500 MB.
     const storage = await checkStorageGuard()

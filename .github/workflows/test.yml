@@ -94,6 +94,7 @@ jobs:
           src/components/ui/
           src/lib/stripe/
           src/lib/fix-agent-e2e/
+          src/lib/monitor/
           src/lib/require-site-owner.test.ts
           src/lib/auth/fix-proof-middleware.test.ts
       - name: Tests must not modify tracked files

@@ -19,13 +19,33 @@ import { SEORANKO_PLANS, hasManageableSubscription, type SeorankoPlanId } from '
 
 export type PriceEnvVar = 'STRIPE_STARTER_PRICE_ID' | 'STRIPE_PRO_PRICE_ID' | 'STRIPE_AGENCY_PRICE_ID'
 
-/** The one table: Stripe price env var → plan + crawl pages per run. */
+/** Monitoring: how often, how many sites, how many pages (homepage included). */
+export type MonitorPlanLimits = { sites: number; everyDays: number; watchedPages: number }
+
+export const FREE_MONITOR_LIMITS: MonitorPlanLimits = { sites: 1, everyDays: 7, watchedPages: 3 }
+
+/** Not a selling point: stops one account from filling the shared schedule. */
+export const PAID_MONITOR_MAX_SITES = 50
+
+/** The one table: Stripe price env var → plan + crawl pages per run + monitoring. */
 export const PLAN_LIMITS_BY_PRICE_ENV: Readonly<
-  Record<PriceEnvVar, { planId: SeorankoPlanId; crawlPagesPerRun: number }>
+  Record<PriceEnvVar, { planId: SeorankoPlanId; crawlPagesPerRun: number; monitor: MonitorPlanLimits }>
 > = {
-  STRIPE_STARTER_PRICE_ID: { planId: 'seoranko_starter', crawlPagesPerRun: 100 },
-  STRIPE_PRO_PRICE_ID: { planId: 'seoranko_pro', crawlPagesPerRun: 500 },
-  STRIPE_AGENCY_PRICE_ID: { planId: 'seoranko_agency', crawlPagesPerRun: 2000 },
+  STRIPE_STARTER_PRICE_ID: {
+    planId: 'seoranko_starter',
+    crawlPagesPerRun: 100,
+    monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 5 },
+  },
+  STRIPE_PRO_PRICE_ID: {
+    planId: 'seoranko_pro',
+    crawlPagesPerRun: 500,
+    monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 10 },
+  },
+  STRIPE_AGENCY_PRICE_ID: {
+    planId: 'seoranko_agency',
+    crawlPagesPerRun: 2000,
+    monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 10 },
+  },
 }
 
 export type PlanLimits = {
@@ -35,6 +55,7 @@ export type PlanLimits = {
   isFree: boolean
   crawlPagesPerRun: number
   crawlRunsPerDay: number
+  monitor: MonitorPlanLimits
 }
 
 /** What getPlanLimits needs from a subscription. `null` = no subscription. */
@@ -60,6 +81,7 @@ export const FREE_PLAN_LIMITS: PlanLimits = Object.freeze({
   isFree: true,
   crawlPagesPerRun: FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree,
   crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDayFree,
+  monitor: FREE_MONITOR_LIMITS,
 }) as PlanLimits
 
 function paidLimits(env: PriceEnvVar): PlanLimits {
@@ -70,6 +92,7 @@ function paidLimits(env: PriceEnvVar): PlanLimits {
     isFree: false,
     crawlPagesPerRun: row.crawlPagesPerRun,
     crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed,
+    monitor: row.monitor,
   }
 }
 

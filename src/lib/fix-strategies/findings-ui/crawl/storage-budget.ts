@@ -28,7 +28,13 @@ export class StorageLimitError extends Error {
   }
 }
 
-export type StorageStatus = { dbBytes: number; limitBytes: number; pct: number }
+export type StorageStatus = {
+  dbBytes: number
+  limitBytes: number
+  pct: number
+  /** The site monitor's tables, part of dbBytes. */
+  monitorBytes?: number
+}
 
 export type StorageDeps = {
   status: () => Promise<StorageStatus>
@@ -41,8 +47,13 @@ export function supabaseStorageDeps(): StorageDeps {
       const { createServiceRoleClient } = await import('@/lib/supabase/service-role')
       const { data, error } = await createServiceRoleClient().rpc('crawl_storage_status')
       if (error) throw new Error(`crawl_storage_status: ${error.message}`)
-      const d = data as { db_bytes: number; limit_bytes: number; pct: number }
-      return { dbBytes: Number(d.db_bytes), limitBytes: Number(d.limit_bytes), pct: Number(d.pct) }
+      const d = data as { db_bytes: number; limit_bytes: number; pct: number; monitor_bytes?: number }
+      return {
+        dbBytes: Number(d.db_bytes),
+        limitBytes: Number(d.limit_bytes),
+        pct: Number(d.pct),
+        monitorBytes: Number(d.monitor_bytes ?? 0),
+      }
     },
     async cleanup(trigger) {
       const { createServiceRoleClient } = await import('@/lib/supabase/service-role')

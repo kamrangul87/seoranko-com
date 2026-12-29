@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { MonitorAlerts } from '@/components/MonitorAlerts'
 import { ButtonLink, Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -193,6 +194,8 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
           />
         </MetricRow>
       )}
+
+      <MonitorAlerts siteId={siteId} />
 
       {crawl?.status && !running && (
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
