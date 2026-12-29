@@ -28,7 +28,7 @@ export type RecoverableFilterInput = {
 function needsRecovery(r: RecoverableRunRow): boolean {
   const status = String(r.status || '')
   const phase = String(r.phase || '')
-  const mergedFlag = Boolean(r.mergedByCustomer) || Boolean(r.mergedAt)
+  const mergedFlag = Boolean(r.mergedByCustomer)
   const verifiedLive = Number(r.summary?.verifiedLive ?? 0)
   const committed = Number(r.summary?.committed ?? 0)
   const failedNeedsCheck =

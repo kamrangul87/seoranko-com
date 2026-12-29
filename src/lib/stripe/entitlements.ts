@@ -1,13 +1,13 @@
 /**
  * Launch entitlements for Fix Agent writes + crawl volume / page caps.
- * Source of truth: `subscriptions` (Stripe-synced). Master email bypasses
- * for dogfood. Do not use legacy `user_profiles.plan`.
+ * Source of truth: `subscriptions` (Stripe-synced), then `complimentary_plans`
+ * (an explicit grant made in a migration). No email decides a plan. Do not use legacy `user_profiles.plan`.
  */
 
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 import { getStripe } from './client'
-import { hasManageableSubscription } from './plans'
+import { SEORANKO_PLANS, hasManageableSubscription, type SeorankoPlanId } from './plans'
 import {
   getPlanLimits,
   planLimitsForPlanId,
@@ -29,9 +29,9 @@ export type EntitlementDenial = {
   }
 }
 
-export type EntitlementOk = { ok: true; reason: 'subscription' | 'master' }
+export type EntitlementOk = { ok: true; reason: 'subscription' | 'complimentary' }
 
-
+/** Product owner check for admin surfaces. Never used to decide a plan. */
 export function isMasterUserEmail(email: string | null | undefined): boolean {
   const master = process.env.MASTER_EMAIL?.trim().toLowerCase()
   if (!master || !email) return false
@@ -59,6 +59,30 @@ export async function loadSubscriptionEntitlement(
   return (data as SubscriptionEntitlementRow | null) ?? null
 }
 
+/**
+ * The user's active complimentary plan, or null. A failed or unrecognised read
+ * is logged and treated as no grant, so an error never hands out a paid plan.
+ */
+export async function loadComplimentaryPlan(userId: string): Promise<SeorankoPlanId | null> {
+  const { data, error } = await createServiceRoleClient()
+    .from('complimentary_plans')
+    .select('plan_id')
+    .eq('user_id', userId)
+    .is('revoked_at', null)
+    .maybeSingle()
+  if (error) {
+    console.error(`[entitlements] complimentary plan lookup failed for user=${userId} — ${error.message}`)
+    return null
+  }
+  const planId = (data as { plan_id?: string } | null)?.plan_id
+  if (!planId) return null
+  if (!(planId in SEORANKO_PLANS)) {
+    console.error(`[entitlements] unknown complimentary plan ${planId} for user=${userId}`)
+    return null
+  }
+  return planId as SeorankoPlanId
+}
+
 /** @deprecated Prefer loadSubscriptionEntitlement — kept for narrow status checks. */
 export async function loadSubscriptionStatus(
   userId: string,
@@ -71,12 +95,12 @@ export async function assertFixWriteEntitled(input: {
   userId: string
   email?: string | null
 }): Promise<EntitlementOk | EntitlementDenial> {
-  if (isMasterUserEmail(input.email)) {
-    return { ok: true, reason: 'master' }
-  }
   const row = await loadSubscriptionEntitlement(input.userId)
   if (hasManageableSubscription(row?.status)) {
     return { ok: true, reason: 'subscription' }
+  }
+  if (await loadComplimentaryPlan(input.userId)) {
+    return { ok: true, reason: 'complimentary' }
   }
   const paidPages = FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunPaidDefault
   return {
@@ -121,7 +145,7 @@ export async function stripePriceIdForSubscription(
  * Plan limits for a signed-in user — every server-side enforcement point
  * (crawl page cap, daily crawl starts) goes through here → getPlanLimits.
  *
- * - Master/dogfood email → Agency row of the same table.
+ * - Complimentary grant, without a paid subscription → that plan's row.
  * - Subscription lookup fails → free tier (fail closed), logged.
  * - Paid status → price ID from Stripe → getPlanLimits. Unknown price or a
  *   Stripe failure throws; callers surface it rather than guess a tier.
@@ -130,9 +154,6 @@ export async function planLimitsForUser(input: {
   userId: string
   email?: string | null
 }): Promise<PlanLimits> {
-  if (isMasterUserEmail(input.email)) {
-    return planLimitsForPlanId('seoranko_agency')
-  }
   let row: SubscriptionEntitlementRow | null
   try {
     row = await loadSubscriptionEntitlement(input.userId)
@@ -145,7 +166,8 @@ export async function planLimitsForUser(input: {
     return getPlanLimits(null)
   }
   if (!row || !hasManageableSubscription(row.status)) {
-    return getPlanLimits(null)
+    const complimentary = await loadComplimentaryPlan(input.userId)
+    return complimentary ? planLimitsForPlanId(complimentary) : getPlanLimits(null)
   }
 
   let stripePriceId: string | null

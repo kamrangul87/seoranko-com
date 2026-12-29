@@ -28,6 +28,8 @@ describe('fix view', () => {
   })
   it('never makes up a time that was not stored', () => {
     const steps = fixSteps({ ...base, status: 'verified_live', prNumber: 62, mergeSha: 'abc' })
+    const timed = fixSteps({ ...base, prNumber: 62, prOpenedAt: '2026-12-28T09:00:00Z', mergedAt: '2026-12-28T09:05:00Z' })
+    expect([timed[1].at, timed[3].at]).toEqual(['2026-12-28T09:00:00Z', '2026-12-28T09:05:00Z'])
     expect(steps[1]).toMatchObject({ state: 'done', at: null, detail: 'Pull request #62' })
     expect(steps[3]).toMatchObject({ state: 'done', at: null })
   })

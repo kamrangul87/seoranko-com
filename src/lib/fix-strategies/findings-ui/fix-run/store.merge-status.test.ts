@@ -32,6 +32,12 @@ function makeRun(overrides: Partial<FixRun> = {}): FixRun {
 }
 
 describe('mergeRunForSave status recovery', () => {
+  it("a merge time alone doesn't revive a failed run: SEORANKO's own merges have one too", () => {
+    const incoming = makeRun({ status: 'running', phase: 'verify_production_next', mergedByCustomer: false })
+    const fresh = { status: 'failed', phase: 'done', preview_url: null, item_cursor: 0 }
+    expect(mergeRunForSave(incoming, fresh as unknown as Record<string, unknown>).status).toBe('failed')
+  })
+
   it('allows overriding db failed → running when merged_by_customer and not done', () => {
     const incoming = makeRun({ status: 'running', phase: 'verify_production_next', mergedByCustomer: true })
     const fresh = { status: 'failed', phase: 'done', preview_url: null, item_cursor: 0 }

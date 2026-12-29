@@ -84,7 +84,8 @@ function sameHost(a: string, b: string): boolean {
   }
 }
 
-function pickDeclaredCanonical(
+/** The canonical a page declares. Also used by the site monitor (src/lib/monitor). */
+export function pickDeclaredCanonical(
   extraction: CanonicalExtraction,
 ): { decl: CanonicalDeclaration | null; multipleHead: boolean } {
   if (extraction.head.length > 1) {

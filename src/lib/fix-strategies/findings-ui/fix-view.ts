@@ -22,6 +22,7 @@ export type FixProgressInput = {
   prNumber: number | null
   prUrl: string | null
   mergeSha: string | null
+  prOpenedAt?: string | null
   /** Merge time when recorded, else the approval that started the merge. */
   mergedAt: string | null
   approvedAt: string | null
@@ -50,7 +51,7 @@ export function fixSteps(f: FixProgressInput): FixProgressStep[] {
     {
       label: 'PR opened',
       done: Boolean(f.prNumber || f.prUrl),
-      at: null,
+      at: f.prOpenedAt ?? null,
       detail: f.prNumber ? `Pull request #${f.prNumber}` : undefined,
     },
     { label: 'Preview checked', done: Boolean(f.previewVerifiedAt), at: f.previewVerifiedAt },

@@ -11,6 +11,7 @@ import { StatusChip } from '@/components/ui/StatusChip'
 import { Tag } from '@/components/ui/Tag'
 import {
   DEFAULT_SEORANKO_PLAN_ID,
+  currentPlanLabel,
   getSeorankoPlan,
   hasManageableSubscription,
   type SeorankoPlanId,
@@ -54,6 +55,7 @@ function BillingContent() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [subscription, setSubscription] = useState<SubscriptionRow | null>(null)
+  const [complimentary, setComplimentary] = useState<{ label: string } | null>(null)
   const [planMeta, setPlanMeta] = useState(() => getSeorankoPlan(DEFAULT_SEORANKO_PLAN_ID))
 
   const load = useCallback(async () => {
@@ -64,6 +66,7 @@ function BillingContent() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Failed to load billing')
       setSubscription(json.subscription || null)
+      setComplimentary(json.complimentary || null)
       if (json.plan?.planId) {
         setPlanMeta(getSeorankoPlan(json.plan.planId as SeorankoPlanId))
       }
@@ -155,7 +158,7 @@ function BillingContent() {
           <div className="min-w-0">
             <p className="text-secondary font-medium text-subtle">Current plan</p>
             <h2 className="mt-1 text-title-section font-semibold">
-              {loading ? 'Loading…' : manageable ? planMeta.label : 'Free'}
+              {loading ? 'Loading…' : currentPlanLabel({ subscription, plan: planMeta, complimentary })}
             </h2>
           </div>
           {subscription &&
@@ -171,7 +174,9 @@ function BillingContent() {
             <p className="mt-2 text-reading text-subtle">
               {manageable
                 ? planMeta.description
-                : 'Audits with a daily crawl limit. Subscribe to let SEORANKO apply fixes.'}
+                : complimentary
+                  ? 'Provided by SEORANKO at no charge. There is no subscription and nothing to pay.'
+                  : 'Audits with a daily crawl limit. Subscribe to let SEORANKO apply fixes.'}
             </p>
             {manageable && (
               <p className="mt-4 text-reading">
@@ -187,7 +192,7 @@ function BillingContent() {
             <Button onClick={() => void openPortal()} disabled={busy || loading}>
               {busy ? 'Opening…' : 'Manage billing'}
             </Button>
-          ) : (
+          ) : complimentary ? null : (
             <Button onClick={() => void startCheckout()} disabled={busy || loading}>
               {busy ? 'Opening checkout…' : `Subscribe to ${planMeta.label}`}
             </Button>

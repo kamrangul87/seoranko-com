@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { ConnectSiteModal } from '@/components/ConnectSiteModal'
+import { MonitorSettings } from '@/components/MonitorSettings'
 import { Button, TextLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -264,6 +265,8 @@ function SiteRow({
       </div>
 
       <JurisdictionField site={site} first={first} onSaved={onChanged} />
+
+      <MonitorSettings siteId={site.id} domain={site.domain} />
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
         <Button variant="secondary" onClick={onConnect}>

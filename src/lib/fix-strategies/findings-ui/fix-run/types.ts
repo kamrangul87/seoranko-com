@@ -80,7 +80,9 @@ export type FixRun = {
   mergedByCustomer?: boolean
   /** True when the PR was closed without merge by the customer. */
   closedByCustomer?: boolean
-  /** Timestamp when the PR was merged (if known). */
+  /** When the pull request was opened. */
+  prOpenedAt?: string | null
+  /** When the PR was merged, by SEORANKO or the customer. Says nothing about who. */
   mergedAt?: string | null
   approvedAt: string | null
   autoMergeAttempted: boolean

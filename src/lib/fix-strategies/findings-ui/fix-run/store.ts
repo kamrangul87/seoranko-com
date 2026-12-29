@@ -69,9 +69,7 @@ export function mergeRunForSave(
   const dbPreview = (fresh.preview_url as string | null) ?? null
   const dbStatus = fresh.status as FixRunStatus | undefined
 
-  const recovering =
-    incoming.mergedByCustomer === true ||
-    (incoming.mergedAt != null && String(incoming.mergedAt).length > 0)
+  const recovering = incoming.mergedByCustomer === true
 
   let phase = incoming.phase
   if (
@@ -104,8 +102,7 @@ export function mergeRunForSave(
         dbStatus === 'failed' &&
           (incoming.status as string) !== 'failed' &&
           incoming.phase !== 'done' &&
-          (incoming.mergedByCustomer === true ||
-            (incoming.mergedAt != null && String(incoming.mergedAt).length > 0))
+          recovering
         ? incoming.status
         : dbStatus === 'complete' || dbStatus === 'failed'
           ? dbStatus
@@ -324,6 +321,7 @@ function rowToRun(
     closedByCustomer: Boolean(
       (row as Partial<Record<'closed_by_customer', boolean>>).closed_by_customer ?? false,
     ),
+    prOpenedAt: (row.pr_opened_at as string | null) ?? null,
     mergedAt: (row as Partial<Record<'merged_at', string | null>>).merged_at ?? null,
     approvedAt: (row.approved_at as string | null) ?? null,
     autoMergeAttempted: Boolean(row.auto_merge_attempted),
@@ -455,6 +453,7 @@ export function createSupabaseFixRunStore(): FixRunStore {
         merge_sha: merged.mergeSha,
         merged_by_customer: Boolean(merged.mergedByCustomer ?? false),
         closed_by_customer: Boolean(merged.closedByCustomer ?? false),
+        pr_opened_at: merged.prOpenedAt ?? null,
         merged_at: merged.mergedAt ?? null,
         approved_at: merged.approvedAt,
         auto_merge_attempted: merged.autoMergeAttempted,

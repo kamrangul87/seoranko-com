@@ -49,7 +49,7 @@ export type GithubOps = {
     title: string
     body: string
   }): Promise<
-    | { ok: true; prNumber: number; prUrl: string }
+    | { ok: true; prNumber: number; prUrl: string; openedAt?: string | null }
     | { ok: false; error: string }
   >
 
@@ -286,7 +286,7 @@ export function createLiveGithubOps(): GithubOps {
       const token = creds.accessToken
       const base = creds.baseBranch || 'main'
       const existing = await ghJson<
-        Array<{ html_url: string; number: number }>
+        Array<{ html_url: string; number: number; created_at?: string }>
       >(
         token,
         `${GH}/repos/${creds.owner}/${creds.repo}/pulls?state=open&head=${encodeURIComponent(
@@ -298,9 +298,10 @@ export function createLiveGithubOps(): GithubOps {
           ok: true,
           prNumber: existing.data[0].number,
           prUrl: existing.data[0].html_url,
+          openedAt: existing.data[0].created_at ?? null,
         }
       }
-      const pr = await ghJson<{ html_url?: string; number?: number }>(
+      const pr = await ghJson<{ html_url?: string; number?: number; created_at?: string }>(
         token,
         `${GH}/repos/${creds.owner}/${creds.repo}/pulls`,
         {
@@ -318,7 +319,7 @@ export function createLiveGithubOps(): GithubOps {
         // 422 A pull request already exists — re-list and return it.
         if (/already exists|422/i.test(pr.text)) {
           const again = await ghJson<
-            Array<{ html_url: string; number: number }>
+            Array<{ html_url: string; number: number; created_at?: string }>
           >(
             token,
             `${GH}/repos/${creds.owner}/${creds.repo}/pulls?state=open&head=${encodeURIComponent(
@@ -330,6 +331,7 @@ export function createLiveGithubOps(): GithubOps {
               ok: true,
               prNumber: again.data[0].number,
               prUrl: again.data[0].html_url,
+              openedAt: again.data[0].created_at ?? null,
             }
           }
         }
@@ -338,7 +340,12 @@ export function createLiveGithubOps(): GithubOps {
           error: `PR open failed: ${pr.text.slice(0, 400)}`,
         }
       }
-      return { ok: true, prNumber: pr.data.number, prUrl: pr.data.html_url }
+      return {
+        ok: true,
+        prNumber: pr.data.number,
+        prUrl: pr.data.html_url,
+        openedAt: pr.data.created_at ?? null,
+      }
     },
 
     async closePullRequest({ creds, prNumber, comment }) {

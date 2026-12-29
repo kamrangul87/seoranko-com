@@ -33,7 +33,16 @@ describe('getPlanLimits', () => {
       isFree: false,
       crawlPagesPerRun: 100,
       crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed,
+      monitor: { sites: 50, everyDays: 1, watchedPages: 5 },
     })
+  })
+
+  it('monitoring: free is one site a week, every paid plan is daily', () => {
+    expect(getPlanLimits(null).monitor).toEqual({ sites: 1, everyDays: 7, watchedPages: 3 })
+    for (const { monitor } of Object.values(PLAN_LIMITS_BY_PRICE_ENV)) {
+      expect(monitor.everyDays).toBe(1)
+      expect(monitor.watchedPages).toBeLessThanOrEqual(10) // homepage + 9
+    }
   })
 
   it('STRIPE_PRO_PRICE_ID → 500 pages', () => {

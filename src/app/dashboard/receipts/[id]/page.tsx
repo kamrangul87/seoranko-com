@@ -42,6 +42,7 @@ type Receipt = {
   status: string
   runCreatedAt?: string | null
   approvedAt?: string | null
+  prOpenedAt?: string | null
   mergedAt?: string | null
   outcome?: {
     deploymentId: string | null
@@ -162,6 +163,7 @@ export default function FixProofPage() {
     prNumber: receipt.prNumber,
     prUrl: receipt.prUrl,
     mergeSha: receipt.mergeSha,
+    prOpenedAt: receipt.prOpenedAt ?? null,
     mergedAt: receipt.mergedAt ?? null,
     approvedAt: receipt.approvedAt ?? null,
     previewVerifiedAt: receipt.previewVerifiedAt,

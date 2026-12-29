@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { cookies } from 'next/headers'
 import { DEFAULT_SEORANKO_PLAN_ID, getSeorankoPlan } from '@/lib/stripe/plans'
+import { loadComplimentaryPlan } from '@/lib/stripe/entitlements'
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 
 export const dynamic = 'force-dynamic'
@@ -52,6 +53,7 @@ export async function GET() {
       subscription = data
     }
 
+    const complimentaryId = await loadComplimentaryPlan(user.id)
     const plan = getSeorankoPlan(subscription?.plan_id || DEFAULT_SEORANKO_PLAN_ID)
 
     return NextResponse.json({
@@ -62,6 +64,9 @@ export async function GET() {
         label: plan.label,
         description: plan.description,
       },
+      complimentary: complimentaryId
+        ? { planId: complimentaryId, label: getSeorankoPlan(complimentaryId).label }
+        : null,
     })
   } catch (err) {
     console.error('[billing/subscription]', err)
