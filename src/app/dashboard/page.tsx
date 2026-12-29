@@ -231,7 +231,7 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
                     {data && data.counts.informational > 0
                       ? `${data.counts.informational} smaller point${data.counts.informational === 1 ? '' : 's'} that ${data.counts.informational === 1 ? "doesn't" : "don't"} affect indexing ${data.counts.informational === 1 ? 'is' : 'are'} in the audit. `
                       : ''}
-                    Next automatic crawl: {nextCrawlText()}.
+                    {nextCrawlText(data?.nextCrawlAt)}
                   </p>
                 </div>
               )}

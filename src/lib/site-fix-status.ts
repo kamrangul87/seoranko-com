@@ -48,7 +48,7 @@ export type FixesState =
 
 export const NOT_CONNECTED_LABEL = 'Not connected: connect for fixes'
 
-function asPlatform(v: string | null | undefined): SitePlatform | null {
+export function asPlatform(v: string | null | undefined): SitePlatform | null {
   const k = (v ?? '').toLowerCase()
   return k in PLATFORM_NAMES ? (k as SitePlatform) : null
 }

@@ -197,13 +197,15 @@ export async function GET(request: Request) {
   const t0 = Date.now()
   // Two bounded reads (LIMIT 1 + 10, light columns) — never the run history
   // (24 Dec: select=* over every run timed out at 8 s under crawl load).
-  const [, { latest, recentTerminals }, rows, counts, paused] = await Promise.all([
+  const [, { latest, recentTerminals }, rows, counts, paused, schedule] = await Promise.all([
     store.listActiveRuns({ siteId }).then((active) => failAbandonedCrawlRuns(store, active)),
     store.latestRunsForAudit({ siteId }),
     store.listFindings({ siteId, includeInformational }),
     store.counts({ siteId }),
     loadPausedFixTypeSet(),
+    supabase.from('crawl_schedule').select('next_crawl_at').eq('site_id', siteId).maybeSingle(),
   ])
+  if (schedule.error) console.error('[findings] next crawl date unreadable', { siteId, error: schedule.error.message })
   const runsMs = Date.now() - t0
   const evidenceRows = await store.listEvidenceForFindingIds(rows.map((r) => r.id))
   const evidenceByFinding = new Map<string, typeof evidenceRows>()
@@ -236,6 +238,7 @@ export async function GET(request: Request) {
   const body: FindingsListResponse = {
     origin,
     crawledAt: latest?.finishedAt ?? latest?.startedAt ?? null,
+    nextCrawlAt: (schedule.data?.next_crawl_at as string | null | undefined) ?? null,
     demo: false,
     siteId,
     canRunFixAgent: canRunFixAgent(user.email),

@@ -1,9 +1,11 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
+import { asPlatform, type SitePlatform } from '@/lib/site-fix-status'
 import type { MonitorPlanLimits } from '@/lib/stripe/plan-limits'
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { canonicalUrlsEquivalent } from '@/lib/index-diagnosis/canonical-equivalence'
+import { isPlaceholderDomain } from '@/lib/placeholder-sites'
 import { REMINDER_AFTER_MS } from './constants'
 import type { AlertPrefs, AlertStore, OutboxRow } from './alerts'
 import type { MonitorStore } from './runner'
@@ -19,6 +21,26 @@ async function must<T>(what: string, q: PromiseLike<Result<T>>): Promise<T> {
   return data as T
 }
 
+/**
+ * The site's platform: its connection first, else what the last crawls saw.
+ * Only a line of advice depends on it, so a failed read never holds up an alert.
+ */
+export async function platformOf(db: SupabaseClient, siteId: string): Promise<SitePlatform | null> {
+  const [conn, run] = await Promise.all([
+    db.from('site_connections').select('cms_type').eq('site_id', siteId).eq('is_active', true).limit(1).maybeSingle(),
+    db
+      .from('fix_strategies_crawl_runs')
+      .select('detected_platform')
+      .eq('site_id', siteId)
+      .not('detected_platform', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ])
+  for (const r of [conn, run]) if (r.error) console.error('[site-monitor] platform unreadable', { siteId, error: r.error.message })
+  return asPlatform(conn.data?.cms_type as string | null) ?? asPlatform(run.data?.detected_platform as string | null)
+}
+
 export function supabaseMonitorStore(db: SupabaseClient = createServiceRoleClient()): MonitorStore {
   return {
     async claimDue(limit, leaseSeconds) {
@@ -31,17 +53,17 @@ export function supabaseMonitorStore(db: SupabaseClient = createServiceRoleClien
       return (await planLimitsForUser({ userId })).monitor
     },
     async siteOrder(userId) {
-      const rows = await must<Array<{ id: string; notification_preferences: unknown }>>(
+      const rows = await must<Array<{ id: string; domain: string; notification_preferences: unknown }>>(
         'connected_sites',
         db
           .from('connected_sites')
-          .select('id, notification_preferences!inner(monitoring_enabled)')
+          .select('id, domain, notification_preferences!inner(monitoring_enabled)')
           .eq('user_id', userId)
           .eq('notification_preferences.monitoring_enabled', true)
           .order('is_primary', { ascending: false, nullsFirst: false })
           .order('created_at', { ascending: true }),
       )
-      return rows.map((r) => r.id)
+      return rows.filter((r) => !isPlaceholderDomain(r.domain)).map((r) => r.id)
     },
     async watchedPages(site, homepage, limit) {
       const read = () =>
@@ -140,15 +162,15 @@ export function supabaseAlertStore(db: SupabaseClient = createServiceRoleClient(
       )
     },
     async prefs(siteId) {
-      const row = await must<(Omit<AlertPrefs, 'domain'> & { connected_sites: { domain: string } }) | null>(
+      const row = await must<(Omit<AlertPrefs, 'domain' | 'platform'> & { connected_sites: { domain: string } }) | null>(
         'notification preferences',
         db
           .from('notification_preferences')
           .select('monitoring_enabled, email_enabled, noncritical_delivery, unsubscribe_token, connected_sites!inner(domain)')
           .eq('site_id', siteId)
-          .maybeSingle() as unknown as PromiseLike<Result<Omit<AlertPrefs, 'domain'> & { connected_sites: { domain: string } }>>,
+          .maybeSingle() as unknown as PromiseLike<Result<Omit<AlertPrefs, 'domain' | 'platform'> & { connected_sites: { domain: string } }>>,
       )
-      return row ? { ...row, domain: row.connected_sites.domain } : null
+      return row ? { ...row, domain: row.connected_sites.domain, platform: await platformOf(db, siteId) } : null
     },
     async emailOf(userId) {
       const { data, error } = await db.auth.admin.getUserById(userId)

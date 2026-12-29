@@ -204,7 +204,7 @@ export default function AuditPage() {
         >
           <p>
             SEORANKO checked {counts.checked.toLocaleString()} of {counts.found.toLocaleString()} pages it found.
-            {!detect && ` Next automatic crawl: ${nextCrawlText()}.`}
+            {!detect && data?.nextCrawlAt && ` ${nextCrawlText(data.nextCrawlAt)}`}
           </p>
         </EmptyState>
       )}

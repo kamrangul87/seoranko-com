@@ -87,6 +87,7 @@ export type MonitorSite = {
   pending: PendingBreak[]
   baseline: Baseline | null
   baseline_at: string | null
+  last_outcome?: string | null
   unreachable_days: number
   last_unreachable_day: string | null
 }

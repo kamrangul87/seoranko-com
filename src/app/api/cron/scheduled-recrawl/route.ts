@@ -1,8 +1,8 @@
 /**
- * Change Monitoring 3.3 — weekly scheduled recrawl.
+ * Change Monitoring 3.3 — scheduled recrawl.
  *
- * Called by pg_cron (seoranko-scheduled-recrawl) every 15 minutes on Mondays from
- * 07:00 UTC. Each call takes sites that haven't run this week, a few at a time.
+ * Called by pg_cron (seoranko-scheduled-recrawl) every 15 minutes, every day.
+ * Each call takes the sites whose next_crawl_at has passed, a few at a time.
  *
  * Auth: Authorization: Bearer $CRON_SECRET
  * Optional: ?domain=autodun.com to limit to one host (acceptance / ops).
@@ -16,8 +16,11 @@ import {
   runScheduledRecrawlPass,
 } from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl'
 import {
+  crawlEveryDaysFor,
+  dueRecrawlSites,
   loadRecrawlState,
-  orderRecrawlCandidates,
+  planCrawlSchedule,
+  supabaseScheduleStore,
   type RecrawlSite,
 } from '@/lib/fix-strategies/findings-ui/crawl/scheduled-recrawl-due'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
@@ -71,11 +74,16 @@ async function handle(req: NextRequest) {
   }
 
   const nowMs = Date.now()
+  const schedule = supabaseScheduleStore()
   let candidates: RecrawlSite[]
   try {
-    const { sites, runs } = await loadRecrawlState(nowMs)
+    const state = await loadRecrawlState(nowMs)
+    const sites = await planCrawlSchedule(state.sites, state.runs, nowMs, {
+      store: schedule,
+      everyDaysFor: crawlEveryDaysFor,
+    })
     // A named domain is an explicit ops request; its own rules still apply below.
-    candidates = domainFilter ? sites : orderRecrawlCandidates(sites, runs, nowMs)
+    candidates = domainFilter ? sites : dueRecrawlSites(sites, state.runs, nowMs)
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err)
     console.error('[scheduled-recrawl]', { error })
@@ -89,6 +97,8 @@ async function handle(req: NextRequest) {
       userId: s.userId,
       origin: `https://${domain}`,
       detectOnly: false as const,
+      nextCrawlAt: s.nextCrawlAt,
+      skipReason: s.skipReason,
     }
   })
 
@@ -97,6 +107,7 @@ async function handle(req: NextRequest) {
     domainFilter,
     maxNewStarts: 2,
     resumeInProgress: true,
+    schedule,
   })
 
   // Optional continue chain (optimisation). Unfinished crawls are also advanced

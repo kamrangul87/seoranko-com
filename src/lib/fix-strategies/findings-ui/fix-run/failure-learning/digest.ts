@@ -5,6 +5,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { consecutivePassingE2eDays, listRecentE2eRuns } from '@/lib/fix-agent-e2e'
 import { listPausedFixTypes } from './circuit-breaker'
+import { isPlaceholderEmail } from '@/lib/placeholder-sites'
 
 export type FailureDigestPayload = {
   newSignatures: Array<{
@@ -152,8 +153,8 @@ export async function sendFailureDigestEmail(
 ): Promise<{ emailOk: boolean }> {
   const master = process.env.MASTER_EMAIL?.trim()
   const apiKey = process.env.RESEND_API_KEY?.trim()
-  if (!apiKey || !master) {
-    console.info('[fix-failure-digest] skip email — missing RESEND/MASTER')
+  if (!apiKey || !master || isPlaceholderEmail(master)) {
+    console.info('[fix-failure-digest] skip email — RESEND/MASTER missing, or MASTER is a placeholder')
     return { emailOk: false }
   }
   try {

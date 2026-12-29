@@ -8,12 +8,15 @@ Weekly scheduled recrawl per connected site.
 
 | Constraint | How |
 |---|---|
-| Hobby cron | `0 7 * * 1` only (weekly Monday) — no sub-daily |
+| Schedule | `crawl_schedule.next_crawl_at` per site, from the plan's `crawlEveryDays`, at the site's own time of day. pg_cron calls the route every 15 minutes, every day (since 29 Dec 2026; before that Mondays only) |
+| Plan change | A trigger on `subscriptions` / `complimentary_plans` clears `every_days`; the next call works the date out again |
+| Storage | `assertCrawlFitsStorage` refuses a crawl that would not fit; reported to Sentry, tried again the next day |
+| Placeholder sites | Reserved names (`.example`, `.test`, `.invalid`, `.localhost`, `example.com`) and domains without DNS are never crawled (`src/lib/placeholder-sites.ts`) |
 | Crawl-start quota | `reserveCrawlStart` (Postgres P2) — never bypassed |
 | Plan page limit | `crawlPageQuotaForUser` → `maxUrls` + `plan_page_limit` note |
 | Capped run | status `partial`, limit named — never silent truncate |
 | Render | Unchanged selective rules in orchestrator |
-| Two failures | Skip site; report why |
+| Two failures | Skip one crawl; report why |
 | Terminal status | Drain ticks until `complete`/`partial`/`failed` + `finished_at` |
 | Resolution | Orchestrator: only URLs assessed in that run |
 
@@ -29,7 +32,7 @@ Weekly scheduled recrawl per connected site.
 ## Acceptance
 
 1. Live scheduled run vs autodun → terminal status, pages crawled/rendered, resolve/regress counts.
-2. Immediate second call same UTC week → `already_ran_this_week` skip.
+2. Second call before the next date → `not_due` skip.
 
 ## Not in this stage
 

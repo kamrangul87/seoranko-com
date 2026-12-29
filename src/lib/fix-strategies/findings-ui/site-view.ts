@@ -189,24 +189,20 @@ export function shortDateTime(iso: string): string {
   })
 }
 
-/**
- * Next weekly crawl. Mirrors the pg_cron job (Mondays from 07:00 UTC);
- * site-view.test.ts fails if that schedule changes.
- */
-export function nextScheduledCrawl(nowMs: number = Date.now()): Date {
-  const d = new Date(nowMs)
-  const at = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ((8 - d.getUTCDay()) % 7), 7)
-  return new Date(at > nowMs ? at : at + 7 * 86_400_000)
-}
-
-export function nextCrawlText(nowMs?: number): string {
-  return nextScheduledCrawl(nowMs).toLocaleString(undefined, {
+/** "Next automatic crawl: …" from the date the scheduler itself uses; null without one. */
+export function nextCrawlText(nextCrawlAt: string | null | undefined, nowMs: number = Date.now()): string | null {
+  if (!nextCrawlAt) return null
+  const at = new Date(nextCrawlAt)
+  // The scheduler runs every 15 minutes, a few sites at a time.
+  if (at.getTime() <= nowMs) return 'Next automatic crawl: starting soon.'
+  const when = at.toLocaleString(undefined, {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   })
+  return `Next automatic crawl: ${when}.`
 }
 
 export type ChangeLine = { key: 'new' | 'back' | 'resolved' | 'unchecked'; count: number; label: string; help: string }

@@ -33,6 +33,7 @@ describe('getPlanLimits', () => {
       isFree: false,
       crawlPagesPerRun: 100,
       crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed,
+      crawlEveryDays: 7,
       monitor: { sites: 50, everyDays: 1, watchedPages: 5 },
     })
   })

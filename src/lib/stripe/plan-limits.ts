@@ -27,23 +27,29 @@ export const FREE_MONITOR_LIMITS: MonitorPlanLimits = { sites: 1, everyDays: 7, 
 /** Not a selling point: stops one account from filling the shared schedule. */
 export const PAID_MONITOR_MAX_SITES = 50
 
-/** The one table: Stripe price env var → plan + crawl pages per run + monitoring. */
+/** Days between scheduled crawls. The pricing page sells a weekly re-crawl. */
+export const CRAWL_EVERY_DAYS = 7
+
+/** The one table: Stripe price env var → plan + crawl pages and cadence + monitoring. */
 export const PLAN_LIMITS_BY_PRICE_ENV: Readonly<
-  Record<PriceEnvVar, { planId: SeorankoPlanId; crawlPagesPerRun: number; monitor: MonitorPlanLimits }>
+  Record<PriceEnvVar, { planId: SeorankoPlanId; crawlPagesPerRun: number; crawlEveryDays: number; monitor: MonitorPlanLimits }>
 > = {
   STRIPE_STARTER_PRICE_ID: {
     planId: 'seoranko_starter',
     crawlPagesPerRun: 100,
+    crawlEveryDays: CRAWL_EVERY_DAYS,
     monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 5 },
   },
   STRIPE_PRO_PRICE_ID: {
     planId: 'seoranko_pro',
     crawlPagesPerRun: 500,
+    crawlEveryDays: CRAWL_EVERY_DAYS,
     monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 10 },
   },
   STRIPE_AGENCY_PRICE_ID: {
     planId: 'seoranko_agency',
     crawlPagesPerRun: 2000,
+    crawlEveryDays: CRAWL_EVERY_DAYS,
     monitor: { sites: PAID_MONITOR_MAX_SITES, everyDays: 1, watchedPages: 10 },
   },
 }
@@ -55,6 +61,7 @@ export type PlanLimits = {
   isFree: boolean
   crawlPagesPerRun: number
   crawlRunsPerDay: number
+  crawlEveryDays: number
   monitor: MonitorPlanLimits
 }
 
@@ -81,6 +88,7 @@ export const FREE_PLAN_LIMITS: PlanLimits = Object.freeze({
   isFree: true,
   crawlPagesPerRun: FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree,
   crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDayFree,
+  crawlEveryDays: CRAWL_EVERY_DAYS,
   monitor: FREE_MONITOR_LIMITS,
 }) as PlanLimits
 
@@ -92,6 +100,7 @@ function paidLimits(env: PriceEnvVar): PlanLimits {
     isFree: false,
     crawlPagesPerRun: row.crawlPagesPerRun,
     crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDaySubscribed,
+    crawlEveryDays: row.crawlEveryDays,
     monitor: row.monitor,
   }
 }

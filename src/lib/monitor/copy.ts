@@ -2,6 +2,7 @@
  * What an alert says. Facts about the site and what the search engine reads,
  * never a promise about what fixing it leads to (docs/POSITIONING.md).
  */
+import type { SitePlatform } from '@/lib/site-fix-status'
 import type { Evidence, Incident, IncidentKind } from './types'
 
 export type AlertCopy = {
@@ -138,6 +139,40 @@ export function alertCopy({ kind, domain, evidence }: Input): AlertCopy {
         next: 'Open the site yourself. If it loads for you, a firewall may be refusing our checker, SEORANKOBot.',
       }
   }
+}
+
+const ROBOTS_STEP: Partial<Record<SitePlatform, string>> = {
+  wordpress: 'In WordPress, check your SEO plugin’s robots.txt editor or a robots.txt file in your site root.',
+  // help.shopify.com/en/manual/promoting-marketing/seo/editing-robots-txt
+  shopify: 'In Shopify, check the robots.txt.liquid template in your theme code.',
+  // help.webflow.com/hc/en-us/articles/33961368603539
+  webflow: 'In Webflow, check the robots.txt rules in Site settings → SEO → Indexing.',
+  // support.wix.com/en/article/editing-your-sites-robotstxt-file
+  wix: 'In Wix, check the Robots.txt Editor in your SEO dashboard, under Tools and settings.',
+}
+
+/**
+ * Where the setting lives on the site's platform. Only names the vendor
+ * documents (read 2026-12-29); a platform or problem without one gets the
+ * general advice alone.
+ */
+const PLATFORM_STEP: Partial<Record<IncidentKind, Partial<Record<SitePlatform, string>>>> = {
+  noindex: {
+    wordpress:
+      'In WordPress, check Settings → Reading → “Discourage search engines from indexing this site”, and your SEO plugin’s settings for this page (Rank Math or Yoast → Advanced → Robots).',
+    // help.shopify.com/en/manual/promoting-marketing/seo/hide-a-page-from-search-engines
+    shopify: 'In Shopify, check theme.liquid in your theme code for a noindex tag, and the page’s seo.hidden metafield.',
+    // help.webflow.com/hc/en-us/articles/33961368603539
+    webflow: 'In Webflow, check the page’s settings → SEO → Sitemap indexing: when it is off, Webflow adds noindex.',
+    // support.wix.com/en/article/wix-editor-preventing-search-engines-from-indexing-your-page
+    wix: 'In Wix, check the page’s SEO basics → “Let search engines index this page”, and the site-wide setting in your SEO settings.',
+  },
+  'robots-blocks': ROBOTS_STEP,
+  'ai-blocked': ROBOTS_STEP,
+}
+
+export function platformStep(kind: IncidentKind, platform: SitePlatform | null | undefined): string | null {
+  return (platform && PLATFORM_STEP[kind]?.[platform]) || null
 }
 
 export const incidentCopy = (i: Pick<Incident, 'kind' | 'evidence'>, domain: string) =>
