@@ -1,6 +1,7 @@
 /** Alert emails: the design-system tokens in email-safe HTML, plus plain text. */
 import { NEUTRAL, RADIUS, STATUS, type StatusTone } from '@/design/tokens'
-import { incidentCopy, sentence } from './copy'
+import type { SitePlatform } from '@/lib/site-fix-status'
+import { incidentCopy, platformStep, sentence } from './copy'
 import type { Incident } from './types'
 
 export type EmailItem = { event: 'opened' | 'recovered' | 'reminder'; incident: Incident }
@@ -47,6 +48,7 @@ export function renderAlertEmail(input: {
   siteId: string
   appUrl: string
   unsubscribeUrl: string
+  platform?: SitePlatform | null
 }): RenderedEmail {
   const { kind, domain, siteId, appUrl, unsubscribeUrl } = input
   // Worst first: the subject names the first one.
@@ -66,7 +68,7 @@ export function renderAlertEmail(input: {
       ? `First seen ${utcTime(i.first_seen_at)}. Fixed when we checked at ${utcTime(i.closed_at ?? i.last_seen_at)}.`
       : `First seen ${utcTime(i.first_seen_at)}. Confirmed by a second check at ${utcTime(i.confirmed_at)}.`
     const url = `${appUrl}/dashboard?site=${siteId}#incident-${i.id}`
-    return { c, tone, label, recovered, title, evidence, extra, times, url, incident: i }
+    return { c, tone, label, recovered, title, evidence, extra, times, url, step: recovered ? null : platformStep(i.kind, input.platform) }
   })
 
   const text = [
@@ -77,7 +79,7 @@ export function renderAlertEmail(input: {
       ...b.evidence.flatMap((e) => [e.url, `  Before: ${e.before}`, `  Now: ${e.after}`]),
       ...(b.extra > 0 ? [`  and ${b.extra} more`] : []),
       '',
-      ...(b.recovered ? [] : [`Why it matters: ${b.c.why}`, `What to do: ${b.c.next}`, '']),
+      ...(b.recovered ? [] : [`Why it matters: ${b.c.why}`, `What to do: ${b.c.next}`, ...(b.step ? [b.step] : []), '']),
       `See it in SEORANKO: ${b.url}`,
       '',
       '---',
@@ -107,7 +109,7 @@ export function renderAlertEmail(input: {
 ${p(esc(b.times), `color:${NEUTRAL.subtle}`)}
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${NEUTRAL.canvas};border:1px solid ${NEUTRAL.line};border-top:0;border-radius:${RADIUS.control};margin:0 0 16px">${rows}</table>
 ${b.extra > 0 ? p(`and ${b.extra} more`) : ''}
-${b.recovered ? '' : p(`<strong>Why it matters.</strong> ${esc(b.c.why)}`) + p(`<strong>What to do.</strong> ${esc(b.c.next)}`)}
+${b.recovered ? '' : p(`<strong>Why it matters.</strong> ${esc(b.c.why)}`) + p(`<strong>What to do.</strong> ${esc(b.c.next)}`) + (b.step ? p(esc(b.step)) : '')}
 <a href="${esc(b.url)}" style="display:inline-block;background:${NEUTRAL.ink};color:${NEUTRAL.surface};border-radius:${RADIUS.control};padding:10px 16px;font-size:14px;line-height:20px;font-weight:500;text-decoration:none">See it in SEORANKO</a>
 </div>`
     })

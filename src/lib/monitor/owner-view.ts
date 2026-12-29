@@ -4,9 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { OwnedSite } from '@/lib/require-site-owner'
 import { MANUAL_CHECK_GAP_MS } from './constants'
-import { ACCEPTABLE_KINDS, incidentCopy, sentence } from './copy'
+import { ACCEPTABLE_KINDS, incidentCopy, platformStep, sentence } from './copy'
 import { homepageOf } from './runner'
-import { supabaseMonitorStore } from './store'
+import { platformOf, supabaseMonitorStore } from './store'
 import type { Baseline, Incident } from './types'
 import type { IncidentView, MonitorView } from './view-types'
 
@@ -15,7 +15,7 @@ export class MonitorInputError extends Error {}
 const RECENT = 10
 
 export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Promise<MonitorView> {
-  const [prefs, state, incidents, watched, limits, order] = await Promise.all([
+  const [prefs, state, incidents, watched, limits, order, platform] = await Promise.all([
     db.from('notification_preferences').select('monitoring_enabled, email_enabled, noncritical_delivery').eq('site_id', site.id).maybeSingle(),
     db.from('monitor_state').select('next_check_at, confirm_at, last_check_at, last_outcome, baseline_at, baseline->robots').eq('site_id', site.id).maybeSingle(),
     db
@@ -27,6 +27,7 @@ export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Prom
     db.from('monitor_watched_urls').select('url').eq('site_id', site.id).order('position').order('url'),
     planLimitsForUser({ userId: site.user_id }),
     supabaseMonitorStore(db).siteOrder(site.user_id),
+    platformOf(db, site.id),
   ])
   for (const r of [prefs, state, incidents, watched]) if (r.error) throw new Error(r.error.message)
 
@@ -41,6 +42,7 @@ export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Prom
       title: sentence(c.title),
       why: c.why,
       next: c.next,
+      platformStep: platformStep(i.kind, platform),
       evidence: i.evidence,
       firstSeenAt: i.first_seen_at,
       confirmedAt: i.confirmed_at,
@@ -68,6 +70,7 @@ export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Prom
     plan: { ...limits.monitor, label: limits.planLabel, included: inPlan },
     lastCheckAt: s?.last_check_at ?? null,
     unreachable: s?.last_outcome === 'unreachable',
+    noDns: s?.last_outcome === 'does_not_resolve',
     nextCheckAt: s?.next_check_at ?? null,
     confirming: s?.confirm_at != null,
     watchingSince: s?.baseline_at ?? null,

@@ -12,6 +12,7 @@ import {
 } from './constants'
 import { collect, sha, type CollectDeps, type Scope } from './collect'
 import { evaluate, nextBaseline } from './evaluate'
+import { isPlaceholderDomain, type SiteSkipReason } from '@/lib/placeholder-sites'
 import { nextCheckAt, utcDay } from './schedule'
 import type { MonitorPlanLimits } from '@/lib/stripe/plan-limits'
 import type { Evidence, Incident, IncidentKind, MonitorSite, PendingBreak, SiteValues, Verdict } from './types'
@@ -61,6 +62,8 @@ export type MonitorStore = {
 export type RunnerDeps = CollectDeps & {
   store: MonitorStore
   now: () => number
+  /** False when the domain has no DNS record at all. */
+  resolves: (domain: string) => Promise<boolean>
   onError: (message: string, err: unknown, extra: Record<string, unknown>) => void
 }
 
@@ -102,6 +105,26 @@ export async function checkSite(site: MonitorSite, deps: RunnerDeps): Promise<st
   const { store } = deps
   const now = deps.now()
   const at = new Date(now).toISOString()
+
+  // A site we have reached before is a real one: if its domain stops
+  // resolving, that is a break to report, not a placeholder to skip.
+  const skip: SiteSkipReason | null = isPlaceholderDomain(site.domain)
+    ? 'placeholder_domain'
+    : site.baseline == null && !(await deps.resolves(site.domain))
+      ? 'does_not_resolve'
+      : null
+  if (skip) {
+    // Once: the stored outcome keeps the next days quiet.
+    if (site.last_outcome !== skip) console.info('[site-monitor] site skipped', { siteId: site.site_id, reason: skip })
+    await store.saveState(site.site_id, {
+      lease_until: null,
+      last_outcome: skip,
+      pending: [],
+      confirm_at: null,
+      next_check_at: nextCheckAt(site.site_id, now, 1).toISOString(),
+    })
+    return skip
+  }
 
   // Fail closed: no plan, no check. The throw is logged by the batch.
   const plan = await store.planFor(site.user_id)

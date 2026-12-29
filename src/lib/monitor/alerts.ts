@@ -13,7 +13,9 @@ import {
   EMAIL_MONTHLY_LIMIT,
   EMAIL_PRESSURE_FRACTION,
 } from './constants'
+import { isPlaceholderEmail } from '@/lib/placeholder-sites'
 import { renderAlertEmail, type EmailItem } from './email'
+import type { SitePlatform } from '@/lib/site-fix-status'
 import type { Incident } from './types'
 
 export type OutboxRow = {
@@ -32,6 +34,8 @@ export type AlertPrefs = {
   email_enabled: boolean
   noncritical_delivery: 'immediate' | 'digest'
   unsubscribe_token: string
+  /** Seen by the latest crawl, or named by the site's connection. */
+  platform: SitePlatform | null
 }
 
 export type Usage = { day: number; month: number }
@@ -156,10 +160,15 @@ export async function flushAlerts(deps: AlertDeps): Promise<{ emails: number; wa
         await wait('No email address on the account')
         continue
       }
+      if (isPlaceholderEmail(to)) {
+        await unsent(g.rows, 'The account has a placeholder address')
+        continue
+      }
       const mail = renderAlertEmail({
         kind: g.kind,
         items: g.rows.map((r) => ({ event: r.kind, incident: r.incident })),
         domain: prefs.domain,
+        platform: prefs.platform,
         siteId,
         appUrl: deps.appUrl,
         unsubscribeUrl: `${deps.appUrl}/unsubscribe/${prefs.unsubscribe_token}`,

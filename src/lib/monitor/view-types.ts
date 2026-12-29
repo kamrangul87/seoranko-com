@@ -6,6 +6,8 @@ export type IncidentView = {
   title: string
   why: string
   next: string
+  /** Where the setting lives on this site's platform, when we know it. */
+  platformStep: string | null
   evidence: Evidence[]
   firstSeenAt: string
   confirmedAt: string
@@ -25,6 +27,8 @@ export type MonitorView = {
   plan: { sites: number; everyDays: number; watchedPages: number; label: string; included: boolean }
   lastCheckAt: string | null
   unreachable: boolean
+  /** The domain has no DNS record and we have never reached it. */
+  noDns: boolean
   nextCheckAt: string | null
   confirming: boolean
   watchingSince: string | null

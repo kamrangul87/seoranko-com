@@ -152,6 +152,7 @@ function summary(v: MonitorView): string {
   if (!v.plan.included) {
     return `The ${v.plan.label} plan watches ${v.plan.sites} site${v.plan.sites === 1 ? '' : 's'}, and this one isn’t included.`
   }
+  if (v.noDns) return 'This domain doesn’t resolve yet, so there is nothing to check. We look again every day.'
   if (!v.lastCheckAt) return 'The first check starts within 15 minutes.'
   if (v.confirming) return 'Something changed. We check again after 10 minutes before we alert you.'
   if (v.open.length) return `${v.open.length} open alert${v.open.length === 1 ? '' : 's'}.`
@@ -197,6 +198,7 @@ function OpenIncident({ incident: i, busy, onAccept }: { incident: IncidentView;
       <p className="text-reading">
         <strong className="font-semibold">What to do.</strong> {i.next}
       </p>
+      {i.platformStep && <p className="text-reading">{i.platformStep}</p>}
       <p className="text-secondary text-subtle">
         First seen {time(i.firstSeenAt)}, confirmed {time(i.confirmedAt)}, last seen {time(i.lastSeenAt)}.{' '}
         {i.emailedAt ? `Emailed ${time(i.emailedAt)}.` : i.emailNote ? `Not emailed yet: ${i.emailNote}.` : ''}

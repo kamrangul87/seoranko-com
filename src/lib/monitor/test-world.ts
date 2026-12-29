@@ -6,7 +6,7 @@ import { REMINDER_AFTER_MS } from './constants'
 import { runBatch, type MonitorStore } from './runner'
 import type { Incident, MonitorSite, SiteValues, TlsValue } from './types'
 
-export const DOMAIN = 'shop.example'
+export const DOMAIN = 'shop.seoranko-demo.com'
 export const HOME = `https://${DOMAIN}/`
 export const PRICING = `${HOME}pricing`
 export const SITEMAP = `${HOME}sitemap.xml`
@@ -54,6 +54,7 @@ export function world(opts: { plan?: MonitorPlanLimits; watched?: string[]; star
     email_enabled: true,
     noncritical_delivery: 'immediate',
     unsubscribe_token: '30000000-0000-0000-0000-000000000001',
+    platform: null,
   }
   const usage: Usage = { day: 0, month: 0 }
   const w = {
@@ -68,6 +69,8 @@ export function world(opts: { plan?: MonitorPlanLimits; watched?: string[]; star
     prefs,
     usage,
     order: [SITE],
+    email: 'owner@seoranko-demo.com',
+    resolves: true,
     tls: { host: DOMAIN, validTo: new Date(now + 300 * DAY).toISOString() } as TlsValue,
     plan: opts.plan ?? { sites: 50, everyDays: 1, watchedPages: 10 },
     planError: null as Error | null,
@@ -78,7 +81,7 @@ export function world(opts: { plan?: MonitorPlanLimits; watched?: string[]; star
     },
     /** One pg_cron call. */
     async tick() {
-      const batch = await runBatch({ store, fetchUrl, readTls: async () => w.tls, sleep: async () => undefined, now: () => now, onError: (m) => errors.push(m) })
+      const batch = await runBatch({ store, fetchUrl, readTls: async () => w.tls, sleep: async () => undefined, now: () => now, resolves: async () => w.resolves, onError: (m) => errors.push(m) })
       const alerts = await flushAlerts({
         store: alertStore,
         now: () => now,
@@ -177,7 +180,7 @@ export function world(opts: { plan?: MonitorPlanLimits; watched?: string[]; star
     },
     queued: async () => outbox.filter((r) => r.status === 'queued'),
     prefs: async () => prefs,
-    emailOf: async () => 'owner@example.com',
+    emailOf: async () => w.email,
     usage: async () => ({ ...usage }),
     async recordUsage(_n, u) {
       Object.assign(usage, u)

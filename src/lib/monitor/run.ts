@@ -1,5 +1,6 @@
 import 'server-only'
 import * as Sentry from '@sentry/nextjs'
+import { domainResolves } from '@/lib/domain-resolves'
 import { safeCrawlFetch } from '@/lib/fix-strategies/findings-ui/crawl/safe-crawl-fetch'
 import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import { flushAlerts, sendWithResend } from './alerts'
@@ -17,6 +18,7 @@ export async function runMonitor() {
     readTls,
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => Date.now(),
+    resolves: domainResolves,
     onError(message, err, extra) {
       console.error(message, extra, err)
       Sentry.captureException(err, { fingerprint: ['site-monitor', message], extra })
