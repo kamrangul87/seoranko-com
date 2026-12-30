@@ -11,6 +11,7 @@ import type { Browser, HTTPRequest, Page } from 'puppeteer-core'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 import { isSafePublicUrl } from '@/lib/fetch-page-content'
 import { CRAWL_RENDER_CONCURRENCY } from '@/lib/fix-strategies/findings-ui/crawl/constants'
+import { SEORANKO_CRAWLER_USER_AGENT } from '@/lib/fix-strategies/findings-ui/crawl/crawler-identity'
 
 /** Bounded render concurrency: one shared Chromium, CRAWL_RENDER_CONCURRENCY pages at once. */
 let rendersInFlight = 0
@@ -181,11 +182,15 @@ async function renderOnce(url: string, timeoutMs: number): Promise<RenderPageRes
     const browser = await getBrowser()
     page = await browser.newPage()
     page.setDefaultNavigationTimeout(timeoutMs)
-    await page.setUserAgent(
-      'Mozilla/5.0 (compatible; SEORANKO-Render/1.0; +https://www.seoranko.com)',
-    )
+    // The identity published at /bot. A host that allows the crawler must not
+    // meet a second, unknown one here.
+    await page.setUserAgent(SEORANKO_CRAWLER_USER_AGENT)
     await installRequestBlocks(page, url)
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs })
+    const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs })
+    // An error page is not the page.
+    if (res && !res.ok()) {
+      return { ok: false, error: `http_${res.status()}`, tookMs: Date.now() - started }
+    }
     // Brief settle for client routers; keep well under remaining timeout.
     await new Promise((r) => setTimeout(r, 250))
     const html = await page.content()

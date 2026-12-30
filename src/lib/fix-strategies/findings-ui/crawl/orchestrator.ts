@@ -20,6 +20,7 @@
  * null. Fix: reclaim orphaned `running` jobs at tick start + abandon timeout.
  */
 
+import { attachPageStatus } from '../page-status'
 import * as Sentry from '@sentry/nextjs'
 import { mergeToolLimitationNotes } from './not-measured'
 import {
@@ -1425,7 +1426,8 @@ export async function processCrawlTick(
         detectOrigin: run.detectOrigin,
         userId: run.userId,
         runId,
-        findings,
+        // The status goes into the finding itself: it must outlive the crawl's working data.
+        findings: await timed('upsert.pageStatus', () => attachPageStatus(store, runId, findings)),
         internalEvidence,
       })
       await store.updateRun(runId, {

@@ -6,6 +6,7 @@
  * query/fragment preserve), and generated-output-guard.
  */
 
+import { redirectEndsOnSamePage } from './same-page'
 import {
   fetchWithEvidence,
   type EvidenceResult,
@@ -281,6 +282,12 @@ export async function detectLinksThroughRedirects(
         sourceUrl,
         reason: classified.verdict,
       })
+      continue
+    }
+
+    // Same page after quotes, trailing slash and http → https: nothing to change.
+    if (classified.finalUrl && redirectEndsOnSamePage(targetUrl, classified.finalUrl)) {
+      suppressed.push({ href, sourceUrl, reason: 'redirect-to-same-page' })
       continue
     }
 

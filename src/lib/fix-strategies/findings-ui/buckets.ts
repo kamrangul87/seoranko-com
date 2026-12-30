@@ -147,8 +147,8 @@ export function classifyVerdictBucket(verdict: string): FindingBucket {
 /**
  * Bucket for one finding, from its verdict AND its finding code. Only
  * BLOCKS_INDEXING findings can be actionable (docs/FINDINGS-CLASSIFICATION.md);
- * QUALITY / ENHANCEMENT are informational; TOOL_LIMITATION is internal —
- * counted in the run's coverage note, never listed as a site finding.
+ * QUALITY / ENHANCEMENT are informational; TOOL_LIMITATION (counted in the
+ * run's coverage note) and NOT_A_FINDING are internal, never site findings.
  */
 export function classifyFindingBucket(input: {
   verdict: string
@@ -158,7 +158,7 @@ export function classifyFindingBucket(input: {
   const byVerdict = classifyVerdictBucket(input.verdict)
   if (byVerdict === 'internal') return 'internal'
   const cls: FindingClass = classifyFinding(input)
-  if (cls === 'TOOL_LIMITATION') return 'internal'
+  if (cls === 'TOOL_LIMITATION' || cls === 'NOT_A_FINDING') return 'internal'
   if (cls !== 'BLOCKS_INDEXING') return 'informational'
   return byVerdict
 }

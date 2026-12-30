@@ -107,6 +107,9 @@ function isInformationalChange(f: PersistedFindingRow): boolean {
     bucket: f.bucket,
     reportOnly: f.reportOnly,
     surfaceClass: f.surfaceClass,
+    kind: f.kind,
+    verdict: f.verdict,
+    topicId: f.topicId,
   })
 }
 
@@ -131,6 +134,10 @@ export function buildWhatChangedDigest(input: {
   const newlySeen = listable.filter(
     (f) => f.firstSeenRunId === input.currentRunId,
   )
+  // One rule for every count: only problems the owner would act on. Counting
+  // informational rows for "came back" and "resolved" but not for "new" made a
+  // site with no problems read as "2 came back, 1 resolved" (30 Dec).
+  const problems = listable.filter((f) => !isInformationalChange(f))
   const newFindings = newlySeen
     .filter((f) => !isInformationalChange(f))
     .map((f) =>
@@ -145,7 +152,7 @@ export function buildWhatChangedDigest(input: {
   // Phase 4: only findings THIS run resolved, with evidence (a successful
   // re-fetch of their evidence source). Before, every historical resolution
   // was counted ("28 resolved since the previous crawl" on autodun.com).
-  const resolvedFindings = listable
+  const resolvedFindings = problems
     .filter(
       (f) =>
         f.status === 'resolved' &&
@@ -153,14 +160,14 @@ export function buildWhatChangedDigest(input: {
         f.resolvedAt != null,
     )
     .map((f) => ref(f))
-  const notRecheckedCount = listable.filter(
+  const notRecheckedCount = problems.filter(
     (f) =>
       isCurrentlyPresentFindingStatus(f.status) &&
       f.lastRecheckRunId === input.currentRunId &&
       f.lastRecheckState === 'not_rechecked',
   ).length
 
-  const regressedFindings = listable
+  const regressedFindings = problems
     .filter(
       (f) =>
         f.status === 'regressed' && f.lastSeenRunId === input.currentRunId,
@@ -169,7 +176,7 @@ export function buildWhatChangedDigest(input: {
       ref(f, { fixFlow: input.fixFlowByFindingId?.get(f.id) }),
     )
 
-  const stillOpenCount = listable.filter((f) =>
+  const stillOpenCount = problems.filter((f) =>
     isCurrentlyPresentFindingStatus(f.status),
   ).length
 
@@ -192,7 +199,7 @@ export function buildWhatChangedDigest(input: {
     parts.push(
       stillOpenCount > 0
         ? `No changes — ${stillOpenCount} still open`
-        : 'No changes — no open findings',
+        : 'No changes — no open problems',
     )
   }
 

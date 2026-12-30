@@ -87,6 +87,15 @@ export function evidenceAboutThisFinding(
   )
 }
 
+/** Titles that have to name what was found, not only the kind of problem. */
+function ownTitle(row: PersistedFindingRow): string | null {
+  const type = row.evidenceValues?.typeName
+  if (row.kind === 'structured-data/deprecated-types' && typeof type === 'string' && type) {
+    return `${type} structured data: Google no longer shows this type`
+  }
+  return null
+}
+
 export function persistedToUiFinding(
   row: PersistedFindingRow,
   evidence: PersistedEvidenceRow[] = [],
@@ -155,7 +164,7 @@ export function persistedToUiFinding(
   return {
     id: row.id,
     siteId: row.siteId,
-    title: copy?.title ?? ownerPlainEnglish(row.verdict) ?? 'Site check',
+    title: ownTitle(row) ?? copy?.title ?? ownerPlainEnglish(row.verdict) ?? 'Site check',
     whyItMatters: copy?.why ?? null,
     findingClass: classifyFinding({ kind: row.kind, verdict: row.verdict, topicId: row.topicId }),
     classSource: copy?.source ?? null,
@@ -216,7 +225,9 @@ export function persistedToUiFinding(
 }
 
 /** Roll up internal evidence across findings for the left-alone view. */
-export function aggregateLeftAlone(findings: UiFinding[]): LeftAloneItem[] {
+export function aggregateLeftAlone(
+  findings: Array<Pick<UiFinding, 'topicId' | 'internalEvidence'>>,
+): LeftAloneItem[] {
   const byVerdict = new Map<
     string,
     { whyNotFixed: string; count: number; topicIds: Set<string> }

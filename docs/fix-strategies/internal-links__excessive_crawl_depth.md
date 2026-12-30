@@ -34,6 +34,12 @@ What the product can do:
 The wording matters. "This page is 7 clicks from your homepage" is a fact.
 "This page is too deep and may not be indexed" is an unsupported claim.
 
+**Product decision (30 Dec 2026, not a Google rule):** pages more than **4
+clicks** from the home page are listed (`clickDepthReportingThreshold`), as
+information only. The count covers HTML pages the crawl read with a 200: never
+images or other files, never cart, checkout or account pages, so it can't exceed
+the number of pages crawled.
+
 ## detect
 
 1. Build the internal link graph from crawlable links only — `<a href>` with a

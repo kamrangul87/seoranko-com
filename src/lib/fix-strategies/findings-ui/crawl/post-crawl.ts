@@ -1280,19 +1280,15 @@ async function runGscTopics(ctx: PhaseCtx): Promise<DetectorEmit[]> {
   return out
 }
 
-/** Normalized URLs this run attempted (jobs + loaded pages). */
-function attemptedUrlSet(ctx: PhaseCtx): ReadonlySet<string> | undefined {
+/** Pages this crawl read as HTML with a 200: what a page count may contain. */
+function htmlPageUrlSet(ctx: PhaseCtx): ReadonlySet<string> {
   const out = new Set<string>()
-  const add = (u: string | null | undefined) => {
-    const n = u ? normalizeFixStrategyUrl(u) : null
+  for (const p of ctx.usableHtml) {
+    if (p.status !== 200) continue
+    const n = normalizeFixStrategyUrl(p.url)
     if (n) out.add(n)
   }
-  for (const j of ctx.jobs) {
-    add(j.url)
-    add(j.finalUrl)
-  }
-  for (const p of ctx.pages) add(p.url)
-  return out.size > 0 ? out : undefined
+  return out
 }
 
 async function runFullSnapshotPhase(
@@ -1520,7 +1516,7 @@ async function runFullSnapshotPhase(
         paginationPatternUrls: paginationPatternUrlsFromCrawl(
           ctx.pages.map((p) => p.url),
         ),
-        measuredUrls: attemptedUrlSet(ctx),
+        measuredUrls: htmlPageUrlSet(ctx),
       }),
       out,
     )

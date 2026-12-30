@@ -63,8 +63,10 @@ export const FIX_STRATEGY_PRODUCT_DECISIONS = {
    * Topic 45 — click-depth reporting threshold, if any.
    * Google publishes no numeric click-depth threshold (N10). Any number here
    * is reporting-only and must be labelled product decision in UI.
+   * Chosen 2026-12-30: pages MORE than 4 clicks from the home page are listed;
+   * a depth of 1 to 4 is normal for a shop and is never reported.
    */
-  clickDepthReportingThreshold: null as UnsetProductDecision,
+  clickDepthReportingThreshold: 4,
 
   /**
    * Topic 59 — impressions floor before raising "impressions, no internal links".

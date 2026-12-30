@@ -109,6 +109,7 @@ import {
 import { toolLimitationNotes } from './not-measured'
 import { isTransformRegistered } from '../fix-run/apply-registry'
 import { sourcesForDossier } from '../sources'
+import { IMAGE_SIZE_EVIDENCE_VERSION } from '../stored-finding-rules'
 import { dossierSlugForTopic } from '../topic-registry'
 import type { CrawledPage } from './fetch-page'
 import { htmlForTopic } from '@/lib/crawl-render'
@@ -213,7 +214,7 @@ export function withBatchResponseMemo(
   deps: FetchDeps,
   pages: Array<Pick<CrawledPage, 'requestedUrl' | 'finalUrl' | 'status' | 'rawHtml' | 'headers'>>,
 ): FetchDeps {
-  type Memo = { status: number; headers: [string, string][]; body: string }
+  type Memo = { status: number; headers: [string, string][]; body: string | ArrayBuffer }
   const memo = new Map<string, Memo>()
   const key = (u: string) => u.split('#')[0]!
   for (const p of pages) {
@@ -238,7 +239,10 @@ export function withBatchResponseMemo(
     }
     const res = await deps.fetch(input, init)
     if (res.status < 400 && res.status !== TRANSPORT_FAILURE_STATUS && method === 'GET') {
-      const body = await res.clone().text().catch(() => '')
+      // Bytes, never text(): decoding an image as UTF-8 replaces its bytes, and the
+      // replayed copy of a 300×300 file then reads as 12032×15807.
+      const body = await res.clone().arrayBuffer().catch(() => null)
+      if (!body) return res
       memo.set(key(url), { status: res.status, headers: [...res.headers.entries()], body })
     }
     return res
@@ -368,6 +372,7 @@ function ingestArray(
           : 'unreadable',
         leftLabel: 'Declared',
         rightLabel: 'Intrinsic (file header)',
+        sizeEvidence: IMAGE_SIZE_EVIDENCE_VERSION,
         srcAttr,
         ...(item.values && typeof item.values === 'object'
           ? (item.values as Record<string, unknown>)
@@ -405,6 +410,16 @@ function ingestArray(
       }
       if (typeof item.href === 'string') applyEv.href = item.href
       if (typeof item.rewriteHref === 'string') applyEv.rewriteHref = item.rewriteHref
+      // Topic 42 — both ends of the redirect, as full URLs.
+      if (topicId === '42' && typeof item.finalUrl === 'string') {
+        applyEv.fromUrl = item.targetUrl
+        applyEv.toUrl = item.finalUrl
+      }
+      // Topic 39 — which type, and since when Google stopped showing it.
+      if (topicId === '39' && typeof item.typeName === 'string') {
+        applyEv.typeName = item.typeName.replace(/^https?:\/\/schema\.org\//i, '')
+        applyEv.withdrawn = item.withdrawn
+      }
       if (typeof item.loc === 'string') applyEv.loc = item.loc
       if (typeof item.replaceWith === 'string') applyEv.replaceWith = item.replaceWith
       if (typeof item.preferredForm === 'string') applyEv.preferredForm = item.preferredForm

@@ -3,7 +3,7 @@
   "seedBranch": "seed",
   "seedCommitSha": "b5f19cdbb2bc2013a99fe57963e3d8679552cc09",
   "generatedAt": "2026-10-15T07:08:00.930Z",
-  "notes": "Post-crawl + source-resolve surface classes. autoFixable requires registered transform + stored path/SHA. Sitemap lists /, /blog/, /about.html, /privacy.html — no topic-27 omissions for those. Topic 34 skips non-200 (/old-blog 308). Blog has height:auto so topic 49 is auto-set-dimensions only. Side-findings: 26 canonical-elsewhere, 28/31/45/8, 72 privacy/consent. Topic 74 auto-unwrap-origin-prefix planted on / and /about.html (curly quotes on about). Findings classification (docs/FINDINGS-CLASSIFICATION.md, 24 Dec 2026): only indexing blockers are actionable or offered as fixes; non-blocking findings with the same cause on several pages are one grouped finding.",
+  "notes": "Post-crawl + source-resolve surface classes. autoFixable requires registered transform + stored path/SHA. Sitemap lists /, /blog/, /about.html, /privacy.html — no topic-27 omissions for those. Topic 34 skips non-200 (/old-blog 308). Blog has height:auto so topic 49 is auto-set-dimensions only. Side-findings: 26 canonical-elsewhere, 28/31/8. 30 Dec 2026: 72 (privacy) is engineering-only and 45 starts beyond 4 clicks, so the seed site has neither. Topic 74 auto-unwrap-origin-prefix planted on / and /about.html (curly quotes on about). Findings classification (docs/FINDINGS-CLASSIFICATION.md, 24 Dec 2026): only indexing blockers are actionable or offered as fixes; non-blocking findings with the same cause on several pages are one grouped finding.",
   "readmeDiff": [
     {
       "readme": "Topic 1 expected human-review / no-action",
@@ -114,21 +114,6 @@
       ]
     },
     {
-      "topicId": "45",
-      "verdict": "metric-click-depth",
-      "pageUrl": "https://seoranko-fixture.vercel.app/blog/",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational",
-      "memberUrls": [
-        "https://seoranko-fixture.vercel.app/about.html",
-        "https://seoranko-fixture.vercel.app/blog/",
-        "https://seoranko-fixture.vercel.app/gone.html",
-        "https://seoranko-fixture.vercel.app/old-blog",
-        "https://seoranko-fixture.vercel.app/privacy.html"
-      ]
-    },
-    {
       "topicId": "49",
       "verdict": "auto-set-dimensions",
       "pageUrl": "https://seoranko-fixture.vercel.app/blog/",
@@ -149,38 +134,6 @@
         "https://seoranko-fixture.vercel.app/blog/",
         "https://seoranko-fixture.vercel.app/privacy.html"
       ]
-    },
-    {
-      "topicId": "72",
-      "verdict": "human-review-jurisdiction-not-set",
-      "pageUrl": "https://seoranko-fixture.vercel.app",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "72",
-      "verdict": "human-review-vendor-unnamed",
-      "pageUrl": "https://seoranko-fixture.vercel.app/privacy.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "72",
-      "verdict": "human-review-consent-missing",
-      "pageUrl": "https://seoranko-fixture.vercel.app/",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
-    },
-    {
-      "topicId": "72",
-      "verdict": "informational-vendor-named-not-detected",
-      "pageUrl": "https://seoranko-fixture.vercel.app/privacy.html",
-      "surfaceClass": "informational",
-      "autoFixable": false,
-      "bucket": "informational"
     }
   ],
   "reclassified": [
@@ -225,6 +178,18 @@
       "was": "5 informational rows",
       "now": "1 informational group (5 pages)",
       "why": "Grouping: same cause (click depth 1) on 5 pages is one finding."
+    },
+    {
+      "finding": "72/human-review-consent-missing, -jurisdiction-not-set, -vendor-unnamed, informational-vendor-named-not-detected",
+      "was": "4 informational rows",
+      "now": "not a finding (engineering view only)",
+      "why": "NOT_A_FINDING: legal compliance is out of scope; it never affects indexing."
+    },
+    {
+      "finding": "45/metric-click-depth (5 pages)",
+      "was": "1 informational group (5 pages)",
+      "now": "not reported",
+      "why": "Depth 1 is normal: only crawled HTML pages more than 4 clicks from the home page are listed."
     }
   ]
 }
