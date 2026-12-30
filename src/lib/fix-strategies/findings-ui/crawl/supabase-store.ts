@@ -18,7 +18,7 @@ import type {
   PersistedEvidenceRow,
   PersistedFindingRow,
 } from './constants'
-import { AUDIT_TERMINAL_RUNS, RUN_LIST_LIMIT, type FindingsStore, type RunScope } from './store'
+import { AUDIT_TERMINAL_RUNS, RUN_LIST_LIMIT, statusesByKey, type FindingsStore, type RunScope } from './store'
 import type { DetectorEmit } from './run-detectors'
 import type { UrlObservationRecord } from './observation-timeline'
 import { idsToSupersedeAsPresentDuplicates } from './dedupe-present-findings'
@@ -794,6 +794,31 @@ export function createSupabaseFindingsStore(
       return data.map((j) => mapJobSummary(j))
     },
 
+    async pageStatuses(runId, urls) {
+      // Stored with or without the trailing slash.
+      const variants = Array.from(
+        new Set(urls.flatMap((u) => [u, u.replace(/\/$/, ''), `${u.replace(/\/$/, '')}/`])),
+      )
+      const { chunkArray } = await import('./batch-insert')
+      const jobs: Array<{ url: string; finalUrl: string | null; httpStatus: number | null }> = []
+      await runWithConcurrency(
+        chunkArray(variants, 60).flatMap((chunk) => (['url', 'final_url'] as const).map((col) => ({ chunk, col }))),
+        6,
+        async ({ chunk, col }) => {
+          const { data, error } = await db()
+            .from('fix_strategies_crawl_url_jobs')
+            .select('url, final_url, http_status')
+            .eq('run_id', runId)
+            .in(col, chunk)
+          if (error) throw new Error(error.message)
+          for (const r of (data ?? []) as Array<{ url: string; final_url: string | null; http_status: number | null }>) {
+            jobs.push({ url: r.url, finalUrl: r.final_url, httpStatus: r.http_status })
+          }
+        },
+      )
+      return statusesByKey(urls, jobs)
+    },
+
     async countJobsByStatus(runId) {
       // Exact head counts per status — never a row read capped at max-rows.
       const statuses: CrawlUrlJobStatus[] = [
@@ -1399,6 +1424,21 @@ export function createSupabaseFindingsStore(
         sortColumn: 'created_at',
         build: () =>
           db().from('fix_strategies_finding_evidence').select('*').eq('finding_id', findingId),
+      })
+      return data.map((r) => mapEvidence(r))
+    },
+
+    async listUnattachedEvidence(runId, topicIds) {
+      const data = await selectAllKeyset<Record<string, unknown>>({
+        label: 'listUnattachedEvidence',
+        sortColumn: 'created_at',
+        build: () =>
+          db()
+            .from('fix_strategies_finding_evidence')
+            .select('*')
+            .eq('run_id', runId)
+            .is('finding_id', null)
+            .in('topic_id', topicIds),
       })
       return data.map((r) => mapEvidence(r))
     },

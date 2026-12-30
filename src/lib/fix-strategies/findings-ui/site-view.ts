@@ -5,12 +5,13 @@
  */
 
 import type { SiteSkipReason } from '@/lib/placeholder-sites'
+import { cleanHref } from '@/lib/fix-strategies/topic-42/same-page'
 import { jsOnlyEvidence, seenText } from '@/lib/fix-strategies/topic-75/copy'
 import { affectedUrlsForFinding } from './affected-urls'
 import { crawlCounters, isCompleteWithErrors } from './crawl/crawl-progress-ui'
-import { findingTargetUrl } from './finding-guidance'
 import { isCurrentlyPresentFindingStatus } from './finding-status'
 import { isReportOnlyOrInformational } from './list-groups'
+import { evidenceUrl } from './page-status'
 import type { FindingsListResponse, UiFinding, WhatChangedDigestUi } from './types'
 
 type Crawl = NonNullable<FindingsListResponse['crawl']>
@@ -286,7 +287,16 @@ function statusFrom(f: UiFinding): number | null {
   if (/\/410$/.test(f.kind)) return 410
   if (/^broken-internal-link\/(200-noindex|soft-404)$/.test(f.kind)) return 200
   const m = /^(?:Confirmed|Single-hop|Terminal status) (\d{3})\b/.exec(f.detail ?? '')
-  return m ? Number(m[1]) : null
+  if (m) return Number(m[1])
+  return typeof ev.pageStatus === 'number' ? ev.pageStatus : null
+}
+
+function fullUrl(href: string, base: string | null): string {
+  try {
+    return new URL(cleanHref(href), base ?? undefined).href
+  } catch {
+    return href
+  }
 }
 
 function seen(f: UiFinding): string {
@@ -305,7 +315,16 @@ function seen(f: UiFinding): string {
       return `A link to ${href ?? 'this URL'}, which loads but looks like an error page`
     case 'internal-link/points-at-redirect':
     case 'internal-links/through-redirects':
-      if (href) return `A link to ${href}${str(ev.rewriteHref) ? `, which redirects to ${ev.rewriteHref}` : ''}`
+      if (href) {
+        const to = str(ev.toUrl) ?? str(ev.rewriteHref)
+        return `A link to ${fullUrl(href, f.pageUrl)}${to ? `, which redirects to ${fullUrl(to, f.pageUrl)}` : ''}`
+      }
+      break
+    case 'structured-data/deprecated-types':
+      if (str(ev.typeName)) {
+        const more = affectedCount(f) - 1
+        return `${ev.typeName} markup on ${f.pageUrl ?? 'this page'}${more > 0 ? ` and ${pages(more).replace('page', 'more page')}` : ''}${str(ev.withdrawn) ? `. Google stopped showing it on ${ev.withdrawn}` : ''}`
+      }
       break
     case 'indexability/noindex-should-index':
       return 'noindex'
@@ -324,6 +343,8 @@ function seen(f: UiFinding): string {
 export type FindingEvidence = {
   url: string | null
   httpStatus: number | null
+  /** Google knows the URL but this crawl never asked for it, so there is no status. */
+  notRequested?: boolean
   checked: string
   seen: string
   when: string | null
@@ -331,8 +352,9 @@ export type FindingEvidence = {
 
 export function findingEvidence(f: UiFinding, crawledAt?: string | null): FindingEvidence {
   return {
-    url: jsOnlyEvidence(f.kind, f.evidenceValues)?.examples[0]!.url ?? f.liveRecheck?.url ?? findingTargetUrl(f),
+    url: jsOnlyEvidence(f.kind, f.evidenceValues) ? evidenceUrl(f) : (f.liveRecheck?.url ?? evidenceUrl(f)),
     httpStatus: statusFrom(f),
+    ...(f.verdict === 'in-gsc-not-in-crawl' ? { notRequested: true } : {}),
     checked: CHECKED_BY_AREA[f.kind.split('/')[0] ?? ''] ?? 'This page',
     seen: seen(f),
     when: f.liveRecheck?.checkedAt ?? f.lastSeenAt ?? crawledAt ?? null,

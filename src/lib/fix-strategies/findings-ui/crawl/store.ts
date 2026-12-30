@@ -30,6 +30,7 @@ import {
   logicalPresentFindingKey,
 } from './dedupe-present-findings'
 import { findingAcceptanceFingerprint } from '../acceptance-fingerprint'
+import { pageStatusKey } from '../page-status'
 import type { PageDigest } from './page-digest'
 import { decideFindingResolution, linkTargetForResolution } from './resolution'
 
@@ -134,6 +135,8 @@ export type FindingsStore = {
   listJobDigests(runId: string, jobIds: string[]): Promise<Map<string, PageDigest>>
   /** Every job without its body (keyset-paged; resolution, 5xx history, progress). */
   listJobSummariesForRun(runId: string): Promise<CrawlJobSummary[]>
+  /** HTTP status this crawl got for these URLs, by pageStatusKey; read from the page list, which outlives the page HTML. */
+  pageStatuses(runId: string, urls: string[]): Promise<Map<string, number>>
   countJobsByStatus(
     runId: string,
   ): Promise<Record<CrawlUrlJobStatus, number>>
@@ -210,6 +213,8 @@ export type FindingsStore = {
   }): Promise<PersistedFindingRow[]>
   getFinding(id: string): Promise<PersistedFindingRow | null>
   listEvidenceForFinding(findingId: string): Promise<PersistedEvidenceRow[]>
+  /** "Left alone" rows of a crawl that belong to no finding, for these topics. */
+  listUnattachedEvidence(runId: string, topicIds: string[]): Promise<PersistedEvidenceRow[]>
   /** Batch evidence for list views — avoids N+1 after a crawl. */
   listEvidenceForFindingIds(findingIds: string[]): Promise<PersistedEvidenceRow[]>
   /**
@@ -251,6 +256,22 @@ export type FindingsStore = {
     informational: number
     internal: number
   }>
+}
+
+/** Page list rows → status per requested URL (its own row first, else the page a redirect ended on). */
+export function statusesByKey(
+  urls: string[],
+  jobs: Array<Pick<CrawlUrlJob, 'url' | 'finalUrl' | 'httpStatus'>>,
+): Map<string, number> {
+  const wanted = new Set(urls.map(pageStatusKey))
+  const out = new Map<string, number>()
+  for (const at of ['finalUrl', 'url'] as const) {
+    for (const j of jobs) {
+      const key = j[at] ? pageStatusKey(j[at]!) : null
+      if (key && wanted.has(key) && j.httpStatus) out.set(key, j.httpStatus)
+    }
+  }
+  return out
 }
 
 type MemState = {
@@ -636,6 +657,13 @@ export function createMemoryFindingsStore(): FindingsStore {
           void _digest
           return rest
         })
+    },
+
+    async pageStatuses(runId, urls) {
+      return statusesByKey(
+        urls,
+        Array.from(state().jobs.values()).filter((j) => j.runId === runId),
+      )
     },
 
     async countJobsByStatus(runId) {
@@ -1109,6 +1137,10 @@ export function createMemoryFindingsStore(): FindingsStore {
 
     async listEvidenceForFinding(findingId) {
       return state().evidence.filter((e) => e.findingId === findingId)
+    },
+
+    async listUnattachedEvidence(runId, topicIds) {
+      return state().evidence.filter((e) => e.runId === runId && e.findingId == null && topicIds.includes(e.topicId))
     },
 
     async listEvidenceForFindingIds(findingIds) {

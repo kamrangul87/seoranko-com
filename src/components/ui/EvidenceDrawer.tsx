@@ -5,6 +5,8 @@ export type EvidenceRow = {
   url: string | null
   /** HTTP status SEORANKO received; null = not recorded for this check. */
   httpStatus: number | null
+  /** The crawl never asked for this URL, so there is no status to show. */
+  notRequested?: boolean
   checked: string
   seen: string
   when: string | null
@@ -14,7 +16,7 @@ export type EvidenceRow = {
 export function EvidenceTable({ row }: { row: EvidenceRow }) {
   const cells: Array<[string, string]> = [
     ['URL', row.url ?? 'Whole site'],
-    ['HTTP status', row.httpStatus != null ? String(row.httpStatus) : 'Not recorded'],
+    ['HTTP status', row.httpStatus != null ? String(row.httpStatus) : row.notRequested ? 'Not requested in this crawl' : 'Not recorded'],
     ['Checked', row.checked],
     ['Seen', row.seen],
     ['When', fullDateTime(row.when)],
