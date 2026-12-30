@@ -59,11 +59,14 @@ export async function loadSubscriptionEntitlement(
   return (data as SubscriptionEntitlementRow | null) ?? null
 }
 
+/** A plan could not be read. Only thrown to callers that asked not to guess. */
+export class PlanUnreadableError extends Error {}
+
 /**
  * The user's active complimentary plan, or null. A failed or unrecognised read
- * is logged and treated as no grant, so an error never hands out a paid plan.
+ * is logged and treated as no grant, so an error never hands out a paid plan (`strict` throws instead).
  */
-export async function loadComplimentaryPlan(userId: string): Promise<SeorankoPlanId | null> {
+export async function loadComplimentaryPlan(userId: string, strict = false): Promise<SeorankoPlanId | null> {
   const { data, error } = await createServiceRoleClient()
     .from('complimentary_plans')
     .select('plan_id')
@@ -72,6 +75,7 @@ export async function loadComplimentaryPlan(userId: string): Promise<SeorankoPla
     .maybeSingle()
   if (error) {
     console.error(`[entitlements] complimentary plan lookup failed for user=${userId} — ${error.message}`)
+    if (strict) throw new PlanUnreadableError(error.message)
     return null
   }
   const planId = (data as { plan_id?: string } | null)?.plan_id
@@ -149,10 +153,13 @@ export async function stripePriceIdForSubscription(
  * - Subscription lookup fails → free tier (fail closed), logged.
  * - Paid status → price ID from Stripe → getPlanLimits. Unknown price or a
  *   Stripe failure throws; callers surface it rather than guess a tier.
+ * - `strict` throws where a failed lookup would otherwise read as free: use it
+ *   when the answer is stored, so an outage never downgrades a paying customer.
  */
 export async function planLimitsForUser(input: {
   userId: string
   email?: string | null
+  strict?: boolean
 }): Promise<PlanLimits> {
   let row: SubscriptionEntitlementRow | null
   try {
@@ -163,10 +170,11 @@ export async function planLimitsForUser(input: {
         err instanceof Error ? err.message : String(err)
       }`,
     )
+    if (input.strict) throw new PlanUnreadableError(err instanceof Error ? err.message : String(err))
     return getPlanLimits(null)
   }
   if (!row || !hasManageableSubscription(row.status)) {
-    const complimentary = await loadComplimentaryPlan(input.userId)
+    const complimentary = await loadComplimentaryPlan(input.userId, input.strict)
     return complimentary ? planLimitsForPlanId(complimentary) : getPlanLimits(null)
   }
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryFindingsStore, resetMemoryFindingsStore, useMemoryFindingsStore } from './index'
+import { FREE_PLAN_LIMITS, planLimitsForPlanId } from '@/lib/stripe/plan-limits'
 import { runScheduledRecrawlPass } from './scheduled-recrawl'
 import {
   alertOverdueScheduledCrawls,
@@ -19,8 +20,9 @@ vi.mock('./rate-limit', async (original) => ({
   reserveCrawlStart: async () => ({ allowed: true, blockedReason: null, count: 1 }),
   releaseCrawlStart: async () => undefined,
 }))
+const plan = vi.hoisted(() => ({ crawlEveryDays: 7 as number | null }))
 vi.mock('@/lib/stripe/entitlements', () => ({
-  planLimitsForUser: async () => ({ crawlRunsPerDay: 10, crawlPagesPerRun: 100, planLabel: 'Agency', crawlEveryDays: 7 }),
+  planLimitsForUser: async () => ({ crawlRunsPerDay: 10, crawlPagesPerRun: 100, planLabel: 'Agency', ...plan }),
 }))
 vi.mock('@/lib/domain-resolves', () => ({ domainResolves: async () => true }))
 
@@ -90,6 +92,68 @@ describe('planCrawlSchedule', () => {
     const [daily] = await planCrawlSchedule(t.sites(), runs, TUESDAY, { store: t, everyDaysFor: async () => 1 })
     expect(Date.parse(daily.nextCrawlAt!)).toBeLessThan(Date.parse(first.nextCrawlAt!) - 4 * 24 * HOUR)
     expect(daily.everyDays).toBe(1)
+  })
+
+  it.each([
+    ['free', FREE_PLAN_LIMITS],
+    ['Starter', planLimitsForPlanId('seoranko_starter')],
+    ['Pro', planLimitsForPlanId('seoranko_pro')],
+    ['Agency (also the complimentary plan)', planLimitsForPlanId('seoranko_agency')],
+  ])('%s: scheduled crawls as the pricing page says', async (_name, limits) => {
+    const t = table([site('a')])
+    const runs = [run('a', 'complete', '2026-12-28T07:00:00Z')]
+    const [a] = await planCrawlSchedule(t.sites(), runs, TUESDAY, { store: t, everyDaysFor: async () => limits.crawlEveryDays })
+    if (limits.isFree) {
+      expect(a).toMatchObject({ nextCrawlAt: null, everyDays: null, skipReason: 'not_in_plan' })
+      expect(dueRecrawlSites([a], runs, TUESDAY + 60 * 24 * HOUR)).toEqual([])
+      expect(overdueScheduledCrawls([a], TUESDAY + 60 * 24 * HOUR)).toEqual([])
+    } else {
+      expect(a).toMatchObject({ everyDays: 7, skipReason: null })
+      expect(Date.parse(a.nextCrawlAt!)).toBeGreaterThan(TUESDAY)
+    }
+  })
+
+  it('upgrade and downgrade: the date appears and goes away with the plan', async () => {
+    const t = table([site('a', { skipReason: 'not_in_plan' })])
+    const everyDaysFor = vi.fn(async (): Promise<number | null> => null)
+    await planCrawlSchedule(t.sites(), [], TUESDAY, { store: t, everyDaysFor })
+    // A stored "not in this plan" is not looked up again on every call.
+    expect(everyDaysFor).not.toHaveBeenCalled()
+    // What the database trigger does when a subscription or grant changes.
+    const changed = () => t.save({ id: 'a' }, { nextCrawlAt: t.sites()[0].nextCrawlAt, everyDays: null, skipReason: null })
+    await changed()
+    everyDaysFor.mockResolvedValue(7)
+    expect((await planCrawlSchedule(t.sites(), [], TUESDAY, { store: t, everyDaysFor }))[0]).toMatchObject({ everyDays: 7, skipReason: null, nextCrawlAt: expect.any(String) })
+    await changed()
+    everyDaysFor.mockResolvedValue(null)
+    expect((await planCrawlSchedule(t.sites(), [], TUESDAY, { store: t, everyDaysFor }))[0]).toMatchObject({ nextCrawlAt: null, skipReason: 'not_in_plan' })
+  })
+
+  it('a site whose crawls are switched off stays off, whatever its plan', async () => {
+    const t = table([site('a', { skipReason: 'switched_off' })])
+    const [a] = await planCrawlSchedule(t.sites(), [], TUESDAY, { store: t, everyDaysFor: weekly })
+    expect(a).toMatchObject({ nextCrawlAt: null, skipReason: 'switched_off' })
+    expect(dueRecrawlSites([a], [], TUESDAY)).toEqual([])
+    expect(overdueScheduledCrawls([a], TUESDAY)).toEqual([])
+  })
+
+  it('a due date left over from a paid plan starts nothing on the free plan', async () => {
+    startCrawlRun.mockClear()
+    plan.crawlEveryDays = null
+    try {
+      const at = '2026-12-29T10:00:00.000Z'
+      const t = table([site('a', { nextCrawlAt: at, everyDays: 7 })])
+      const pass = await runScheduledRecrawlPass([{ siteId: 'a', userId: 'u', origin: 'https://a.seoranko-demo.com', nextCrawlAt: at }], {
+        store: createMemoryFindingsStore(),
+        nowMs: TUESDAY,
+        schedule: t,
+      })
+      expect(pass.processed[0].decision).toMatchObject({ action: 'skip', reason: 'not_in_plan' })
+      expect(startCrawlRun).not.toHaveBeenCalled()
+      expect(t.sites()[0]).toMatchObject({ nextCrawlAt: null, skipReason: 'not_in_plan' })
+    } finally {
+      plan.crawlEveryDays = 7
+    }
   })
 
   it('plan unreadable: keeps the old date and tries again next time', async () => {

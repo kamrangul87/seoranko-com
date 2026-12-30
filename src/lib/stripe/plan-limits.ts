@@ -27,7 +27,7 @@ export const FREE_MONITOR_LIMITS: MonitorPlanLimits = { sites: 1, everyDays: 7, 
 /** Not a selling point: stops one account from filling the shared schedule. */
 export const PAID_MONITOR_MAX_SITES = 50
 
-/** Days between scheduled crawls. The pricing page sells a weekly re-crawl. */
+/** Days between scheduled crawls on paid plans. The pricing page sells a weekly re-crawl. */
 export const CRAWL_EVERY_DAYS = 7
 
 /** The one table: Stripe price env var → plan + crawl pages and cadence + monitoring. */
@@ -61,7 +61,8 @@ export type PlanLimits = {
   isFree: boolean
   crawlPagesPerRun: number
   crawlRunsPerDay: number
-  crawlEveryDays: number
+  /** Null = no scheduled crawls: the owner starts each crawl. */
+  crawlEveryDays: number | null
   monitor: MonitorPlanLimits
 }
 
@@ -88,7 +89,7 @@ export const FREE_PLAN_LIMITS: PlanLimits = Object.freeze({
   isFree: true,
   crawlPagesPerRun: FIX_STRATEGY_PRODUCT_DECISIONS.crawlPagesPerRunFree,
   crawlRunsPerDay: FIX_STRATEGY_PRODUCT_DECISIONS.crawlRunsPerUserPerDayFree,
-  crawlEveryDays: CRAWL_EVERY_DAYS,
+  crawlEveryDays: null,
   monitor: FREE_MONITOR_LIMITS,
 }) as PlanLimits
 

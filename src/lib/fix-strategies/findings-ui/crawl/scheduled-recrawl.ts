@@ -311,7 +311,7 @@ export async function runScheduledRecrawlForSite(
     decision: { action: 'skip', reason, detail },
   })
   /** False when another call moved this crawl's date first. */
-  const move = async (nextCrawlAt: string, everyDays: number, skipReason: SiteSkipReason | null = null) => {
+  const move = async (nextCrawlAt: string | null, everyDays: number | null, skipReason: SiteSkipReason | null = null) => {
     if (!opts?.schedule || !site.siteId || !site.nextCrawlAt) return true
     const patch: SchedulePatch = { nextCrawlAt, everyDays, skipReason }
     return opts.schedule.move(site.siteId, site.nextCrawlAt, patch)
@@ -392,12 +392,12 @@ export async function runScheduledRecrawlForSite(
     opts?.dailyLimit != null && opts?.maxPages != null && opts.planLabel
       ? { dailyLimit: opts.dailyLimit, maxPages: opts.maxPages, planLabel: opts.planLabel, everyDays: opts.everyDays ?? 7 }
       : null
-  let resolved: { dailyLimit: number; maxPages: number; planLabel: string; everyDays: number }
+  let resolved: { dailyLimit: number; maxPages: number; planLabel: string; everyDays: number | null }
   if (injected) {
     resolved = injected
   } else {
     try {
-      const limits = await planLimitsForUser({ userId: site.userId, email: site.email })
+      const limits = await planLimitsForUser({ userId: site.userId, email: site.email, strict: true })
       resolved = {
         dailyLimit: opts?.dailyLimit ?? limits.crawlRunsPerDay,
         maxPages: opts?.maxPages ?? limits.crawlPagesPerRun,
@@ -420,6 +420,10 @@ export async function runScheduledRecrawlForSite(
   }
   const key = site.siteId ?? origin
   const { everyDays } = resolved
+  if (everyDays == null) {
+    await move(null, null, 'not_in_plan')
+    return skip('not_in_plan', `The ${resolved.planLabel} plan has no scheduled crawls.`)
+  }
   const following = nextCrawlAfter(key, nowMs, everyDays)
   const tomorrow = nextCrawlAfter(key, nowMs, 1)
   if (paused) {

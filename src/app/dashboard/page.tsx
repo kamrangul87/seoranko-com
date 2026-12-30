@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { EmailAlertsOff } from '@/components/EmailAlertsOff'
 import { MonitorAlerts, useMonitor } from '@/components/MonitorAlerts'
-import { ButtonLink, Button } from '@/components/ui/Button'
+import { ButtonLink, Button, TextLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { IssueRow } from '@/components/ui/IssueCard'
@@ -140,6 +140,7 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
   const v = siteVerdict(crawl, problems)
   const counts = crawl ? pageCounts(crawl) : null
   const changes = sinceLastCrawl(data?.whatChanged)
+  const nextCrawl = nextCrawlText(data?.nextCrawlAt, data?.crawlSkipReason)
   const audit = withSite('/dashboard/findings', siteId)
   const finished = crawl?.finishedAt ? new Date(crawl.finishedAt) : null
   const took = plainDuration(crawl?.startedAt, crawl?.finishedAt)
@@ -204,6 +205,18 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
         </MetricRow>
       )}
 
+      {crawl?.status && nextCrawl && (
+        <p data-testid="next-crawl" className="text-reading text-subtle">
+          {nextCrawl}
+          {data?.crawlSkipReason === 'not_in_plan' && (
+            <>
+              {' '}
+              <TextLink href="/dashboard/billing">See plans with a weekly crawl</TextLink>
+            </>
+          )}
+        </p>
+      )}
+
       <MonitorAlerts siteId={siteId} monitor={monitor} />
 
       {crawl?.status && !running && (
@@ -236,12 +249,11 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
               ) : (
                 <div className="space-y-1 p-5 text-reading sm:p-6">
                   <p>{COPY.problems.none}</p>
-                  <p className="text-subtle">
-                    {data && data.counts.informational > 0
-                      ? `${data.counts.informational} smaller point${data.counts.informational === 1 ? '' : 's'} that ${data.counts.informational === 1 ? "doesn't" : "don't"} affect indexing ${data.counts.informational === 1 ? 'is' : 'are'} in the audit. `
-                      : ''}
-                    {nextCrawlText(data?.nextCrawlAt)}
-                  </p>
+                  {data && data.counts.informational > 0 && (
+                    <p className="text-subtle">
+                      {`${data.counts.informational} smaller point${data.counts.informational === 1 ? '' : 's'} that ${data.counts.informational === 1 ? "doesn't" : "don't"} affect indexing ${data.counts.informational === 1 ? 'is' : 'are'} in the audit.`}
+                    </p>
+                  )}
                 </div>
               )}
             </Card>

@@ -112,7 +112,7 @@ export default function AuditPage() {
             </Button>
           ) : (
             <p className="mt-3 text-secondary text-subtle">
-              To keep results and get weekly crawls, <TextLink href="/dashboard/settings?add=1">add your first site</TextLink>.
+              To keep your results, <TextLink href="/dashboard/settings?add=1">add your first site</TextLink>.
             </p>
           )}
         </Card>
@@ -204,7 +204,7 @@ export default function AuditPage() {
         >
           <p>
             SEORANKO checked {counts.checked.toLocaleString()} of {counts.found.toLocaleString()} pages it found.
-            {!detect && data?.nextCrawlAt && ` ${nextCrawlText(data.nextCrawlAt)}`}
+            {!detect && ` ${nextCrawlText(data?.nextCrawlAt, data?.crawlSkipReason) ?? ''}`}
           </p>
         </EmptyState>
       )}

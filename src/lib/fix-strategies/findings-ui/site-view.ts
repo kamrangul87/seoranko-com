@@ -4,6 +4,7 @@
  * finding, a count or a status.
  */
 
+import type { SiteSkipReason } from '@/lib/placeholder-sites'
 import { affectedUrlsForFinding } from './affected-urls'
 import { crawlCounters, isCompleteWithErrors } from './crawl/crawl-progress-ui'
 import { findingTargetUrl } from './finding-guidance'
@@ -189,8 +190,14 @@ export function shortDateTime(iso: string): string {
   })
 }
 
-/** "Next automatic crawl: …" from the date the scheduler itself uses; null without one. */
-export function nextCrawlText(nextCrawlAt: string | null | undefined, nowMs: number = Date.now()): string | null {
+/** The stored schedule in words: the scheduler's own date, or why there is none. Null while it is being worked out. */
+export function nextCrawlText(
+  nextCrawlAt: string | null | undefined,
+  skipReason?: SiteSkipReason | null,
+  nowMs: number = Date.now(),
+): string | null {
+  if (skipReason === 'not_in_plan') return 'The free plan has no automatic crawls. Start a new crawl whenever you want one.'
+  if (skipReason === 'switched_off') return 'Automatic crawls are off for this site.'
   if (!nextCrawlAt) return null
   const at = new Date(nextCrawlAt)
   // The scheduler runs every 15 minutes, a few sites at a time.
