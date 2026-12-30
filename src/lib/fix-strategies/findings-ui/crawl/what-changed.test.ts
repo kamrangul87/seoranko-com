@@ -15,8 +15,8 @@ function finding(
     siteId: 'site-a',
     detectOrigin: null,
     userId: 'user-a',
-    topicId: '13',
-    kind: 'canonical/tag-absent',
+    topicId: '19',
+    kind: 'indexability/noindex-should-index',
     bucket: 'actionable',
     verdict: 'auto-add-canonical',
     severity: 'medium',
@@ -169,6 +169,7 @@ describe('buildWhatChangedDigest', () => {
         finding({
           id: 'f-info-1',
           topicId: '58',
+          kind: 'gsc/indexed-vs-crawl-mismatch',
           verdict: 'in-crawl-not-in-gsc-weak',
           bucket: 'informational',
           reportOnly: true,
@@ -182,6 +183,7 @@ describe('buildWhatChangedDigest', () => {
         finding({
           id: 'f-info-2',
           topicId: '58',
+          kind: 'gsc/indexed-vs-crawl-mismatch',
           verdict: 'in-crawl-not-in-gsc-weak',
           bucket: 'actionable',
           reportOnly: true,
@@ -218,7 +220,7 @@ describe('buildWhatChangedDigest', () => {
       findings: [
         finding({
           id: 'f-a',
-          verdict: 'auto-set-dimensions',
+          verdict: 'auto-remove-noindex',
           pageUrl: 'https://example.com/one',
           firstSeenRunId: 'run-cur',
           lastSeenRunId: 'run-cur',
@@ -226,7 +228,7 @@ describe('buildWhatChangedDigest', () => {
         }),
         finding({
           id: 'f-b',
-          verdict: 'auto-set-dimensions',
+          verdict: 'auto-remove-noindex',
           pageUrl: 'https://example.com/two',
           firstSeenRunId: 'run-cur',
           lastSeenRunId: 'run-cur',
