@@ -15,7 +15,7 @@ import { scanPagePrivacy, type PagePrivacyScan } from '@/lib/compliance/inventor
 import { isPrivacyLinkText } from '@/lib/compliance/policy-diff'
 import { indexDiagnosisWordCount } from '@/lib/fix-strategies/shared/index-diagnosis'
 import { isSitemapXmlDocument } from '@/lib/fix-strategies/shared/sitemap-xml'
-import { HREF_RE } from '@/lib/fix-strategies/topic-1/extract-anchors'
+import { HREF_RE, withoutNonLinks } from '@/lib/fix-strategies/topic-1/extract-anchors'
 import { detectPlatformFromHtml } from '@/lib/site-fix-status'
 
 export const PAGE_DIGEST_VERSION = 1
@@ -64,7 +64,7 @@ function skeleton(html: string): string {
   const body: Piece[] = []
   const anchorsAt = new Set<number>()
   // Links as the link checks see them, wherever they are in the source.
-  const seenByRegex = new Map([...html.matchAll(HREF_RE)].map((m) => [m.index!, m[0]]))
+  const seenByRegex = new Map([...withoutNonLinks(html).matchAll(HREF_RE)].map((m) => [m.index!, m[0]]))
   const privacyLinks = new Set(
     [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*["'][^"']+["'][^>]*>([\s\S]*?)<\/a>/gi)]
       .filter((m) => isPrivacyLinkText(m[1]!))
@@ -125,10 +125,10 @@ function skeleton(html: string): string {
   for (const [el, out] of [[section('head'), head], [section('body'), body]] as const) {
     for (const child of el?.childNodes ?? []) visit(child, out)
   }
-  // Links inside scripts, templates and comments: the parser does not see
-  // them, the link pattern does. In a comment both stay true.
+  // Links the parser does not see but the link pattern does: in <noscript>,
+  // which the parser reads as text. There both stay true.
   for (const [at, match] of seenByRegex) {
-    if (!anchorsAt.has(at)) body.push({ at, text: `<!--${match.replace(/--(?=!?>)/g, '')}></a>-->` })
+    if (!anchorsAt.has(at)) body.push({ at, text: `<noscript>${match}></a></noscript>` })
   }
   const join = (p: Piece[]) => p.sort((a, b) => a.at - b.at).map((x) => x.text).join('\n')
   const htmlTag = root?.sourceCodeLocation?.startTag

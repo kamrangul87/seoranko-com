@@ -5,6 +5,7 @@
 
 import {
   isSkippableHref,
+  withoutNonLinks,
 } from '@/lib/fix-strategies/topic-1/extract-anchors'
 import { classifyOriginPrefixedHref } from '@/lib/fix-strategies/topic-74/detect'
 import { normalizeFixStrategyUrl } from '@/lib/fix-strategies/shared'
@@ -61,7 +62,7 @@ export function extractCrawlLinkEdges(
   const sourceUrl = normalizeFixStrategyUrl(pageUrl, origin) ?? pageUrl
   const out: CrawlLinkEdge[] = []
 
-  for (const match of html.matchAll(A_RE)) {
+  for (const match of withoutNonLinks(html).matchAll(A_RE)) {
     if (out.length >= MAX_EDGES_PER_PAGE) break
     const attrs = match[1] ?? ''
     const inner = match[2] ?? ''
