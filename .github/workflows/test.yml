@@ -46,6 +46,10 @@ jobs:
         run: |
           npm run check:test-env -- --self-test
           npm run check:test-env
+      - name: Build scripts must not touch customer repositories
+        run: |
+          npm run check:build-no-github -- --self-test
+          npm run check:build-no-github
       - name: Lint
         run: npm run lint
       - name: Supabase clients must use no-store fetch
