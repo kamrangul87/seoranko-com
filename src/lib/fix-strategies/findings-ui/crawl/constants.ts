@@ -247,6 +247,8 @@ export const POST_CRAWL_PHASE_IDS = [
   'topic_55_59',
   'topic_71',
   'topic_72',
+  /** Topic 75: raw HTML vs rendered page. Renders a few pages. */
+  'js_content',
   'full_snapshot',
   'rollup',
   /** After upsert: resolveSourceFile for GitHub-connected sites. */
@@ -269,6 +271,8 @@ export type PostCrawlCursor = {
   linkProbesUsed?: number
   /** link_status — link targets not checked (probe cap / robots). */
   linkTargetsNotChecked?: number
+  /** js_content: ticks that ended with too little time left for a render. */
+  renderYields?: number
 }
 
 export type CrawlRunStatus =

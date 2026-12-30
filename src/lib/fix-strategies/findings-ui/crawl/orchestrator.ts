@@ -53,7 +53,8 @@ import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import { compactInternalEmits } from './emit-compaction'
 import { compactStoredHtml } from './html-compact'
 import { buildPageDigest } from './page-digest'
-import { summarisePage } from '@/lib/crawl-render/page-facts'
+import { jsContentDeps } from './js-content-deps'
+import { summarisePage } from '@/lib/crawl-render/read-facts'
 import { completeWithErrorsReason, publishPageFindings } from './page-findings'
 import { finishRunStorage } from './run-storage'
 import {
@@ -1105,7 +1106,8 @@ export async function processCrawlTick(
           {
             topicId: '67',
             kind: 'crawl/raw-render-mismatch',
-            bucket: 'informational' as const,
+            // Kept as evidence; topic 75 is what the owner sees.
+            bucket: 'internal' as const,
             verdict: m.verdict,
             severity: 'informational',
             pageUrl: p.finalUrl,
@@ -1117,7 +1119,12 @@ export async function processCrawlTick(
           },
         ]
       })
-      const batchEmits = compactInternalEmits([...emits, ...mismatchEmits])
+      // An empty-looking page that did render is judged by topic 75, on both versions.
+      const rendered = new Set(pages.flatMap((p) => (p.renderMode === 'rendered' ? [p.finalUrl, p.requestedUrl] : [])))
+      const kept = emits.map((e) =>
+        e.topicId === '32' && e.pageUrl && rendered.has(e.pageUrl) ? { ...e, bucket: 'internal' as const } : e,
+      )
+      const batchEmits = compactInternalEmits([...kept, ...mismatchEmits])
       const batchJobs = [...jobsById.values()]
       // Order kept: emits, then render evidence, then crawled marks — a page
       // is "crawled" only once its emits are stored (a killed tick re-queues
@@ -1364,6 +1371,7 @@ export async function processCrawlTick(
           pagesLoaded: false,
           loadPages,
           loadBodies,
+          jsContent: jsContentDeps(store, run),
           largeJson,
           jobs: [],
           robotsRules,

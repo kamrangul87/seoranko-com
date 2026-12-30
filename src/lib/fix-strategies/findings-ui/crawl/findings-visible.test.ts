@@ -131,7 +131,7 @@ describe('page findings are published before any site-wide check', () => {
     expect(crawlProgressLabel(after)).toBe('Complete with errors')
     expect(
       crawlCoverageLine({ ...after, postCrawlErrors: after.postCrawlErrors }),
-    ).toBe("All 167 pages checked · 5 site-wide checks didn't finish")
+    ).toBe("All 167 pages checked · 6 site-wide checks didn't finish")
   })
 
   it('a run stopped before all pages were reached is NOT relabelled (partial coverage stays honest)', async () => {

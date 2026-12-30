@@ -10,6 +10,7 @@
  * its HTML), never a default.
  */
 
+import { jsOnlyEvidence, whatToDoText } from '@/lib/fix-strategies/topic-75/copy'
 import { findingClassEntry, type FindingSource } from './finding-class'
 import type { SourceCitation } from './types'
 
@@ -144,6 +145,9 @@ function platformReason(ctx: FixContext | null | undefined): string | null {
 }
 
 function whyNotFixed(f: FindingGuidanceInput, ctx: FixContext | null | undefined, fallback: string | null): string | null {
+  if (jsOnlyEvidence(f.kind, f.evidenceValues)) {
+    return 'This changes how your site is built, so SEORANKO shows you the fix but doesn’t make it for you.'
+  }
   if (f.bucket !== 'actionable') {
     return "This doesn't stop Google indexing your site, so SEORANKO doesn't change it."
   }
@@ -158,6 +162,8 @@ function whatToDo(f: FindingGuidanceInput, ctx: FixContext | null | undefined): 
   const n = linkingPages(f)
   const linkers = n === 1 ? '1 page that links' : `${n} pages that link`
   const platform = platformName(ctx?.platform ?? null)
+  const js = jsOnlyEvidence(f.kind, f.evidenceValues)
+  if (js) return whatToDoText(js)
   if (f.bucket !== 'actionable') return 'Nothing needed for indexing. Improve it when convenient.'
   if (NOINDEX_KINDS.has(f.kind)) {
     const how =

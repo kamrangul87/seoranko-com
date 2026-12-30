@@ -5,6 +5,7 @@
  */
 
 import type { SiteSkipReason } from '@/lib/placeholder-sites'
+import { jsOnlyEvidence, seenText } from '@/lib/fix-strategies/topic-75/copy'
 import { affectedUrlsForFinding } from './affected-urls'
 import { crawlCounters, isCompleteWithErrors } from './crawl/crawl-progress-ui'
 import { findingTargetUrl } from './finding-guidance'
@@ -289,6 +290,8 @@ function statusFrom(f: UiFinding): number | null {
 }
 
 function seen(f: UiFinding): string {
+  const js = jsOnlyEvidence(f.kind, f.evidenceValues)
+  if (js) return seenText(js.examples[0]!)
   if (f.liveRecheck?.observed) return f.liveRecheck.observed
   const ev = f.evidenceValues ?? {}
   const href = str(ev.href)
@@ -328,7 +331,7 @@ export type FindingEvidence = {
 
 export function findingEvidence(f: UiFinding, crawledAt?: string | null): FindingEvidence {
   return {
-    url: f.liveRecheck?.url ?? findingTargetUrl(f),
+    url: jsOnlyEvidence(f.kind, f.evidenceValues)?.examples[0]!.url ?? f.liveRecheck?.url ?? findingTargetUrl(f),
     httpStatus: statusFrom(f),
     checked: CHECKED_BY_AREA[f.kind.split('/')[0] ?? ''] ?? 'This page',
     seen: seen(f),

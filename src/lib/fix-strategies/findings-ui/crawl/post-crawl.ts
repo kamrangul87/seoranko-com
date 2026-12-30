@@ -25,6 +25,8 @@ import {
 import { detectTrailingSlashDuplicates, detectIndexHtmlDuplicates } from '@/lib/fix-strategies/topic-8'
 import { createCrawlEvidenceSource } from './crawl-evidence-source'
 import { compactInternalEmits } from './emit-compaction'
+import { classifyFindingBucket } from '../buckets'
+import { runJsContentPhase, type JsContentDeps } from './js-content-phase'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import type { RobotsRules } from './crawler-identity'
 import { resolveDuplicateUrlArtefactPath } from '@/lib/fix-strategies/duplicate-url'
@@ -124,6 +126,7 @@ export const POST_CRAWL_PHASES_NEEDING_PAGES: ReadonlySet<string> = new Set([
   'topic_55_59',
   'topic_71',
   'topic_72',
+  'js_content',
   'full_snapshot',
 ])
 
@@ -229,6 +232,7 @@ type PhaseCtx = {
   jobs: CrawlJobSummary[]
   robotsRules: RobotsRules
   loadBodies?: LoadBodies
+  jsContent?: JsContentDeps
 }
 
 export type PostCrawlAdvanceResult = {
@@ -285,6 +289,7 @@ export async function advancePostCrawlPhases(
      */
     loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
     loadBodies?: LoadBodies
+    jsContent?: JsContentDeps
     /**
      * Called after every phase / batch with the state so far, so progress is
      * persisted per batch (a tick killed mid-way keeps its finished phases).
@@ -354,6 +359,7 @@ export async function advancePostCrawlPhases(
     jobs,
     robotsRules: input.robotsRules ?? { disallows: [], allows: [] },
     loadBodies: input.loadBodies,
+    jsContent: input.jsContent,
   })
 
   // Checkpoints: once per phase, or every POST_CRAWL_CHECKPOINT_MAX_MS within
@@ -459,6 +465,9 @@ export async function advancePostCrawlPhases(
       if (result.phaseComplete) {
         phase = nextPostCrawlPhase(phase)
         cursor = {}
+      } else if (phase === 'js_content') {
+        didWork = true
+        break // out of time for a render: the next tick goes on
       }
       didWork = true
 
@@ -693,6 +702,34 @@ async function runDetectorPhase(
       out,
     )
     topicEmits.push({ topicId: '72', emits: out, mode: 'replace' })
+    return { topicEmits, cursor: {}, phaseComplete: true }
+  }
+
+  if (phase === 'js_content') {
+    const { done, findings } = await runJsContentPhase({
+      jobs: ctx.jobs,
+      htmlByUrl: new Map(ctx.usableHtml.map((p) => [p.url, p.html])),
+      deadlineAt: ctx.deadlineAt,
+      deps: ctx.jsContent,
+      yields: ctx.cursor.renderYields,
+    })
+    if (!done) {
+      return { topicEmits, cursor: { renderYields: (ctx.cursor.renderYields ?? 0) + 1 }, phaseComplete: false }
+    }
+    const emits = findings.map((f): DetectorEmit => ({
+      topicId: '75',
+      kind: f.kind,
+      bucket: classifyFindingBucket({ topicId: '75', kind: f.kind, verdict: f.verdict }),
+      verdict: f.verdict,
+      severity: f.severity,
+      detail: f.detail,
+      pageUrl: f.pageUrl,
+      declarationSite: f.declarationSite,
+      autoFixable: false,
+      proposedDiff: null,
+      evidenceValues: f.evidence as unknown as Record<string, unknown>,
+    }))
+    topicEmits.push({ topicId: '75', emits, mode: 'replace' })
     return { topicEmits, cursor: {}, phaseComplete: true }
   }
 
@@ -1638,6 +1675,7 @@ export type ApplyPostCrawlTickInput = {
   /** Loads page HTML + jobs once, when the first page phase is reached. */
   loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
   loadBodies?: LoadBodies
+  jsContent?: JsContentDeps
   /**
    * Stored sitemap inspection + link graph (getRunLargeJson). Omitted →
    * taken from `run` (memory store / tests).
@@ -1706,6 +1744,7 @@ export async function applyPostCrawlTick(
     pagesLoaded: input.pagesLoaded,
     loadPages: input.loadPages,
     loadBodies: input.loadBodies,
+    jsContent: input.jsContent,
     sharedTickWithUrlWork: input.sharedTickWithUrlWork,
     priorEmits,
     jobs: input.jobs,

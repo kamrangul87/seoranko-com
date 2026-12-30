@@ -59,6 +59,7 @@ export const TOPIC_DOSSIER_SLUG: Record<string, string> = {
   '72': 'privacy-consent',
   '73': 'crawlability__zero_raw_crawlable_anchors',
   '74': 'internal-links__origin_prefixed_external_href',
+  '75': 'content__only_after_javascript',
 }
 
 export function dossierSlugForTopic(topicId: string): string | null {

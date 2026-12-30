@@ -8,6 +8,8 @@ import type { SourceTier } from './types'
 
 /** One sentence for site owners — listable verdicts (actionable + informational). */
 export const OWNER_PLAIN_ENGLISH: Record<string, string> = {
+  "human-review-js-only-content": "Part of this page’s content exists only after JavaScript has run.",
+  "human-review-js-only-indexing": "The robots rule, canonical or internal links of this page change after JavaScript has run.",
   "auto-absolutize-relative": "A relative URL should be rewritten as an absolute URL.",
   "auto-add-self-canonical": "This page does not declare its preferred URL, so Google may pick a different version.",
   "auto-canonical-annotation": "A canonical annotation can be applied mechanically.",
@@ -364,6 +366,7 @@ export const SOURCE_TIER_BY_TOPIC: Record<string, SourceTier> = {
   '59': 'VENDOR-DOCUMENTED',
   '67': 'VENDOR-DOCUMENTED',
   '71': 'VENDOR-DOCUMENTED',
+  '75': 'VENDOR-DOCUMENTED',
 }
 
 /** Preferred _sources.md row id for the topic (UI deep-link). */
@@ -418,6 +421,7 @@ export const PRIMARY_SOURCE_ID_BY_TOPIC: Record<string, number> = {
   '59': 102,
   '67': 7,
   '71': 116,
+  '75': 107,
 }
 
 export function ownerPlainEnglish(verdict: string): string | null {

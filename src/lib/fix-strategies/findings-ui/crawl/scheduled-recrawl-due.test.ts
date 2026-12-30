@@ -192,9 +192,11 @@ describe('dueRecrawlSites', () => {
 
 describe('the scheduler only creates crawls', () => {
   const page = '<!doctype html><html lang="en"><head><title>Shop</title></head><body><h1>Shop</h1><p>Text</p></body></html>'
-  const setup = (ids: string[]) => {
+  beforeEach(() => {
     resetMemoryFindingsStore()
     useMemoryFindingsStore()
+  })
+  const setup = (ids: string[]) => {
     const store = createMemoryFindingsStore()
     const t = table(ids.map((id) => site(id, { nextCrawlAt: '2026-12-29T10:00:00.000Z', everyDays: 7 })))
     const runs = async () => (await Promise.all(ids.map((id) => store.listRunsForSite(id)))).flat()

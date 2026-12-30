@@ -46,6 +46,7 @@ import { DETECTOR_SCOPE as t36 } from './topic-36'
 import { DETECTOR_SCOPE as t37 } from './topic-37'
 import { DETECTOR_SCOPE as t38 } from './topic-38'
 import { DETECTOR_SCOPE as t39 } from './topic-39'
+import { DETECTOR_SCOPE as t75 } from './topic-75'
 import { DETECTOR_SCOPE as t42 } from './topic-42'
 import { DETECTOR_SCOPE as t43 } from './topic-43'
 import { DETECTOR_SCOPE as t45 } from './topic-45'
@@ -122,6 +123,7 @@ export const DETECTOR_SCOPE_BY_TOPIC: Readonly<Record<string, DetectorScope>> = 
   '72': t72,
   '73': t73,
   '74': t74,
+  '75': t75,
 }
 
 /**
@@ -192,6 +194,7 @@ export const POST_CRAWL_TOPIC_IDS = [
   '59',
   '71',
   '72',
+  '75',
 ] as const
 
 /** Every shipped detector that must be called from the crawl runners. */
