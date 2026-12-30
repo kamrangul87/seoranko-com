@@ -12,7 +12,7 @@ export type ExtractedAnchor = {
  *   (CMS often uses U+201D on both sides)
  * - unquoted:       href=/path or href=https://...
  */
-const HREF_RE =
+export const HREF_RE =
   /<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|[\u201C\u201D]([^\u201C\u201D]*)[\u201C\u201D]|[\u2018\u2019]([^\u2018\u2019]*)[\u2018\u2019]|([^\s>]+))/gi
 
 function normalizeHrefValue(raw: string): string {

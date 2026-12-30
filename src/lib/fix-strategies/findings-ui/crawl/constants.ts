@@ -10,6 +10,9 @@
  * whole-site pass that can exceed the invocation budget).
  */
 
+import type { PageSummary } from '@/lib/crawl-render/page-facts'
+import type { PageDigest } from './page-digest'
+
 export const CRAWL_URL_CHUNK_SIZE = 5
 
 /**
@@ -530,12 +533,16 @@ export type CrawlUrlJob = {
   xRobotsTag?: string | null
   /** Row creation time — keyset paging key. */
   createdAt?: string
+  /** What the site-wide checks read of the page; cleared with the HTML. */
+  digest?: PageDigest | null
+  /** Raw vs rendered facts; kept after the run. */
+  pageSummary?: PageSummary | null
   /** Times this job was claimed by a tick. */
   attemptCount?: number
 }
 
 /** A url job without its body — for counts, assessment and resolution. */
-export type CrawlJobSummary = Omit<CrawlUrlJob, 'html'>
+export type CrawlJobSummary = Omit<CrawlUrlJob, 'html' | 'digest'>
 
 /** Outcome of the latest crawl for one finding (Phase 4 resolution rule). */
 export type FindingRecheckState = 'present' | 'resolved' | 'not_rechecked'

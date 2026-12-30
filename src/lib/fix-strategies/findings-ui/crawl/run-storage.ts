@@ -35,10 +35,11 @@ export async function finishRunStorage(
           return ah - bh
         })
         const sample = ordered.slice(0, 3).map((j) => j.id)
-        const bodies = await store.listJobBodies(runId, sample)
+        const digests = await store.listJobDigests(runId, sample)
+        const without = sample.filter((id) => !digests.has(id))
+        const bodies = without.length ? await store.listJobBodies(runId, without) : new Map<string, string | null>()
         for (const id of sample) {
-          const html = bodies.get(id)
-          const p = html ? detectPlatformFromHtml(html) : null
+          const p = digests.get(id)?.platform ?? detectPlatformFromHtml(bodies.get(id) ?? '')
           if (p) {
             platform = p
             break

@@ -7,6 +7,7 @@
  * topic 43 — chunk graphs invent false findings).
  */
 
+import type { PageDigest } from './page-digest'
 import {
   extractStructuredData,
   extractCanonicalDeclarations,
@@ -1070,6 +1071,8 @@ export type WholeSitePageInput = {
   clientOnly: boolean
   inSitemap?: boolean
   headers?: Headers
+  /** Set when `html` is the page digest, not the page (see page-digest.ts). */
+  digest?: Pick<PageDigest, 'words' | 'privacy'>
 }
 
 /**

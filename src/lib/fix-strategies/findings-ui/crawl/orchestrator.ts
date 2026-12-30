@@ -52,6 +52,8 @@ import { isHostSlotDeadlineError, setHostCrawlDelay } from './rate-limit'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import { compactInternalEmits } from './emit-compaction'
 import { compactStoredHtml } from './html-compact'
+import { buildPageDigest } from './page-digest'
+import { summarisePage } from '@/lib/crawl-render/page-facts'
 import { completeWithErrorsReason, publishPageFindings } from './page-findings'
 import { finishRunStorage } from './run-storage'
 import {
@@ -633,6 +635,9 @@ export async function processCrawlTick(
   }
   let postCrawlBlockMs = 0
   let postCrawlChecksMs = 0
+  let digestsN = 0
+  let digestBytesN = 0
+  let storedHtmlBytesN = 0
 
   let urlFetchMs = 0
   let detectorsMs = 0
@@ -874,6 +879,18 @@ export async function processCrawlTick(
       // What is stored is compacted (CSS/SVG contents dropped); detectors
       // above keep the full in-memory page.
       const storedHtml = compactStoredHtml(bodyForStore.text)
+      // The site-wide checks read this instead of the HTML.
+      const digest = buildPageDigest(storedHtml)
+      storeFields.digest = digest
+      storeFields.pageSummary = summarisePage({
+        url: page.finalUrl,
+        rawHtml: page.rawHtml || page.html,
+        renderedHtml: page.renderMode === 'rendered' ? page.html : null,
+        xRobotsTag: page.headers?.get('x-robots-tag') ?? null,
+      })
+      digestBytesN += Buffer.byteLength(JSON.stringify(digest))
+      storedHtmlBytesN += Buffer.byteLength(storedHtml)
+      digestsN++
 
       /** Store the job; a storage error is recorded as a failure, never dropped. */
       const storeTerminal = async (patch: Partial<CrawlUrlJob>): Promise<boolean> => {
@@ -1305,15 +1322,29 @@ export async function processCrawlTick(
         const currentPhase = fresh.postCrawlPhase ?? 'persist_inspection'
         // Page HTML is loaded at most once per tick, only when the loop
         // reaches a phase that reads it (and cached for the rest of the tick).
+        const jobIdByPage = new Map<string, string>()
+        const loadBodies = async (urls: string[]) => {
+          const ids = urls.map((u) => jobIdByPage.get(u)).filter((x): x is string => !!x)
+          const bodies = await timed('pc.sampleBodies', () => store.listJobBodies(runId, ids))
+          return new Map(urls.flatMap((u) => {
+            const html = bodies.get(jobIdByPage.get(u) ?? '')
+            return html ? [[u, html] as const] : []
+          }))
+        }
         const loadPages = async () => {
           const summaries = await timed('pc.jobSummaries', () => store.listJobSummariesForRun(runId))
           const usable = summaries.filter((j) => j.status === 'crawled' || j.status === 'client_only')
-          const bodies = await timed('pc.pageBodies', () =>
-            store.listJobBodies(runId, usable.filter((j) => !j.clientOnly).map((j) => j.id)),
-          )
+          const ids = usable.filter((j) => !j.clientOnly).map((j) => j.id)
+          const digests = await timed('pc.pageDigests', () => store.listJobDigests(runId, ids))
+          // Pages crawled before digests existed (a crawl running during the release).
+          const without = ids.filter((id) => !digests.has(id))
+          const bodies = without.length
+            ? await timed('pc.pageBodies', () => store.listJobBodies(runId, without))
+            : new Map<string, string | null>()
+          for (const j of usable) jobIdByPage.set(j.finalUrl || j.url, j.id)
           const byUrl = new Map(usable.map((j) => [j.finalUrl || j.url, j]))
           const pages = wholeSitePagesFromJobs(
-            usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null }) as CrawlUrlJob),
+            usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null, digest: digests.get(j.id) ?? null }) as CrawlUrlJob),
           ).map((p) => {
             const j = byUrl.get(p.url)
             const headers = new Headers({ 'content-type': 'text/html; charset=utf-8' })
@@ -1332,6 +1363,7 @@ export async function processCrawlTick(
           pages: [],
           pagesLoaded: false,
           loadPages,
+          loadBodies,
           largeJson,
           jobs: [],
           robotsRules,
@@ -1649,7 +1681,8 @@ export async function processCrawlTick(
     // Time outside check work = the sequential non-check steps, each timed
     // (fetch/detector times are summed across concurrent pages, so a
     // subtraction from wall time is meaningless during the crawl).
-    const overheadMs = Object.values(steps).reduce((a, b) => a + b, 0)
+    // Finding the site's pages is crawl work, not overhead.
+    const overheadMs = Object.entries(steps).reduce((a, [k, ms]) => (k === 'discover' ? a : a + ms), 0)
     const timings: TickPhaseTimings = {
       urlFetchMs,
       detectorsMs,
@@ -1671,6 +1704,10 @@ export async function processCrawlTick(
       status,
       done,
       ...timings,
+      ...(digestsN > 0 && {
+        summaryBytesPerPage: Math.round(digestBytesN / digestsN),
+        htmlBytesPerPage: Math.round(storedHtmlBytesN / digestsN),
+      }),
     })
 
     return {

@@ -31,6 +31,7 @@ import {
 import { pgJson, pgText } from './pg-text'
 import { decideFindingResolution, linkTargetForResolution } from './resolution'
 import type { CrawlJobSummary } from './constants'
+import type { PageDigest } from './page-digest'
 
 /** Columns of a url job without its body. */
 /**
@@ -47,9 +48,11 @@ export const JOB_BODY_BATCH = 8
 // 4) and the bigger read bursts stalled the free-plan DB — an Audit GET
 // took 11.7 s in the same second as the 11.7 s body load.
 export const JOB_BODY_CONCURRENCY = 4
+/** Page digests per request (≈40 × 25 KB). */
+export const JOB_DIGEST_BATCH = 40
 
 const JOB_SUMMARY_COLUMNS =
-  'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source, x_robots_tag'
+  'id, run_id, url, status, http_status, final_url, stream_complete, client_only, crawler_caused_backoff, error_detail, render_mode, raw_html_hash, rendered_html_hash, processed_at, created_at, raw_body_sha256, body_sanitised, body_sanitised_chars, verdict_source, x_robots_tag, page_summary'
 
 /** Run `fn` over items with at most `limit` in flight. */
 async function runWithConcurrency<T>(
@@ -260,14 +263,17 @@ function mapJob(row: Record<string, unknown>): CrawlUrlJob {
     verdictSource:
       (row.verdict_source as CrawlUrlJob['verdictSource']) ?? null,
     xRobotsTag: (row.x_robots_tag as string | null) ?? null,
+    ...(row.page_digest ? { digest: row.page_digest as PageDigest } : {}),
+    pageSummary: (row.page_summary as CrawlUrlJob['pageSummary']) ?? null,
     createdAt: row.created_at == null ? undefined : String(row.created_at),
     attemptCount: Number(row.attempt_count ?? 0),
   }
 }
 
 function mapJobSummary(row: Record<string, unknown>): CrawlJobSummary {
-  const { html: _html, ...rest } = mapJob({ ...row, body_html: null })
+  const { html: _html, digest: _digest, ...rest } = mapJob({ ...row, body_html: null })
   void _html
+  void _digest
   return rest
 }
 
@@ -506,14 +512,14 @@ export function createSupabaseFindingsStore(
           .from('fix_strategies_crawl_url_jobs')
           .select('id')
           .eq('run_id', runId)
-          .not('body_html', 'is', null)
+          .or('body_html.not.is.null,page_digest.not.is.null')
           .limit(50)
         if (selErr) throw new Error(selErr.message)
         const batch = ((ids ?? []) as Array<{ id: string }>).map((r) => r.id)
         if (batch.length === 0) return cleared
         const { error } = await db()
           .from('fix_strategies_crawl_url_jobs')
-          .update({ body_html: null })
+          .update({ body_html: null, page_digest: null })
           .in('id', batch)
         if (error) throw new Error(error.message)
         cleared += batch.length
@@ -710,6 +716,8 @@ export function createSupabaseFindingsStore(
         row.body_sanitised_chars = patch.bodySanitisedChars
       if (patch.verdictSource !== undefined) row.verdict_source = patch.verdictSource
       if (patch.xRobotsTag !== undefined) row.x_robots_tag = patch.xRobotsTag
+      if (patch.digest !== undefined) row.page_digest = pgJson(patch.digest)
+      if (patch.pageSummary !== undefined) row.page_summary = pgJson(patch.pageSummary)
       if (patch.renderMode !== undefined) row.render_mode = patch.renderMode
       if (patch.rawHtmlHash !== undefined) row.raw_html_hash = patch.rawHtmlHash
       if (patch.renderedHtmlHash !== undefined)
@@ -752,6 +760,22 @@ export function createSupabaseFindingsStore(
         if (error) throw new Error(error.message)
         for (const r of (data ?? []) as Array<{ id: string; body_html: string | null }>) {
           out.set(String(r.id), r.body_html ?? null)
+        }
+      })
+      return out
+    },
+
+    async listJobDigests(runId, jobIds) {
+      const out = new Map<string, PageDigest>()
+      await runWithConcurrency(chunked(jobIds, JOB_DIGEST_BATCH), JOB_BODY_CONCURRENCY, async (ids) => {
+        const { data, error } = await db()
+          .from('fix_strategies_crawl_url_jobs')
+          .select('id, page_digest')
+          .eq('run_id', runId)
+          .in('id', ids)
+        if (error) throw new Error(error.message)
+        for (const r of (data ?? []) as Array<{ id: string; page_digest: PageDigest | null }>) {
+          if (r.page_digest) out.set(String(r.id), r.page_digest)
         }
       })
       return out

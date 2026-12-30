@@ -42,10 +42,12 @@ export type IndexDiagnosisPageInput = {
   rawHtml: string
   headers?: Headers | null
   httpStatus?: number | null
+  /** Visible words, when `rawHtml` is a page digest without its text. */
+  words?: number
   lastModifiedHeader?: string | null
 }
 
-function visibleWordCount(html: string): number {
+export function indexDiagnosisWordCount(html: string): number {
   const text = html
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -124,7 +126,7 @@ export function buildIndexDiagnosis(input: {
     ? hasNoindexDirective(headers ?? new Headers(), html, 'text/html')
     : false
   const inbound = countInboundInternalLinksRaw(input.pageUrl, input.sitePagesRaw)
-  const words = html ? visibleWordCount(html) : 0
+  const words = input.page?.words ?? (html ? indexDiagnosisWordCount(html) : 0)
   const robots = html ? robotsSummary(headers, html) : null
   const lastModified =
     input.page?.lastModifiedHeader ||
