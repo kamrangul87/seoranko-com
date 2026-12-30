@@ -10,6 +10,9 @@
  * whole-site pass that can exceed the invocation budget).
  */
 
+import type { PageSummary } from '@/lib/crawl-render/page-facts'
+import type { PageDigest } from './page-digest'
+
 export const CRAWL_URL_CHUNK_SIZE = 5
 
 /**
@@ -244,6 +247,8 @@ export const POST_CRAWL_PHASE_IDS = [
   'topic_55_59',
   'topic_71',
   'topic_72',
+  /** Topic 75: raw HTML vs rendered page. Renders a few pages. */
+  'js_content',
   'full_snapshot',
   'rollup',
   /** After upsert: resolveSourceFile for GitHub-connected sites. */
@@ -266,6 +271,8 @@ export type PostCrawlCursor = {
   linkProbesUsed?: number
   /** link_status — link targets not checked (probe cap / robots). */
   linkTargetsNotChecked?: number
+  /** js_content: ticks that ended with too little time left for a render. */
+  renderYields?: number
 }
 
 export type CrawlRunStatus =
@@ -489,9 +496,14 @@ export type CrawlRunRecord = {
   noProgressTicks?: number
   /** Backoff: no tick starts before this (ISO). */
   nextTickNotBefore?: string | null
+  /** Set until the first tick has found the site's pages (scheduled crawls). */
+  pendingDiscovery?: PendingDiscovery | null
   /** Post-crawl checks that did not run, with the reason. */
   postCrawlErrors?: PostCrawlError[]
 }
+
+/** What a run created without discovery needs for its first tick. */
+export type PendingDiscovery = { maxUrls: number; planLabel: string }
 
 export type PostCrawlError = { phase: string; reason: string; at: string }
 
@@ -525,12 +537,16 @@ export type CrawlUrlJob = {
   xRobotsTag?: string | null
   /** Row creation time — keyset paging key. */
   createdAt?: string
+  /** What the site-wide checks read of the page; cleared with the HTML. */
+  digest?: PageDigest | null
+  /** Raw vs rendered facts; kept after the run. */
+  pageSummary?: PageSummary | null
   /** Times this job was claimed by a tick. */
   attemptCount?: number
 }
 
 /** A url job without its body — for counts, assessment and resolution. */
-export type CrawlJobSummary = Omit<CrawlUrlJob, 'html'>
+export type CrawlJobSummary = Omit<CrawlUrlJob, 'html' | 'digest'>
 
 /** Outcome of the latest crawl for one finding (Phase 4 resolution rule). */
 export type FindingRecheckState = 'present' | 'resolved' | 'not_rechecked'

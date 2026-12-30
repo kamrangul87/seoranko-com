@@ -16,6 +16,7 @@ import type {
   PersistedEvidenceRow,
   PersistedFindingRow,
   PostFixStatus,
+  PendingDiscovery,
 } from './constants'
 import { CRAWL_MAX_JOB_ATTEMPTS, CRAWL_URL_CHUNK_SIZE } from './constants'
 import type { RolledPersistCandidate, DetectorEmit } from './run-detectors'
@@ -29,6 +30,7 @@ import {
   logicalPresentFindingKey,
 } from './dedupe-present-findings'
 import { findingAcceptanceFingerprint } from '../acceptance-fingerprint'
+import type { PageDigest } from './page-digest'
 import { decideFindingResolution, linkTargetForResolution } from './resolution'
 
 export type FindingsStore = {
@@ -42,6 +44,8 @@ export type FindingsStore = {
     detectOnly?: boolean
     /** Change Monitoring weekly cron vs owner/API start. */
     trigger?: 'manual' | 'scheduled'
+    /** The first tick finds the pages, not the caller. */
+    pendingDiscovery?: PendingDiscovery | null
   }): Promise<CrawlRunRecord>
   /**
    * The run WITHOUT its large JSON (link_graph, sitemap_inspection): those
@@ -126,6 +130,8 @@ export type FindingsStore = {
    * (never one statement over megabytes of HTML).
    */
   listJobBodies(runId: string, jobIds: string[]): Promise<Map<string, string | null>>
+  /** What the site-wide checks read of each page, by job id (see page-digest.ts). */
+  listJobDigests(runId: string, jobIds: string[]): Promise<Map<string, PageDigest>>
   /** Every job without its body (keyset-paged; resolution, 5xx history, progress). */
   listJobSummariesForRun(runId: string): Promise<CrawlJobSummary[]>
   countJobsByStatus(
@@ -344,7 +350,7 @@ function memoryRunsInScope(scope: RunScope): CrawlRunRecord[] {
 export function createMemoryFindingsStore(): FindingsStore {
   return {
     backend: 'memory',
-    async createRun({ siteId, userId, origin, detectOnly, trigger }) {
+    async createRun({ siteId, userId, origin, detectOnly, trigger, pendingDiscovery }) {
       const now = new Date().toISOString()
       const originNorm = origin.replace(/\/$/, '')
       const run: CrawlRunRecord = {
@@ -377,6 +383,7 @@ export function createMemoryFindingsStore(): FindingsStore {
         linkGraph: null,
         startedAt: null,
         finishedAt: null,
+        pendingDiscovery: pendingDiscovery ?? null,
         createdAt: now,
         updatedAt: now,
       }
@@ -439,8 +446,9 @@ export function createMemoryFindingsStore(): FindingsStore {
     async clearRunBodies(runId) {
       let n = 0
       for (const j of state().jobs.values()) {
-        if (j.runId === runId && j.html != null) {
+        if (j.runId === runId && (j.html != null || j.digest != null)) {
           j.html = null
+          j.digest = null
           n++
         }
       }
@@ -611,11 +619,21 @@ export function createMemoryFindingsStore(): FindingsStore {
       return out
     },
 
+    async listJobDigests(runId, jobIds) {
+      const out = new Map<string, PageDigest>()
+      for (const id of jobIds) {
+        const j = state().jobs.get(id)
+        if (j?.runId === runId && j.digest) out.set(id, j.digest)
+      }
+      return out
+    },
+
     async listJobSummariesForRun(runId) {
       return Array.from(state().jobs.values())
         .filter((j) => j.runId === runId)
-        .map(({ html: _html, ...rest }) => {
+        .map(({ html: _html, digest: _digest, ...rest }) => {
           void _html
+          void _digest
           return rest
         })
     },

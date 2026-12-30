@@ -131,6 +131,16 @@ export function alertCopy({ kind, domain, evidence }: Input): AlertCopy {
         next: 'If this wasn’t intentional, remove the rule.',
       }
     }
+    case 'not-readable': {
+      const one = s.isAre === 'is'
+      return {
+        title: `${s.name} ${one ? 'has' : 'have'} lost most of ${one ? 'its' : 'their'} content without JavaScript`,
+        fixed: `${own} ${one ? 'has its' : 'have their'} content in the HTML again`,
+        // developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
+        why: 'Most of the text or links are no longer in the HTML your server sends. Google says not all bots can run JavaScript, so AI crawlers may not see what JavaScript adds.',
+        next: 'If a deployment moved the page to rendering in the browser, render it on the server or prerender it. If you removed the content on purpose, mark this as intended.',
+      }
+    }
     case 'unreachable':
       return {
         title: 'we couldn’t reach your site',
@@ -188,6 +198,7 @@ export const ACCEPTABLE_KINDS: ReadonlySet<IncidentKind> = new Set([
   'sitemap-error',
   'sitemap-shrunk',
   'ai-blocked',
+  'not-readable',
 ])
 
 export const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

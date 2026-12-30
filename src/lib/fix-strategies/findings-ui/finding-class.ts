@@ -75,6 +75,7 @@ const S = {
   pageIndexing: { title: 'Page indexing report (Search Console Help)', url: 'https://support.google.com/webmasters/answer/7440203' },
   urlInspection: { title: 'URL Inspection tool (Search Console Help)', url: 'https://support.google.com/webmasters/answer/9012289' },
   essentials: { title: 'Google Search Essentials', url: `${G}/essentials` },
+  commonCrawl: { title: 'Common Crawl FAQ: how its crawler, CCBot, reads pages', url: 'https://commoncrawl.org/faq' },
   howSearchWorks: { title: 'In-depth guide to how Google Search works (crawling)', url: `${G}/fundamentals/how-search-works` },
 } as const satisfies Record<string, FindingSource>
 
@@ -130,7 +131,8 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
 
   // ── Rendering ─────────────────────────────────────────────────────────
   { kind: 'content/client-rendered-shell', topicIds: ['32'], cls: 'BLOCKS_INDEXING', title: 'Page content only appears after JavaScript runs', why: 'The HTML Google first receives is empty; indexing waits on rendering and can miss content.', source: S.jsBasics },
-  { kind: 'crawl/raw-render-mismatch', topicIds: ['67'], cls: 'QUALITY', title: 'Page changes a lot after JavaScript runs', why: 'Google renders JavaScript, so this alone doesn\'t block indexing; it is worth a look when key content or links move.', source: S.jsBasics },
+  { kind: 'content/only-after-javascript', topicIds: ['75'], cls: 'BLOCKS_INDEXING', verdictClass: { 'human-review-js-only-content': 'QUALITY' }, title: 'Content only visible after JavaScript', why: 'Google runs JavaScript in a separate step after crawling, and says not all bots can run it. CCBot, one of the AI crawlers, doesn’t, so it gets the page without this content.', source: S.jsBasics, extraSources: [S.commonCrawl], note: 'Blocking only when the robots rule or canonical changes after JavaScript, or when the internal links exist only after it. Missing text and a different title or main heading are QUALITY.' },
+  { kind: 'crawl/raw-render-mismatch', topicIds: ['67'], cls: 'QUALITY', title: 'Page changes a lot after JavaScript runs', why: 'Google renders JavaScript, so this alone doesn\'t block indexing; it is worth a look when key content or links move.', source: S.jsBasics, note: 'Kept as crawl evidence, not shown: content/only-after-javascript is the finding.' },
   { kind: 'crawlability/zero-raw-crawlable-anchors', topicIds: ['73'], cls: 'BLOCKS_INDEXING', title: 'No crawlable links in the page HTML', why: 'Google only follows <a href> links; without them it can\'t discover your other pages.', source: S.links },
 
   // ── Discovery: sitemaps, orphans ──────────────────────────────────────

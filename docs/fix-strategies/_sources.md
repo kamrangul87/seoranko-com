@@ -143,6 +143,8 @@ Rows with Source `—` have **no URL** (product decision or absence-of-spec). Fl
 
 **Stale vs source last-updated:** Article structured-data page last updated **2026-09-08**; row 79 verified-on **2026-09-15** (verified after source update — OK). No row currently has verified-on earlier than a known later source last-updated date. Re-check before raising findings when a Google page's "Last updated" exceeds the row's verified-on date (see topic 35 guard 6).
 
+**Topic 75 (2026-12-30):** row 107 ("not all bots can run JavaScript", canonical and noindex with JavaScript) and https://commoncrawl.org/faq (CCBot executes no JavaScript). CI checks that both answer 200.
+
 **Historical sources with outdated-content warnings:** rows 61–62 (2009/2013 Google blogs) remain usable only with the scoped wording already in the dossiers (C12 "likely"; outdated-content warning).
 
 ## Hygiene flags (audit 2026-09-16)

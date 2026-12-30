@@ -22,6 +22,7 @@ import {
   fixTypeKey,
   loadPausedFixTypeSet,
 } from '@/lib/fix-strategies/findings-ui/fix-run/failure-learning'
+import type { SiteSkipReason } from '@/lib/placeholder-sites'
 import { countsForViewer } from '@/lib/fix-strategies/findings-ui/customer-counts'
 import { ownerFacingFindingCounts } from '@/lib/fix-strategies/findings-ui/list-groups'
 
@@ -203,7 +204,7 @@ export async function GET(request: Request) {
     store.listFindings({ siteId, includeInformational }),
     store.counts({ siteId }),
     loadPausedFixTypeSet(),
-    supabase.from('crawl_schedule').select('next_crawl_at').eq('site_id', siteId).maybeSingle(),
+    supabase.from('crawl_schedule').select('next_crawl_at, skip_reason').eq('site_id', siteId).maybeSingle(),
   ])
   if (schedule.error) console.error('[findings] next crawl date unreadable', { siteId, error: schedule.error.message })
   const runsMs = Date.now() - t0
@@ -239,6 +240,7 @@ export async function GET(request: Request) {
     origin,
     crawledAt: latest?.finishedAt ?? latest?.startedAt ?? null,
     nextCrawlAt: (schedule.data?.next_crawl_at as string | null | undefined) ?? null,
+    crawlSkipReason: (schedule.data?.skip_reason as SiteSkipReason | null | undefined) ?? null,
     demo: false,
     siteId,
     canRunFixAgent: canRunFixAgent(user.email),

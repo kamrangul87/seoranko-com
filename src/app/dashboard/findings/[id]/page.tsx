@@ -6,6 +6,9 @@ import { Button, ButtonLink, TextLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Disclosure } from '@/components/ui/Disclosure'
 import { EvidenceTable, PageList, showsPages } from '@/components/ui/EvidenceDrawer'
+import { RawRenderedTable } from '@/components/ui/RawRenderedTable'
+import { Tag } from '@/components/ui/Tag'
+import { AI_LABEL, jsOnlyEvidence } from '@/lib/fix-strategies/topic-75/copy'
 import { affectedPagesText } from '@/components/ui/IssueCard'
 import { Loading } from '@/components/ui/Loading'
 import { Notice } from '@/components/ui/Notice'
@@ -131,6 +134,7 @@ export default function FindingDetailPage() {
   const pages = affectedUrlsForFinding(f)
   const evidence = findingEvidence({ ...f, liveRecheck })
   const diagnosis = f.evidenceValues?.indexDiagnosis as IndexDiagnosis | null | undefined
+  const js = jsOnlyEvidence(f.kind, f.evidenceValues)
   const offerFix = canOfferFix(f.surfaceClass, { paused: f.fixTypePaused })
   const leftAlone = Array.from(
     new Set(f.internalEvidence.map((e) => cleanDetail(e.whyNotFixed ?? e.detail)).filter((x): x is string => !!x)),
@@ -148,6 +152,7 @@ export default function FindingDetailPage() {
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="finding-class">
           <StatusChip status={tone} label={f.acceptedAt && !resolved ? 'Accepted' : TONE_LABEL[tone]} />
           <span className="text-secondary tabular-nums text-subtle">{affectedPagesText(affectedCount(f))}</span>
+          {js && !resolved && <Tag>{AI_LABEL}</Tag>}
         </div>
       </div>
 
@@ -236,6 +241,23 @@ export default function FindingDetailPage() {
 
       <Card title="Evidence">
         <EvidenceTable row={evidence} />
+        {js?.examples.map((e) => (
+          <div key={e.url} className="mt-5">
+            <p className="mb-2 break-all font-evidence text-secondary">{e.url}</p>
+            <RawRenderedTable raw={e.raw} rendered={e.rendered} />
+            {e.linksOnlyRendered && (
+              <p className="mt-2 text-secondary text-subtle">
+                Links that exist only after JavaScript, for example:{' '}
+                <span className="break-all font-evidence">{e.linksOnlyRendered.join(', ')}</span>
+              </p>
+            )}
+          </div>
+        ))}
+        {js && (
+          <p className="mt-4 text-secondary text-subtle">
+            {`Compared ${js.comparedPages.toLocaleString()} of the ${js.crawledPages.toLocaleString()} pages crawled: key pages, pages that looked empty, and one page of each type.`}
+          </p>
+        )}
         {showsPages(pages, evidence.url) && <PageList pages={pages} />}
         {diagnosis && typeof diagnosis === 'object' && <GoogleRecord d={diagnosis} />}
       </Card>

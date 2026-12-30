@@ -102,6 +102,10 @@ const PRIVACY_HREF_RE =
 const PRIVACY_TEXT_RE =
   /privacy|data\s+protection|datenschutz|politique\s+de\s+confidentialit/i
 
+/** Link text (HTML) that names a privacy page. */
+export const isPrivacyLinkText = (html: string): boolean =>
+  PRIVACY_TEXT_RE.test(html.replace(/<[^>]+>/g, ' ').trim())
+
 export type PageForPrivacySearch = {
   url: string
   html: string
@@ -150,8 +154,7 @@ export function findPrivacyPage(
     let m: RegExpExecArray | null
     while ((m = linkRe.exec(p.html)) !== null) {
       const href = m[1] ?? ''
-      const text = (m[2] ?? '').replace(/<[^>]+>/g, ' ').trim()
-      if (!PRIVACY_HREF_RE.test(href) && !PRIVACY_TEXT_RE.test(text)) continue
+      if (!PRIVACY_HREF_RE.test(href) && !isPrivacyLinkText(m[2] ?? '')) continue
       // Normalize base so `https://host` and `https://host/` both resolve /privacy.html.
       const resolved = resolveUrl(href, canonicalizeBase(p.url))
       if (!resolved) continue

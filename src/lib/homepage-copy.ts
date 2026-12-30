@@ -57,7 +57,7 @@ export const HOMEPAGE_COPY = {
     {
       icon: 'monitor' as FeatureIconKey,
       title: 'Weekly change monitoring',
-      desc: 'A weekly re-crawl reports exactly what changed since last time — new findings, resolved ones, and any regressions.',
+      desc: 'On paid plans, a weekly re-crawl reports exactly what changed since last time — new findings, resolved ones, and any regressions.',
     },
     {
       icon: 'refuse' as FeatureIconKey,

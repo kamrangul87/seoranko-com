@@ -1,5 +1,8 @@
 import { assertRequestAllowed } from './prod-guard'
 
+// No test opens a real browser on its made-up sites.
+process.env.CRAWL_RENDER_DISABLED ??= '1'
+
 const realFetch = globalThis.fetch
 
 globalThis.fetch = async function guardedFetch(input: RequestInfo | URL, init?: RequestInit) {

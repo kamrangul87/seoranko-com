@@ -324,6 +324,41 @@ describe('one problem, one incident', () => {
   })
 })
 
+describe('content that disappears from the HTML', () => {
+  const words = (n: number) => 'word '.repeat(n)
+  const links = '<a href="/a">a</a><a href="/b">b</a><a href="/c">c</a>'
+  const served = html('', `<h1>Pricing</h1>${links}${words(400)}`)
+  const shell = html('<script type="module" src="/assets/index-a1b2c3d4.js"></script>', '<div id="root"></div>')
+
+  it('a deploy that switches a page to client-only rendering is informational, digest only, and recovers', async () => {
+    const w = world()
+    w.pages[PRICING] = { body: served }
+    await w.day()
+    w.pages[PRICING] = { body: shell }
+    await w.day()
+    expect(w.incidents.map((i) => [i.kind, i.severity, i.subject])).toEqual([['not-readable', 'info', PRICING]])
+    expect(w.incidents[0].evidence).toEqual([
+      { url: PRICING, before: '404 words and 3 internal links in the HTML', after: '0 words and 0 internal links in the HTML' },
+    ])
+    expect(w.mails).toHaveLength(0)
+    await w.run(DAY)
+    expect(w.mails.map((m) => m.subject)).toEqual([`${DOMAIN}: daily summary, 1 change`])
+    w.pages[PRICING] = { body: served }
+    await w.day()
+    expect(w.incidents[0].resolution).toBe('recovered')
+  })
+
+  it('an ordinary edit, and a page that was client-only from the start, say nothing', async () => {
+    const w = world()
+    w.pages[PRICING] = { body: served }
+    w.pages[HOME] = { body: shell }
+    await w.day()
+    w.pages[PRICING] = { body: html('', `${links}${words(200)}`) }
+    await w.day()
+    expect(w.incidents).toEqual([])
+  })
+})
+
 describe('AI crawlers', () => {
   const blockGpt = `User-agent: *\nDisallow: /private\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: ${SITEMAP}\n`
 

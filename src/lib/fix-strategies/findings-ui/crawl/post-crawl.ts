@@ -25,6 +25,8 @@ import {
 import { detectTrailingSlashDuplicates, detectIndexHtmlDuplicates } from '@/lib/fix-strategies/topic-8'
 import { createCrawlEvidenceSource } from './crawl-evidence-source'
 import { compactInternalEmits } from './emit-compaction'
+import { classifyFindingBucket } from '../buckets'
+import { runJsContentPhase, type JsContentDeps } from './js-content-phase'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import type { RobotsRules } from './crawler-identity'
 import { resolveDuplicateUrlArtefactPath } from '@/lib/fix-strategies/duplicate-url'
@@ -52,6 +54,7 @@ import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-dec
 import { detectIndexedVsCrawlMismatch } from '@/lib/fix-strategies/topic-58'
 import { detectImpressionsNoInternalLinks } from '@/lib/fix-strategies/topic-59'
 import { detectPaginationSeriesIssues } from '@/lib/fix-strategies/topic-71'
+import { findPrivacyPage } from '@/lib/compliance/policy-diff'
 import { detectPrivacyConsentIssues } from '@/lib/fix-strategies/topic-72'
 import { loadPrivacySiteSettings } from '@/lib/compliance/load-privacy-settings'
 import {
@@ -123,6 +126,7 @@ export const POST_CRAWL_PHASES_NEEDING_PAGES: ReadonlySet<string> = new Set([
   'topic_55_59',
   'topic_71',
   'topic_72',
+  'js_content',
   'full_snapshot',
 ])
 
@@ -157,15 +161,31 @@ export function wholeSitePagesFromJobs(
     .filter(
       (j) =>
         (j.status === 'crawled' || j.status === 'client_only') &&
-        (j.html != null || j.clientOnly),
+        (j.html != null || j.digest != null || j.clientOnly),
     )
     .map((j) => ({
       url: j.finalUrl || j.url,
-      html: j.html ?? '',
+      html: j.digest?.html ?? j.html ?? '',
+      ...(j.digest ? { digest: { words: j.digest.words, privacy: j.digest.privacy } } : {}),
       status: j.httpStatus,
       clientOnly: j.clientOnly,
       inSitemap: sitemapUrls.has((j.finalUrl || j.url).replace(/\/$/, '')),
     }))
+}
+
+/** Full HTML by page URL, for the two checks that need more than the digest. */
+export type LoadBodies = (urls: string[]) => Promise<Map<string, string>>
+
+async function withBodies(pages: WholeSitePageInput[], loadBodies: LoadBodies | undefined): Promise<WholeSitePageInput[]> {
+  const digests = pages.filter((p) => p.digest)
+  if (digests.length === 0) return pages
+  const bodies = await loadBodies?.(digests.map((p) => p.url))
+  return pages.map((p) => {
+    if (!p.digest) return p
+    const html = bodies?.get(p.url)
+    if (!html) throw new Error(`the saved HTML of ${p.url} could not be read`)
+    return { ...p, html, digest: undefined }
+  })
 }
 
 function usableHtmlPages(pages: WholeSitePageInput[]): WholeSitePageInput[] {
@@ -211,6 +231,8 @@ type PhaseCtx = {
   loadPriorEmits: () => Promise<DetectorEmit[]>
   jobs: CrawlJobSummary[]
   robotsRules: RobotsRules
+  loadBodies?: LoadBodies
+  jsContent?: JsContentDeps
 }
 
 export type PostCrawlAdvanceResult = {
@@ -266,6 +288,8 @@ export async function advancePostCrawlPhases(
      * at most once per tick (cached for every later phase of the tick).
      */
     loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
+    loadBodies?: LoadBodies
+    jsContent?: JsContentDeps
     /**
      * Called after every phase / batch with the state so far, so progress is
      * persisted per batch (a tick killed mid-way keeps its finished phases).
@@ -334,6 +358,8 @@ export async function advancePostCrawlPhases(
     loadPriorEmits,
     jobs,
     robotsRules: input.robotsRules ?? { disallows: [], allows: [] },
+    loadBodies: input.loadBodies,
+    jsContent: input.jsContent,
   })
 
   // Checkpoints: once per phase, or every POST_CRAWL_CHECKPOINT_MAX_MS within
@@ -439,6 +465,9 @@ export async function advancePostCrawlPhases(
       if (result.phaseComplete) {
         phase = nextPostCrawlPhase(phase)
         cursor = {}
+      } else if (phase === 'js_content') {
+        didWork = true
+        break // out of time for a render: the next tick goes on
       }
       didWork = true
 
@@ -652,6 +681,10 @@ async function runDetectorPhase(
 
   if (phase === 'topic_72') {
     const out: DetectorEmit[] = []
+    // The policy itself is read in full; the other pages from their digest.
+    const policyUrl = findPrivacyPage(ctx.usableHtml)?.pageUrl
+    const policy = ctx.usableHtml.filter((p) => p.url === policyUrl)
+    const full = new Map((await withBodies(policy, ctx.loadBodies)).map((p) => [p.url, p.html]))
     const privacySettings = await loadPrivacySiteSettings(ctx.siteId ?? null)
     takeBuckets(
       '72',
@@ -661,13 +694,42 @@ async function runDetectorPhase(
         jurisdiction: privacySettings?.jurisdiction ?? null,
         pages: ctx.usableHtml.map((p) => ({
           url: p.url,
-          html: p.html,
+          html: full.get(p.url) ?? p.html,
           headers: p.headers ?? null,
+          scan: p.digest?.privacy,
         })),
       }),
       out,
     )
     topicEmits.push({ topicId: '72', emits: out, mode: 'replace' })
+    return { topicEmits, cursor: {}, phaseComplete: true }
+  }
+
+  if (phase === 'js_content') {
+    const { done, findings } = await runJsContentPhase({
+      jobs: ctx.jobs,
+      htmlByUrl: new Map(ctx.usableHtml.map((p) => [p.url, p.html])),
+      deadlineAt: ctx.deadlineAt,
+      deps: ctx.jsContent,
+      yields: ctx.cursor.renderYields,
+    })
+    if (!done) {
+      return { topicEmits, cursor: { renderYields: (ctx.cursor.renderYields ?? 0) + 1 }, phaseComplete: false }
+    }
+    const emits = findings.map((f): DetectorEmit => ({
+      topicId: '75',
+      kind: f.kind,
+      bucket: classifyFindingBucket({ topicId: '75', kind: f.kind, verdict: f.verdict }),
+      verdict: f.verdict,
+      severity: f.severity,
+      detail: f.detail,
+      pageUrl: f.pageUrl,
+      declarationSite: f.declarationSite,
+      autoFixable: false,
+      proposedDiff: null,
+      evidenceValues: f.evidence as unknown as Record<string, unknown>,
+    }))
+    topicEmits.push({ topicId: '75', emits, mode: 'replace' })
     return { topicEmits, cursor: {}, phaseComplete: true }
   }
 
@@ -1120,6 +1182,7 @@ async function runGscTopics(ctx: PhaseCtx): Promise<DetectorEmit[]> {
               rawHtml: page.html || '',
               headers: page.headers ?? null,
               httpStatus: page.status,
+              words: page.digest?.words,
             }
           : null,
         sitePagesRaw,
@@ -1273,7 +1336,17 @@ async function runFullSnapshotPhase(
       // The crawled URL itself is answered from the crawl (exact URL); only
       // the opposite variant goes to the network, for a template sample,
       // and never past the phase deadline.
-      const reuse = crawlFetchCache(ctx.pages, { exact: true })
+      // Their other spelling (with or without the slash), when the crawl has it too.
+      const spelling = (u: string) => cacheKey(u).replace(/\/index\.html?$/i, '')
+      const samples = sampleDuplicateUrlPages(ctx.usableHtml)
+      const wanted = new Set(samples.map((p) => spelling(p.url)))
+      const pool = await withBodies(ctx.usableHtml.filter((p) => wanted.has(spelling(p.url))), ctx.loadBodies)
+      const sampled = samples.map((s) => pool.find((p) => p.url === s.url) ?? s)
+      const bodyByUrl = new Map(pool.map((p) => [p.url, p]))
+      const reuse = crawlFetchCache(
+        ctx.pages.flatMap((p) => bodyByUrl.get(p.url) ?? (p.digest ? [] : p)),
+        { exact: true },
+      )
       const deadlineAt = ctx.deadlineAt - 5_000
       const realFetch = reuse.wrap(ctx.fetchDeps.fetch)
       let skippedAtDeadline = 0
@@ -1287,7 +1360,6 @@ async function runFullSnapshotPhase(
           return realFetch(input, init)
         }) as typeof fetch,
       })
-      const sampled = sampleDuplicateUrlPages(ctx.usableHtml)
       const dupPages = sampled.map((p) => ({ url: p.url, body: p.html }))
       const sitemapUrls = inspection
         ? Array.from(inspection.allLocsNormalized)
@@ -1505,7 +1577,7 @@ async function runFullSnapshotPhase(
 export async function collectAllPostCrawlEmits(
   origin: string,
   pages: WholeSitePageInput[],
-  options?: WholeSiteDetectorOptions,
+  options?: WholeSiteDetectorOptions & { loadBodies?: LoadBodies },
 ): Promise<DetectorEmit[]> {
   if (pages.length === 0) return []
 
@@ -1528,6 +1600,7 @@ export async function collectAllPostCrawlEmits(
       sitemapInspection,
       linkGraph,
       deadlineAt,
+      loadBodies: options?.loadBodies,
     })
     for (const te of adv.topicEmits) {
       if (te.mode === 'replace') {
@@ -1601,6 +1674,8 @@ export type ApplyPostCrawlTickInput = {
   pagesLoaded?: boolean
   /** Loads page HTML + jobs once, when the first page phase is reached. */
   loadPages?: () => Promise<{ pages: WholeSitePageInput[]; jobs: CrawlJobSummary[] }>
+  loadBodies?: LoadBodies
+  jsContent?: JsContentDeps
   /**
    * Stored sitemap inspection + link graph (getRunLargeJson). Omitted →
    * taken from `run` (memory store / tests).
@@ -1668,6 +1743,8 @@ export async function applyPostCrawlTick(
     deadlineAt: input.deadlineAt,
     pagesLoaded: input.pagesLoaded,
     loadPages: input.loadPages,
+    loadBodies: input.loadBodies,
+    jsContent: input.jsContent,
     sharedTickWithUrlWork: input.sharedTickWithUrlWork,
     priorEmits,
     jobs: input.jobs,

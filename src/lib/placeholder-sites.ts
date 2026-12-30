@@ -19,4 +19,8 @@ export function isPlaceholderEmail(email: string | null | undefined): boolean {
   return at >= 0 && isPlaceholderDomain(email!.slice(at + 1))
 }
 
-export type SiteSkipReason = 'placeholder_domain' | 'does_not_resolve'
+/**
+ * Why a site has no scheduled crawl. `not_in_plan` is worked out again when the
+ * plan changes; `switched_off` is a decision about the site and outlives plans.
+ */
+export type SiteSkipReason = 'placeholder_domain' | 'does_not_resolve' | 'not_in_plan' | 'switched_off'

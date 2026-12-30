@@ -1,6 +1,7 @@
 /** What the signed-in owner sees and may change. */
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadReadableView } from '@/lib/crawl-render/readability'
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { OwnedSite } from '@/lib/require-site-owner'
 import { MANUAL_CHECK_GAP_MS } from './constants'
@@ -63,6 +64,13 @@ export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Prom
     robots: Baseline['robots'] | null
   } | null
   const inPlan = limits.monitor.sites > order.indexOf(site.id) && order.includes(site.id)
+  const homepage = homepageOf(site.domain)
+  const watchedPages = ((watched.data ?? []) as Array<{ url: string }>).map((w) => w.url).slice(0, limits.monitor.watchedPages - 1)
+  // The alerts must load even when this can't.
+  const readable = await loadReadableView(db, site.id, [homepage, ...watchedPages]).catch((err) => {
+    console.error('[monitor-view] key pages could not be read', { siteId: site.id, error: String(err) })
+    return null
+  })
   return {
     enabled: prefs.data?.monitoring_enabled ?? true,
     emails: prefs.data?.email_enabled ?? true,
@@ -77,8 +85,9 @@ export async function loadMonitorView(db: SupabaseClient, site: OwnedSite): Prom
     aiBlockedByChoice: s?.robots?.ai ?? [],
     open: rows.filter((i) => !i.closed_at).map(view),
     recent: rows.filter((i) => i.closed_at && i.resolution !== 'superseded').slice(0, RECENT).map(view),
-    homepage: homepageOf(site.domain),
-    watched: ((watched.data ?? []) as Array<{ url: string }>).map((w) => w.url).slice(0, limits.monitor.watchedPages - 1),
+    homepage,
+    watched: watchedPages,
+    readable,
   }
 }
 

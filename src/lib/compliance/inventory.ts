@@ -13,12 +13,30 @@ import {
   type DetectedVendorHit,
   type PageSignals,
 } from './extract-signals'
-import type { VendorSignature } from './vendor-signatures'
+import { VENDOR_SIGNATURES, type VendorMatchKind, type VendorSignature } from './vendor-signatures'
 
 export type InventoryPageInput = {
   url: string
   html: string
   headers?: Headers | null
+  /** Read from the full HTML when the page was crawled; `html` is then only its digest. */
+  scan?: PagePrivacyScan
+}
+
+export type PagePrivacyScan = {
+  hits: Array<{ vendorId: string; matchKind: VendorMatchKind; matchedValue: string }>
+  cookies: string[]
+  consent: ConsentSignal
+}
+
+/** The page's vendor, cookie and consent signals, without its HTML. */
+export function scanPagePrivacy(html: string): PagePrivacyScan {
+  const signals = extractPageSignals('', html, null)
+  return {
+    hits: matchVendorsOnPage(signals).map((h) => ({ vendorId: h.vendor.id, matchKind: h.matchKind, matchedValue: h.matchedValue })),
+    cookies: signals.cookieNames,
+    consent: detectConsentSignal(html),
+  }
 }
 
 export type DetectedVendorSummary = {
@@ -42,6 +60,15 @@ export function buildSiteInventory(pages: InventoryPageInput[]): SiteInventory {
   const cookieSet = new Set<string>()
 
   for (const p of pages) {
+    if (p.scan) {
+      for (const c of p.scan.cookies) cookieSet.add(c)
+      for (const h of p.scan.hits) {
+        const vendor = VENDOR_SIGNATURES.find((v) => v.id === h.vendorId)
+        if (vendor) hits.push({ vendor, pageUrl: p.url, matchKind: h.matchKind, matchedValue: h.matchedValue })
+      }
+      consentPerPage.push(p.scan.consent)
+      continue
+    }
     const signals = extractPageSignals(p.url, p.html, p.headers)
     pageSignals.push(signals)
     for (const c of signals.cookieNames) cookieSet.add(c)

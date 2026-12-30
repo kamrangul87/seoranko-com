@@ -106,6 +106,16 @@ export function decideFindingResolution(input: {
     }
   }
 
+  // Raw vs rendered: only a page this run compared can be cleared.
+  if (refetched && finding.kind === 'content/only-after-javascript' && finding.pageUrl) {
+    const want = normUrl(finding.pageUrl)
+    const compared = input.jobs.some((j) => normUrl(j.finalUrl ?? j.url) === want && j.pageSummary?.rendered != null)
+    if (!compared) {
+      refetched = false
+      detail = 'page fetched but not compared with its rendered version this time'
+    }
+  }
+
   // Link findings: this run must also have fetched the link target and got
   // a definite answer (2xx page, or a confirmed 4xx). Otherwise topic 1 had
   // no current evidence for it — "not re-checked", never resolved.

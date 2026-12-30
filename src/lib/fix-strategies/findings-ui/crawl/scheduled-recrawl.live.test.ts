@@ -12,6 +12,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import {
   createMemoryFindingsStore,
   resetMemoryFindingsStore,
+  drainCrawlRunToTerminal,
   runScheduledRecrawlForSite,
   useMemoryFindingsStore,
 } from './index'
@@ -43,14 +44,19 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
     })
     const release = async () => undefined
 
-    const first = await runScheduledRecrawlForSite(site, {
+    const created = await runScheduledRecrawlForSite(site, {
       store,
       reserve,
       release,
       maxPages: 25,
       planLabel: 'Free',
-      resumeInProgress: true,
+      storageCheck: async () => null,
     })
+    expect(created.decision.action).toBe('run')
+    expect(created.runId).toBeTruthy()
+    // In production the minute heartbeat does this.
+    await drainCrawlRunToTerminal(created.runId!, store)
+    const first = (await store.getRun(created.runId!))!
 
     // eslint-disable-next-line no-console
     console.log(
@@ -79,8 +85,6 @@ describe.skipIf(!live)('scheduled recrawl — autodun acceptance (live)', () => 
       ),
     )
 
-    expect(first.decision.action).toBe('run')
-    expect(first.runId).toBeTruthy()
     expect(['complete', 'partial', 'failed']).toContain(first.status)
     expect(first.finishedAt).toBeTruthy()
     expect(first.status).not.toBe('running')

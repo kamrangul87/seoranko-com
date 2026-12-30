@@ -75,6 +75,8 @@ export const DETECTOR_REPRESENTATION_BY_TOPIC: Record<string, DetectorRepresenta
   // Pre-JS crawlability / malformed hrefs — judge the HTTP body Googlebot sees
   '73': 'raw',
   '74': 'raw',
+  // Compares both; resolution needs this run's own comparison (resolution.ts)
+  '75': 'both',
 }
 
 export function representationForTopic(topicId: string): DetectorRepresentation {

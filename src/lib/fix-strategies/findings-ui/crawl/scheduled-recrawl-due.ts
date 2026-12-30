@@ -53,16 +53,21 @@ const newestFirst = (site: RecrawlSite, runs: ScheduledRunLite[]) =>
 /**
  * Fills in dates that are missing or were cleared by a plan change, counted
  * from the last scheduled crawl. A date already past means due now.
- * Placeholder domains never get one.
+ * Placeholder domains, plans without scheduled crawls and sites whose crawls
+ * are switched off never get one.
  */
 export async function planCrawlSchedule(
   sites: RecrawlSite[],
   runs: ScheduledRunLite[],
   nowMs: number,
-  deps: { store: ScheduleStore; everyDaysFor: (userId: string) => Promise<number> },
+  deps: { store: ScheduleStore; everyDaysFor: (userId: string) => Promise<number | null> },
 ): Promise<RecrawlSite[]> {
   const out: RecrawlSite[] = []
   for (const site of sites) {
+    if (site.skipReason === 'switched_off') {
+      out.push(site)
+      continue
+    }
     let patch: SchedulePatch
     if (isPlaceholderDomain(site.domain)) {
       if (site.skipReason === 'placeholder_domain') {
@@ -72,8 +77,8 @@ export async function planCrawlSchedule(
       // Once: the stored reason keeps the next calls quiet.
       console.info('[scheduled-recrawl] placeholder domain, never crawled', { siteId: site.id })
       patch = { nextCrawlAt: null, everyDays: null, skipReason: 'placeholder_domain' }
-    } else if (site.everyDays == null) {
-      let everyDays: number
+    } else if (site.everyDays == null && site.skipReason !== 'not_in_plan') {
+      let everyDays: number | null
       try {
         everyDays = await deps.everyDaysFor(site.userId)
       } catch (err) {
@@ -85,12 +90,16 @@ export async function planCrawlSchedule(
         out.push(site)
         continue
       }
-      const last = newestFirst(site, runs)[0]?.createdAt ?? site.createdAt
-      const next = nextCrawlAfter(site.id, Date.parse(last), everyDays)
-      patch = {
-        nextCrawlAt: Date.parse(next) < nowMs ? new Date(nowMs).toISOString() : next,
-        everyDays,
-        skipReason: null,
+      if (everyDays == null) {
+        patch = { nextCrawlAt: null, everyDays: null, skipReason: 'not_in_plan' }
+      } else {
+        const last = newestFirst(site, runs)[0]?.createdAt ?? site.createdAt
+        const next = nextCrawlAfter(site.id, Date.parse(last), everyDays)
+        patch = {
+          nextCrawlAt: Date.parse(next) < nowMs ? new Date(nowMs).toISOString() : next,
+          everyDays,
+          skipReason: null,
+        }
       }
     } else {
       out.push(site)
@@ -102,30 +111,29 @@ export async function planCrawlSchedule(
   return out
 }
 
-/** Unfinished runs first, then the sites that have been due the longest. */
-export function dueRecrawlSites(sites: RecrawlSite[], runs: ScheduledRunLite[], nowMs: number): RecrawlSite[] {
-  return sites
-    .map((site) => {
-      const last = newestFirst(site, runs)[0]
-      return { site, resume: last?.status === 'queued' || last?.status === 'running', due: site.nextCrawlAt ? Date.parse(site.nextCrawlAt) : Infinity }
-    })
-    .filter((c) => c.site.skipReason !== 'placeholder_domain' && (c.resume || c.due <= nowMs))
-    .sort((a, b) => Number(b.resume) - Number(a.resume) || a.due - b.due)
-    .map((c) => c.site)
+/** Sites whose date has passed, longest waiting first. Unfinished runs belong to the heartbeat. */
+export function dueRecrawlSites(sites: RecrawlSite[], nowMs: number): RecrawlSite[] {
+  const due = (s: RecrawlSite) => (s.nextCrawlAt ? Date.parse(s.nextCrawlAt) : Infinity)
+  return sites.filter((s) => s.skipReason !== 'placeholder_domain' && due(s) <= nowMs).sort((a, b) => due(a) - due(b))
 }
+
+/** Scheduled runs that are not finished yet. */
+export const openScheduledRuns = (runs: ScheduledRunLite[]): number =>
+  runs.filter((r) => r.status === 'queued' || r.status === 'running').length
 
 /** Sites whose crawl was due over an hour ago and that nothing has picked up. */
 export function overdueScheduledCrawls(sites: RecrawlSite[], nowMs: number): RecrawlSite[] {
   return sites.filter((s) => {
-    if (isPlaceholderDomain(s.domain)) return false
+    if (isPlaceholderDomain(s.domain) || s.skipReason === 'not_in_plan' || s.skipReason === 'switched_off') return false
     // Without a date, the site has been waiting for one since its row was written.
     const since = Date.parse(s.nextCrawlAt ?? s.updatedAt ?? s.createdAt)
     return nowMs - since > SCHEDULED_CRAWL_START_GRACE_MS
   })
 }
 
-export async function crawlEveryDaysFor(userId: string): Promise<number> {
-  return (await planLimitsForUser({ userId })).crawlEveryDays
+/** Days between scheduled crawls, or null when the plan has none. Throws when the plan can't be read. */
+export async function crawlEveryDaysFor(userId: string): Promise<number | null> {
+  return (await planLimitsForUser({ userId, strict: true })).crawlEveryDays
 }
 
 export function supabaseScheduleStore(): ScheduleStore {

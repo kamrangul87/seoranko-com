@@ -29,13 +29,20 @@ export function time(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-/** Alerts on the site overview: open ones first, then what was resolved. */
-export function MonitorAlerts({ siteId }: { siteId: string }) {
+export type Monitor = {
+  view: MonitorView | null
+  error: string | null
+  busy: boolean
+  load: () => Promise<void>
+  act: (method: 'PATCH' | 'POST', body: object, done: string) => Promise<void>
+}
+
+/** One site's monitoring, shared by the parts of the overview that show it. */
+export function useMonitor(siteId: string): Monitor {
   const toast = useToast()
   const [view, setView] = useState<MonitorView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const settings = `${withSite('/dashboard/settings', siteId)}#monitoring-${siteId}`
 
   const load = useCallback(async () => {
     try {
@@ -49,17 +56,11 @@ export function MonitorAlerts({ siteId }: { siteId: string }) {
     void load()
   }, [load])
 
-  const loaded = view != null
-  useEffect(() => {
-    const id = window.location.hash.slice(1)
-    if (loaded && id.startsWith('incident-')) document.getElementById(id)?.scrollIntoView({ block: 'center' })
-  }, [loaded])
-
-  async function act(body: object, done: string) {
+  async function act(method: 'PATCH' | 'POST', body: object, done: string) {
     setBusy(true)
     setError(null)
     try {
-      setView(await monitorRequest('POST', siteId, body))
+      setView(await monitorRequest(method, siteId, body))
       toast(done)
     } catch (e) {
       setError(e instanceof Error ? e.message : FAILED)
@@ -67,6 +68,19 @@ export function MonitorAlerts({ siteId }: { siteId: string }) {
       setBusy(false)
     }
   }
+  return { view, error, busy, load, act }
+}
+
+/** Alerts on the site overview: open ones first, then what was resolved. */
+export function MonitorAlerts({ siteId, monitor }: { siteId: string; monitor: Monitor }) {
+  const { view, error, busy, load, act } = monitor
+  const settings = `${withSite('/dashboard/settings', siteId)}#monitoring-${siteId}`
+
+  const loaded = view != null
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (loaded && id.startsWith('incident-')) document.getElementById(id)?.scrollIntoView({ block: 'center' })
+  }, [loaded])
 
   const on = view?.enabled && view.plan.included
   return (
@@ -77,7 +91,7 @@ export function MonitorAlerts({ siteId }: { siteId: string }) {
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() => void act({ action: 'check' }, 'We’ll check your site within 15 minutes.')}
+              onClick={() => void act('POST', { action: 'check' }, 'We’ll check your site within 15 minutes.')}
             >
               Check now
             </Button>
@@ -112,7 +126,7 @@ export function MonitorAlerts({ siteId }: { siteId: string }) {
                   key={i.id}
                   incident={i}
                   busy={busy}
-                  onAccept={() => void act({ action: 'accept', incidentId: i.id }, 'Marked as intended.')}
+                  onAccept={() => void act('POST', { action: 'accept', incidentId: i.id }, 'Marked as intended.')}
                 />
               ))}
             </ul>
@@ -123,7 +137,6 @@ export function MonitorAlerts({ siteId }: { siteId: string }) {
             {view.aiBlockedByChoice.length > 0 && (
               <p className="text-subtle">AI crawlers: {view.aiBlockedByChoice.join(', ')} blocked by your robots.txt (your choice).</p>
             )}
-            {on && !view.emails && <p className="text-subtle">Alert emails are off for this site.</p>}
             <p>
               <TextLink href={!view.enabled || view.plan.included ? settings : '/dashboard/billing'}>
                 {!view.enabled || view.plan.included ? 'Monitoring settings' : 'See plans'}

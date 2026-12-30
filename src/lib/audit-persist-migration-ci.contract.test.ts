@@ -50,9 +50,8 @@ describe('migration CI contract (merge-to-main auto-apply)', () => {
     // Missing creds must not brick deploys — warn + skip; push failures still fail the build.
     expect(sh).toMatch(/::warning::/)
     expect(sh).toMatch(/skipping db push/)
-    // One-shot intervention e2e when table empty (Vercel has encryption secrets).
-    expect(sh).toMatch(/run-autodun-intervention-e2e/)
-    expect(sh).toMatch(/causal_results empty/)
+    // The build never touches a customer repository.
+    expect(sh).not.toMatch(/SITE_CONNECTION_ENCRYPTION_KEY|cleanup-client|intervention-e2e/)
   })
 
   it('orphan-remote-noop-file-present and CI repairs then retries', () => {

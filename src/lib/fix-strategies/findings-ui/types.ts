@@ -1,3 +1,4 @@
+import type { SiteSkipReason } from '@/lib/placeholder-sites'
 /**
  * Findings UI model — normalizes detector buckets for presentation.
  * Detectors are unchanged; this layer only reads their shapes.
@@ -201,6 +202,8 @@ export type FindingsListResponse = {
   crawledAt: string | null
   /** When the scheduler crawls this site next (crawl_schedule). Null = no date. */
   nextCrawlAt?: string | null
+  /** Why there is no scheduled crawl. */
+  crawlSkipReason?: SiteSkipReason | null
   demo: boolean
   siteId: string | null
   /**

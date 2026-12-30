@@ -20,6 +20,7 @@
  * null. Fix: reclaim orphaned `running` jobs at tick start + abandon timeout.
  */
 
+import * as Sentry from '@sentry/nextjs'
 import { mergeToolLimitationNotes } from './not-measured'
 import {
   CRAWL_ABANDONED_MS,
@@ -44,12 +45,16 @@ import {
   type CrawlProgressPhase,
   type CrawlRunRecord,
   type CrawlUrlJob,
+  type PendingDiscovery,
 } from './constants'
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
 import { isHostSlotDeadlineError, setHostCrawlDelay } from './rate-limit'
 import { detectorStatsTable, type DetectorStats } from './detector-stats'
 import { compactInternalEmits } from './emit-compaction'
 import { compactStoredHtml } from './html-compact'
+import { buildPageDigest } from './page-digest'
+import { jsContentDeps } from './js-content-deps'
+import { summarisePage } from '@/lib/crawl-render/read-facts'
 import { completeWithErrorsReason, publishPageFindings } from './page-findings'
 import { finishRunStorage } from './run-storage'
 import {
@@ -79,6 +84,7 @@ import {
   type RobotsRules,
 } from './crawler-identity'
 import { safeCrawlFetch } from './safe-crawl-fetch'
+import { assertCrawlFitsStorage } from './storage-budget'
 import { buildRawRenderMismatch } from '@/lib/crawl-render/raw-render-mismatch'
 // Per-page link-edge rows are no longer written during the crawl: nothing
 // reads them (the link graph is built from page HTML in persist_graph) and
@@ -194,19 +200,51 @@ export async function buildPriorFiveXXByUrl(
   return byUrl
 }
 
+/**
+ * Create a run and return. Its first tick finds the pages (`pendingDiscovery`),
+ * so the caller makes no request to the site.
+ */
+export async function enqueueCrawlRun(input: {
+  siteId: string | null
+  userId: string
+  origin: string
+  detectOnly?: boolean
+  store?: FindingsStore
+  pending: PendingDiscovery
+  trigger?: 'manual' | 'scheduled'
+}): Promise<{ runId: string }> {
+  const run = await (input.store ?? getFindingsStore()).createRun({
+    siteId: input.detectOnly ? null : input.siteId,
+    userId: input.userId,
+    origin: input.origin.replace(/\/$/, ''),
+    detectOnly: input.detectOnly === true,
+    trigger: input.trigger,
+    pendingDiscovery: input.pending,
+  })
+  return { runId: run.id }
+}
+
 export async function startCrawlRun(
   input: StartCrawlInput,
 ): Promise<{ runId: string; urlsDiscovered: number; urlsFound: number }> {
   const store = input.store ?? getFindingsStore()
-  const originNorm = input.origin.replace(/\/$/, '')
   const run = await store.createRun({
     siteId: input.detectOnly ? null : input.siteId,
     userId: input.userId,
-    origin: originNorm,
+    origin: input.origin.replace(/\/$/, ''),
     detectOnly: input.detectOnly === true,
     trigger: input.trigger === 'scheduled' ? 'scheduled' : 'manual',
   })
+  const found = await discoverRunUrls(store, run, input)
+  return { runId: run.id, ...found }
+}
 
+/** Find the site's pages and queue them. A refused crawl is closed with its reason and throws. */
+async function discoverRunUrls(
+  store: FindingsStore,
+  run: CrawlRunRecord,
+  input: Pick<StartCrawlInput, 'maxUrls' | 'planPageLimit' | 'storageCheck'>,
+): Promise<{ urlsDiscovered: number; urlsFound: number }> {
   const discovered = await discoverSameHostUrls(run.origin)
   let urls = discovered.urls
   const foundTotal = discovered.foundTotal
@@ -287,8 +325,9 @@ export async function startCrawlRun(
     }
   }
   const enqueued = await store.enqueueUrlsReturningNew(run.id, urls)
-  await store.updateRun(run.id, {
-    status: 'queued',
+  // Only while the run is still open: it can be cancelled while we look.
+  await store.updateActiveRun(run.id, {
+    pendingDiscovery: null,
     progressPhase: 'crawling',
     urlsQueued: enqueued,
     lastProgressAt: new Date().toISOString(),
@@ -306,7 +345,7 @@ export async function startCrawlRun(
   rememberRobotsRules(run.id, discovered.robotsRules)
   applyRobotsCrawlDelay(run.origin, discovered.robotsRules)
 
-  return { runId: run.id, urlsDiscovered: urls.length, urlsFound: foundTotal }
+  return { urlsDiscovered: urls.length, urlsFound: foundTotal }
 }
 
 const robotsByRun = new Map<string, RobotsRules>()
@@ -389,6 +428,8 @@ export async function processCrawlTick(
     stepTimeoutMs?: number
     /** Test seam: pages fetched concurrently (default CRAWL_FETCH_CONCURRENCY). */
     concurrency?: number
+    /** Test seam: storage check of a run that still has to find its pages. */
+    storageCheck?: (pages: number) => Promise<unknown>
     /** Test seam: per-batch detector budget (default CRAWL_DETECTOR_BATCH_BUDGET_MS). */
     detectorBudgetMs?: number
   },
@@ -499,7 +540,7 @@ export async function processCrawlTick(
     noProgressTicks: priorNoProgress + 1,
     status: 'running',
     startedAt: run.startedAt ?? new Date().toISOString(),
-    progressPhase: run.postCrawlPhase != null ? 'post_crawl' : 'crawling',
+    progressPhase: run.postCrawlPhase != null ? 'post_crawl' : run.pendingDiscovery ? 'discovering' : 'crawling',
     tickCount: (run.tickCount ?? 0) + 1,
   }))
   if (!started) {
@@ -564,8 +605,40 @@ export async function processCrawlTick(
     cursor: JSON.stringify(run.postCrawlCursor ?? null),
     phaseMs: run.postCrawlPhaseMs ?? 0,
   }
+  if (run.pendingDiscovery) {
+    const { maxUrls, planLabel } = run.pendingDiscovery
+    try {
+      await timed('discover', () =>
+        discoverRunUrls(store, run, {
+          maxUrls,
+          planPageLimit: { planLabel },
+          storageCheck: opts?.storageCheck ?? ((pages) => assertCrawlFitsStorage(pages)),
+        }),
+      )
+    } catch (err) {
+      // A refused crawl is already closed with its reason. Anything else is
+      // tried again next tick, until the heartbeat's 15-minute watchdog.
+      const now = await store.getRun(runId)
+      if (now?.status !== 'failed') throw err
+      console.error('[crawl-tick] crawl refused before any page was stored', { runId, siteId: run.siteId, err })
+      Sentry.captureException(err, { fingerprint: ['scheduled-crawl-start-failed'], extra: { runId, siteId: run.siteId } })
+      return {
+        runId,
+        status: 'failed',
+        processedThisTick: 0,
+        remainingQueued: 0,
+        isPartial: true,
+        coverageNotes: now.coverageNotes,
+        done: true,
+      }
+    }
+    run = (await timed('discover.getRun', () => store.getRun(runId))) ?? run
+  }
   let postCrawlBlockMs = 0
   let postCrawlChecksMs = 0
+  let digestsN = 0
+  let digestBytesN = 0
+  let storedHtmlBytesN = 0
 
   let urlFetchMs = 0
   let detectorsMs = 0
@@ -807,6 +880,18 @@ export async function processCrawlTick(
       // What is stored is compacted (CSS/SVG contents dropped); detectors
       // above keep the full in-memory page.
       const storedHtml = compactStoredHtml(bodyForStore.text)
+      // The site-wide checks read this instead of the HTML.
+      const digest = buildPageDigest(storedHtml)
+      storeFields.digest = digest
+      storeFields.pageSummary = summarisePage({
+        url: page.finalUrl,
+        rawHtml: page.rawHtml || page.html,
+        renderedHtml: page.renderMode === 'rendered' ? page.html : null,
+        xRobotsTag: page.headers?.get('x-robots-tag') ?? null,
+      })
+      digestBytesN += Buffer.byteLength(JSON.stringify(digest))
+      storedHtmlBytesN += Buffer.byteLength(storedHtml)
+      digestsN++
 
       /** Store the job; a storage error is recorded as a failure, never dropped. */
       const storeTerminal = async (patch: Partial<CrawlUrlJob>): Promise<boolean> => {
@@ -1021,7 +1106,8 @@ export async function processCrawlTick(
           {
             topicId: '67',
             kind: 'crawl/raw-render-mismatch',
-            bucket: 'informational' as const,
+            // Kept as evidence; topic 75 is what the owner sees.
+            bucket: 'internal' as const,
             verdict: m.verdict,
             severity: 'informational',
             pageUrl: p.finalUrl,
@@ -1033,7 +1119,12 @@ export async function processCrawlTick(
           },
         ]
       })
-      const batchEmits = compactInternalEmits([...emits, ...mismatchEmits])
+      // An empty-looking page that did render is judged by topic 75, on both versions.
+      const rendered = new Set(pages.flatMap((p) => (p.renderMode === 'rendered' ? [p.finalUrl, p.requestedUrl] : [])))
+      const kept = emits.map((e) =>
+        e.topicId === '32' && e.pageUrl && rendered.has(e.pageUrl) ? { ...e, bucket: 'internal' as const } : e,
+      )
+      const batchEmits = compactInternalEmits([...kept, ...mismatchEmits])
       const batchJobs = [...jobsById.values()]
       // Order kept: emits, then render evidence, then crawled marks — a page
       // is "crawled" only once its emits are stored (a killed tick re-queues
@@ -1238,15 +1329,29 @@ export async function processCrawlTick(
         const currentPhase = fresh.postCrawlPhase ?? 'persist_inspection'
         // Page HTML is loaded at most once per tick, only when the loop
         // reaches a phase that reads it (and cached for the rest of the tick).
+        const jobIdByPage = new Map<string, string>()
+        const loadBodies = async (urls: string[]) => {
+          const ids = urls.map((u) => jobIdByPage.get(u)).filter((x): x is string => !!x)
+          const bodies = await timed('pc.sampleBodies', () => store.listJobBodies(runId, ids))
+          return new Map(urls.flatMap((u) => {
+            const html = bodies.get(jobIdByPage.get(u) ?? '')
+            return html ? [[u, html] as const] : []
+          }))
+        }
         const loadPages = async () => {
           const summaries = await timed('pc.jobSummaries', () => store.listJobSummariesForRun(runId))
           const usable = summaries.filter((j) => j.status === 'crawled' || j.status === 'client_only')
-          const bodies = await timed('pc.pageBodies', () =>
-            store.listJobBodies(runId, usable.filter((j) => !j.clientOnly).map((j) => j.id)),
-          )
+          const ids = usable.filter((j) => !j.clientOnly).map((j) => j.id)
+          const digests = await timed('pc.pageDigests', () => store.listJobDigests(runId, ids))
+          // Pages crawled before digests existed (a crawl running during the release).
+          const without = ids.filter((id) => !digests.has(id))
+          const bodies = without.length
+            ? await timed('pc.pageBodies', () => store.listJobBodies(runId, without))
+            : new Map<string, string | null>()
+          for (const j of usable) jobIdByPage.set(j.finalUrl || j.url, j.id)
           const byUrl = new Map(usable.map((j) => [j.finalUrl || j.url, j]))
           const pages = wholeSitePagesFromJobs(
-            usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null }) as CrawlUrlJob),
+            usable.map((j) => ({ ...j, html: bodies.get(j.id) ?? null, digest: digests.get(j.id) ?? null }) as CrawlUrlJob),
           ).map((p) => {
             const j = byUrl.get(p.url)
             const headers = new Headers({ 'content-type': 'text/html; charset=utf-8' })
@@ -1265,6 +1370,8 @@ export async function processCrawlTick(
           pages: [],
           pagesLoaded: false,
           loadPages,
+          loadBodies,
+          jsContent: jsContentDeps(store, run),
           largeJson,
           jobs: [],
           robotsRules,
@@ -1582,7 +1689,8 @@ export async function processCrawlTick(
     // Time outside check work = the sequential non-check steps, each timed
     // (fetch/detector times are summed across concurrent pages, so a
     // subtraction from wall time is meaningless during the crawl).
-    const overheadMs = Object.values(steps).reduce((a, b) => a + b, 0)
+    // Finding the site's pages is crawl work, not overhead.
+    const overheadMs = Object.entries(steps).reduce((a, [k, ms]) => (k === 'discover' ? a : a + ms), 0)
     const timings: TickPhaseTimings = {
       urlFetchMs,
       detectorsMs,
@@ -1604,6 +1712,10 @@ export async function processCrawlTick(
       status,
       done,
       ...timings,
+      ...(digestsN > 0 && {
+        summaryBytesPerPage: Math.round(digestBytesN / digestsN),
+        htmlBytesPerPage: Math.round(storedHtmlBytesN / digestsN),
+      }),
     })
 
     return {

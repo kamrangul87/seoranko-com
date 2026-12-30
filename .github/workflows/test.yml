@@ -46,6 +46,10 @@ jobs:
         run: |
           npm run check:test-env -- --self-test
           npm run check:test-env
+      - name: Build scripts must not touch customer repositories
+        run: |
+          npm run check:build-no-github -- --self-test
+          npm run check:build-no-github
       - name: Lint
         run: npm run lint
       - name: Supabase clients must use no-store fetch
@@ -95,9 +99,16 @@ jobs:
           src/lib/stripe/
           src/lib/fix-agent-e2e/
           src/lib/monitor/
+          src/lib/crawl-render/
+          src/components/email-alerts-off.test.tsx
+          src/components/readable-by-crawlers.test.tsx
           src/lib/placeholder-sites.test.ts
           src/lib/require-site-owner.test.ts
           src/lib/auth/fix-proof-middleware.test.ts
+      - name: Sources cited by the JavaScript finding answer 200
+        run: npx vitest run src/lib/fix-strategies/topic-75/sources.test.ts
+        env:
+          CHECK_LIVE_SOURCES: '1'
       - name: Tests must not modify tracked files
         run: |
           changes="$(git status --porcelain)"

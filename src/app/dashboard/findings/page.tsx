@@ -10,6 +10,8 @@ import { Disclosure } from '@/components/ui/Disclosure'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Field, Input } from '@/components/ui/Field'
 import { IssueCard } from '@/components/ui/IssueCard'
+import { Tag } from '@/components/ui/Tag'
+import { AI_LABEL, jsOnlyEvidence } from '@/lib/fix-strategies/topic-75/copy'
 import { Loading } from '@/components/ui/Loading'
 import { Notice } from '@/components/ui/Notice'
 import { PageBody, PageHeader, SectionTitle } from '@/components/ui/PageHeader'
@@ -112,7 +114,7 @@ export default function AuditPage() {
             </Button>
           ) : (
             <p className="mt-3 text-secondary text-subtle">
-              To keep results and get weekly crawls, <TextLink href="/dashboard/settings?add=1">add your first site</TextLink>.
+              To keep your results, <TextLink href="/dashboard/settings?add=1">add your first site</TextLink>.
             </p>
           )}
         </Card>
@@ -204,7 +206,7 @@ export default function AuditPage() {
         >
           <p>
             SEORANKO checked {counts.checked.toLocaleString()} of {counts.found.toLocaleString()} pages it found.
-            {!detect && data?.nextCrawlAt && ` ${nextCrawlText(data.nextCrawlAt)}`}
+            {!detect && ` ${nextCrawlText(data?.nextCrawlAt, data?.crawlSkipReason) ?? ''}`}
           </p>
         </EmptyState>
       )}
@@ -344,6 +346,11 @@ function ProblemList({ problems, when, siteId }: { problems: Problem[]; when: st
             evidence={findingEvidence(f, when)}
             pages={p.pages}
           >
+            {jsOnlyEvidence(f.kind, f.evidenceValues) && (
+              <div className="mt-3">
+                <Tag>{AI_LABEL}</Tag>
+              </div>
+            )}
             <JurisdictionLink verdict={f.verdict} siteId={siteId ?? f.siteId} />
             {p.findings.length > 1 && (
               <Disclosure className="mt-2" label={`${p.findings.length} separate places`}>

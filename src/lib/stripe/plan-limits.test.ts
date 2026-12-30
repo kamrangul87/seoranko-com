@@ -8,7 +8,7 @@ import {
   getPlanLimits,
   planLimitsForPlanId,
 } from '@/lib/stripe/plan-limits'
-import { SEORANKO_PLANS } from '@/lib/stripe/plans'
+import { SEORANKO_FREE_PLAN, SEORANKO_PLANS } from '@/lib/stripe/plans'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 
 const ENV = {
@@ -43,6 +43,16 @@ describe('getPlanLimits', () => {
     for (const { monitor } of Object.values(PLAN_LIMITS_BY_PRICE_ENV)) {
       expect(monitor.everyDays).toBe(1)
       expect(monitor.watchedPages).toBeLessThanOrEqual(10) // homepage + 9
+    }
+  })
+
+  it('scheduled crawls follow the pricing page: none on free, weekly on every paid plan', () => {
+    const sold = /re-crawl/i
+    expect(SEORANKO_FREE_PLAN.features.some((f) => sold.test(f))).toBe(false)
+    expect(getPlanLimits(null).crawlEveryDays).toBeNull()
+    for (const row of Object.values(PLAN_LIMITS_BY_PRICE_ENV)) {
+      expect(SEORANKO_PLANS[row.planId].features.some((f) => /weekly re-crawl/i.test(f))).toBe(true)
+      expect(planLimitsForPlanId(row.planId).crawlEveryDays).toBe(7)
     }
   })
 
