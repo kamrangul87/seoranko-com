@@ -39,7 +39,7 @@ import type { CrawlJobSummary } from './constants'
  * getRun / PATCH … select=* took 3–11 s under load (24 Dec, run b2b55687).
  */
 export const RUN_LIGHT_COLUMNS =
-  'id, site_id, user_id, origin, status, chunk_size, urls_discovered, urls_crawled, urls_failed, urls_client_only, urls_skipped_off_host, coverage_notes, is_partial, error_detail, started_at, finished_at, created_at, updated_at, urls_found, url_cap, discovery_seeds, detect_only, detect_origin, pages_rendered, pages_render_failed, total_render_time_ms, trigger, post_crawl_phase, post_crawl_cursor, tick_lease_until, last_progress_at, urls_queued, progress_phase, partial_reason, invariant_violation, pages_sanitised, tick_count, cancelled_at, cancelled_by, urls_detector_failed, no_progress_ticks, next_tick_not_before, post_crawl_errors, post_crawl_phase_ms, page_findings_published_at, detected_platform'
+  'id, site_id, user_id, origin, status, chunk_size, urls_discovered, urls_crawled, urls_failed, urls_client_only, urls_skipped_off_host, coverage_notes, is_partial, error_detail, started_at, finished_at, created_at, updated_at, urls_found, url_cap, discovery_seeds, detect_only, detect_origin, pages_rendered, pages_render_failed, total_render_time_ms, trigger, post_crawl_phase, post_crawl_cursor, tick_lease_until, last_progress_at, urls_queued, progress_phase, partial_reason, invariant_violation, pages_sanitised, tick_count, cancelled_at, cancelled_by, urls_detector_failed, no_progress_ticks, next_tick_not_before, post_crawl_errors, pending_discovery, post_crawl_phase_ms, page_findings_published_at, detected_platform'
 
 /** Page HTML per request when post-crawl loads bodies (≈8 × 330 KB). */
 export const JOB_BODY_BATCH = 8
@@ -231,6 +231,7 @@ function mapRun(row: Record<string, unknown>): CrawlRunRecord {
     cancelledBy: (row.cancelled_by as string | null) ?? null,
     noProgressTicks: Number(row.no_progress_ticks ?? 0),
     nextTickNotBefore: (row.next_tick_not_before as string | null) ?? null,
+    pendingDiscovery: (row.pending_discovery as CrawlRunRecord['pendingDiscovery']) ?? null,
     postCrawlErrors: (row.post_crawl_errors as CrawlRunRecord['postCrawlErrors']) ?? [],
   }
 }
@@ -372,6 +373,7 @@ function runPatchRow(patch: Partial<CrawlRunRecord>): Record<string, unknown> {
   if (patch.pageFindingsPublishedAt !== undefined) row.page_findings_published_at = patch.pageFindingsPublishedAt
   if (patch.detectedPlatform !== undefined) row.detected_platform = patch.detectedPlatform
   if (patch.nextTickNotBefore !== undefined) row.next_tick_not_before = patch.nextTickNotBefore
+  if (patch.pendingDiscovery !== undefined) row.pending_discovery = patch.pendingDiscovery
   if (patch.postCrawlErrors !== undefined) row.post_crawl_errors = pgJson(patch.postCrawlErrors)
   if (patch.postCrawlPhase !== undefined)
     row.post_crawl_phase = patch.postCrawlPhase
@@ -393,7 +395,7 @@ export function createSupabaseFindingsStore(
 
   return {
     backend: 'supabase',
-    async createRun({ siteId, userId, origin, detectOnly, trigger }) {
+    async createRun({ siteId, userId, origin, detectOnly, trigger, pendingDiscovery }) {
       const originNorm = origin.replace(/\/$/, '')
       const { data, error } = await db()
         .from('fix_strategies_crawl_runs')
@@ -406,6 +408,7 @@ export function createSupabaseFindingsStore(
           detect_only: detectOnly === true,
           detect_origin: detectOnly ? originNorm : null,
           trigger: trigger === 'scheduled' ? 'scheduled' : 'manual',
+          ...(pendingDiscovery ? { pending_discovery: pendingDiscovery, progress_phase: 'discovering' } : {}),
         })
         .select('*')
         .single()

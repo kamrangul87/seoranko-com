@@ -16,6 +16,7 @@ import type {
   PersistedEvidenceRow,
   PersistedFindingRow,
   PostFixStatus,
+  PendingDiscovery,
 } from './constants'
 import { CRAWL_MAX_JOB_ATTEMPTS, CRAWL_URL_CHUNK_SIZE } from './constants'
 import type { RolledPersistCandidate, DetectorEmit } from './run-detectors'
@@ -42,6 +43,8 @@ export type FindingsStore = {
     detectOnly?: boolean
     /** Change Monitoring weekly cron vs owner/API start. */
     trigger?: 'manual' | 'scheduled'
+    /** The first tick finds the pages, not the caller. */
+    pendingDiscovery?: PendingDiscovery | null
   }): Promise<CrawlRunRecord>
   /**
    * The run WITHOUT its large JSON (link_graph, sitemap_inspection): those
@@ -344,7 +347,7 @@ function memoryRunsInScope(scope: RunScope): CrawlRunRecord[] {
 export function createMemoryFindingsStore(): FindingsStore {
   return {
     backend: 'memory',
-    async createRun({ siteId, userId, origin, detectOnly, trigger }) {
+    async createRun({ siteId, userId, origin, detectOnly, trigger, pendingDiscovery }) {
       const now = new Date().toISOString()
       const originNorm = origin.replace(/\/$/, '')
       const run: CrawlRunRecord = {
@@ -377,6 +380,7 @@ export function createMemoryFindingsStore(): FindingsStore {
         linkGraph: null,
         startedAt: null,
         finishedAt: null,
+        pendingDiscovery: pendingDiscovery ?? null,
         createdAt: now,
         updatedAt: now,
       }

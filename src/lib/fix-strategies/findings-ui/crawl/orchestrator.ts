@@ -20,6 +20,7 @@
  * null. Fix: reclaim orphaned `running` jobs at tick start + abandon timeout.
  */
 
+import * as Sentry from '@sentry/nextjs'
 import { mergeToolLimitationNotes } from './not-measured'
 import {
   CRAWL_ABANDONED_MS,
@@ -44,6 +45,7 @@ import {
   type CrawlProgressPhase,
   type CrawlRunRecord,
   type CrawlUrlJob,
+  type PendingDiscovery,
 } from './constants'
 import { sanitisePgText, sha256OfOriginal } from './pg-text'
 import { isHostSlotDeadlineError, setHostCrawlDelay } from './rate-limit'
@@ -79,6 +81,7 @@ import {
   type RobotsRules,
 } from './crawler-identity'
 import { safeCrawlFetch } from './safe-crawl-fetch'
+import { assertCrawlFitsStorage } from './storage-budget'
 import { buildRawRenderMismatch } from '@/lib/crawl-render/raw-render-mismatch'
 // Per-page link-edge rows are no longer written during the crawl: nothing
 // reads them (the link graph is built from page HTML in persist_graph) and
@@ -194,19 +197,51 @@ export async function buildPriorFiveXXByUrl(
   return byUrl
 }
 
+/**
+ * Create a run and return. Its first tick finds the pages (`pendingDiscovery`),
+ * so the caller makes no request to the site.
+ */
+export async function enqueueCrawlRun(input: {
+  siteId: string | null
+  userId: string
+  origin: string
+  detectOnly?: boolean
+  store?: FindingsStore
+  pending: PendingDiscovery
+  trigger?: 'manual' | 'scheduled'
+}): Promise<{ runId: string }> {
+  const run = await (input.store ?? getFindingsStore()).createRun({
+    siteId: input.detectOnly ? null : input.siteId,
+    userId: input.userId,
+    origin: input.origin.replace(/\/$/, ''),
+    detectOnly: input.detectOnly === true,
+    trigger: input.trigger,
+    pendingDiscovery: input.pending,
+  })
+  return { runId: run.id }
+}
+
 export async function startCrawlRun(
   input: StartCrawlInput,
 ): Promise<{ runId: string; urlsDiscovered: number; urlsFound: number }> {
   const store = input.store ?? getFindingsStore()
-  const originNorm = input.origin.replace(/\/$/, '')
   const run = await store.createRun({
     siteId: input.detectOnly ? null : input.siteId,
     userId: input.userId,
-    origin: originNorm,
+    origin: input.origin.replace(/\/$/, ''),
     detectOnly: input.detectOnly === true,
     trigger: input.trigger === 'scheduled' ? 'scheduled' : 'manual',
   })
+  const found = await discoverRunUrls(store, run, input)
+  return { runId: run.id, ...found }
+}
 
+/** Find the site's pages and queue them. A refused crawl is closed with its reason and throws. */
+async function discoverRunUrls(
+  store: FindingsStore,
+  run: CrawlRunRecord,
+  input: Pick<StartCrawlInput, 'maxUrls' | 'planPageLimit' | 'storageCheck'>,
+): Promise<{ urlsDiscovered: number; urlsFound: number }> {
   const discovered = await discoverSameHostUrls(run.origin)
   let urls = discovered.urls
   const foundTotal = discovered.foundTotal
@@ -287,8 +322,9 @@ export async function startCrawlRun(
     }
   }
   const enqueued = await store.enqueueUrlsReturningNew(run.id, urls)
-  await store.updateRun(run.id, {
-    status: 'queued',
+  // Only while the run is still open: it can be cancelled while we look.
+  await store.updateActiveRun(run.id, {
+    pendingDiscovery: null,
     progressPhase: 'crawling',
     urlsQueued: enqueued,
     lastProgressAt: new Date().toISOString(),
@@ -306,7 +342,7 @@ export async function startCrawlRun(
   rememberRobotsRules(run.id, discovered.robotsRules)
   applyRobotsCrawlDelay(run.origin, discovered.robotsRules)
 
-  return { runId: run.id, urlsDiscovered: urls.length, urlsFound: foundTotal }
+  return { urlsDiscovered: urls.length, urlsFound: foundTotal }
 }
 
 const robotsByRun = new Map<string, RobotsRules>()
@@ -389,6 +425,8 @@ export async function processCrawlTick(
     stepTimeoutMs?: number
     /** Test seam: pages fetched concurrently (default CRAWL_FETCH_CONCURRENCY). */
     concurrency?: number
+    /** Test seam: storage check of a run that still has to find its pages. */
+    storageCheck?: (pages: number) => Promise<unknown>
     /** Test seam: per-batch detector budget (default CRAWL_DETECTOR_BATCH_BUDGET_MS). */
     detectorBudgetMs?: number
   },
@@ -499,7 +537,7 @@ export async function processCrawlTick(
     noProgressTicks: priorNoProgress + 1,
     status: 'running',
     startedAt: run.startedAt ?? new Date().toISOString(),
-    progressPhase: run.postCrawlPhase != null ? 'post_crawl' : 'crawling',
+    progressPhase: run.postCrawlPhase != null ? 'post_crawl' : run.pendingDiscovery ? 'discovering' : 'crawling',
     tickCount: (run.tickCount ?? 0) + 1,
   }))
   if (!started) {
@@ -563,6 +601,35 @@ export async function processCrawlTick(
     phase: run.postCrawlPhase,
     cursor: JSON.stringify(run.postCrawlCursor ?? null),
     phaseMs: run.postCrawlPhaseMs ?? 0,
+  }
+  if (run.pendingDiscovery) {
+    const { maxUrls, planLabel } = run.pendingDiscovery
+    try {
+      await timed('discover', () =>
+        discoverRunUrls(store, run, {
+          maxUrls,
+          planPageLimit: { planLabel },
+          storageCheck: opts?.storageCheck ?? ((pages) => assertCrawlFitsStorage(pages)),
+        }),
+      )
+    } catch (err) {
+      // A refused crawl is already closed with its reason. Anything else is
+      // tried again next tick, until the heartbeat's 15-minute watchdog.
+      const now = await store.getRun(runId)
+      if (now?.status !== 'failed') throw err
+      console.error('[crawl-tick] crawl refused before any page was stored', { runId, siteId: run.siteId, err })
+      Sentry.captureException(err, { fingerprint: ['scheduled-crawl-start-failed'], extra: { runId, siteId: run.siteId } })
+      return {
+        runId,
+        status: 'failed',
+        processedThisTick: 0,
+        remainingQueued: 0,
+        isPartial: true,
+        coverageNotes: now.coverageNotes,
+        done: true,
+      }
+    }
+    run = (await timed('discover.getRun', () => store.getRun(runId))) ?? run
   }
   let postCrawlBlockMs = 0
   let postCrawlChecksMs = 0

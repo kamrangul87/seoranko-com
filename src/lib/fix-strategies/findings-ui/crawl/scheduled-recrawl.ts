@@ -9,8 +9,8 @@
  * - Selective render stays in the crawl orchestrator (no render of pages that
  *   do not need it).
  * - After two failed scheduled crawls in a row, skip one, then try again.
- * - Drain ticks until complete/partial with finished_at — never leave running.
- * - Resolution only for URLs assessed in that run (orchestrator contract).
+ * - The scheduler only creates the run. The minute heartbeat's ticks find the
+ *   pages and do all the work, so a call never runs into the function limit.
  */
 
 import * as Sentry from '@sentry/nextjs'
@@ -19,9 +19,9 @@ import { isPlaceholderDomain, type SiteSkipReason } from '@/lib/placeholder-site
 import { planLimitsForUser } from '@/lib/stripe/entitlements'
 import type { CrawlRunRecord } from './constants'
 import {
+  enqueueCrawlRun,
   failAbandonedCrawlRuns,
   processCrawlTick,
-  startCrawlRun,
 } from './orchestrator'
 import {
   releaseCrawlStart,
@@ -33,17 +33,19 @@ import {
 } from './store'
 import { nextCrawlAfter, type SchedulePatch, type ScheduleStore } from './scheduled-recrawl-due'
 import { assertCrawlFitsStorage } from './storage-budget'
-import {
-  buildWhatChangedDigest,
-  pickPreviousTerminalRunId,
-  type WhatChangedDigest,
-} from './what-changed'
 
 /**
  * Two failures in a row pause a site for one weekly crawl. It must expire: a
  * permanent skip left a site without a scheduled crawl from Oct to Dec 2026.
  */
 export const SCHEDULED_FAILURE_PAUSE_MS = 10 * 24 * 60 * 60 * 1000
+/**
+ * Scheduled crawls open at once. Only two crawl ticks run at a time, up to 4
+ * minutes each, and the watchdog fails a run that waits 15 minutes for its turn.
+ */
+export const MAX_OPEN_SCHEDULED_RUNS = 4
+/** Stop taking more sites after this; the next call, 15 minutes later, goes on. */
+export const SCHEDULER_BUDGET_MS = 20_000
 /** Wait for a crawl that is already running on the site. */
 const ACTIVE_CRAWL_RETRY_MS = 30 * 60 * 1000
 
@@ -105,25 +107,8 @@ export type ScheduledRecrawlSiteResult = {
   userId: string
   origin: string
   decision: ScheduledSiteDecision
-  /** True when we drained an already-open scheduled run rather than starting fresh. */
-  resumed?: boolean
+  /** The run that was created. */
   runId?: string
-  status?: string
-  finishedAt?: string | null
-  urlsFound?: number
-  urlsDiscovered?: number
-  urlsCrawled?: number
-  pagesRendered?: number
-  pagesRenderFailed?: number
-  urlCap?: number | null
-  isPartial?: boolean
-  coverageNotes?: CrawlRunRecord['coverageNotes']
-  /** Findings with status=resolved whose lastSeenRunId is not this run (absent + assessed). */
-  resolvedCount?: number
-  /** Findings with status=regressed last seen on this run. */
-  regressedCount?: number
-  /** CM 3.4 — delta vs previous terminal crawl. */
-  whatChanged?: WhatChangedDigest | null
   error?: string
 }
 
@@ -227,35 +212,8 @@ async function defaultDrainLease(): Promise<{
   }
 }
 
-async function countResolvedAndRegressed(
-  store: FindingsStore,
-  scope: { siteId: string | null; detectOrigin: string | null; userId: string },
-  runId: string,
-  runFinishedAt: string | null,
-): Promise<{ resolvedCount: number; regressedCount: number }> {
-  const findings = await store.listFindings({
-    siteId: scope.siteId,
-    detectOrigin: scope.detectOrigin ?? undefined,
-    userId: scope.userId,
-    includeInformational: true,
-  })
-  const finishedMs = runFinishedAt ? Date.parse(runFinishedAt) : NaN
-  const resolvedCount = findings.filter((f) => {
-    if (f.status !== 'resolved' || f.lastSeenRunId === runId || !f.resolvedAt) {
-      return false
-    }
-    if (Number.isNaN(finishedMs)) return true
-    // Newly resolved around this run's finish window (2 min slack for clock skew).
-    return Math.abs(Date.parse(f.resolvedAt) - finishedMs) < 120_000
-  }).length
-  const regressedCount = findings.filter(
-    (f) => f.status === 'regressed' && f.lastSeenRunId === runId,
-  ).length
-  return { resolvedCount, regressedCount }
-}
-
 /**
- * Run (or skip) one site's scheduled recrawl.
+ * Create (or skip) one site's scheduled crawl. Makes no request to the site.
  */
 export async function runScheduledRecrawlForSite(
   site: ScheduledSiteInput,
@@ -273,8 +231,6 @@ export async function runScheduledRecrawlForSite(
     schedule?: ScheduleStore
     resolves?: (domain: string) => Promise<boolean>
     storageCheck?: (pages: number) => Promise<unknown>
-    /** When true, resume an unfinished scheduled run instead of skipping. */
-    resumeInProgress?: boolean
   },
 ): Promise<ScheduledRecrawlSiteResult> {
   const store = opts?.store ?? getFindingsStore()
@@ -315,68 +271,6 @@ export async function runScheduledRecrawlForSite(
     if (!opts?.schedule || !site.siteId || !site.nextCrawlAt) return true
     const patch: SchedulePatch = { nextCrawlAt, everyDays, skipReason }
     return opts.schedule.move(site.siteId, site.nextCrawlAt, patch)
-  }
-
-  // Resume path: drain an in-progress scheduled run rather than starting another.
-  if (
-    decision.action === 'skip' &&
-    decision.reason === 'in_progress' &&
-    opts?.resumeInProgress
-  ) {
-    const active = scheduled.find(isOpen)
-    if (active) {
-      const drained = await drainCrawlRunToTerminal(active.id, store)
-      const run = await store.getRun(active.id)
-      const scope = {
-        siteId: site.siteId,
-        detectOrigin: site.detectOnly ? origin : null,
-        userId: site.userId,
-      }
-      const { resolvedCount, regressedCount } = await countResolvedAndRegressed(
-        store,
-        scope,
-        active.id,
-        drained.finishedAt,
-      )
-      const allRuns = site.siteId
-        ? await store.listRunsForSite(site.siteId)
-        : await store.listRunsForDetectOrigin(site.userId, origin)
-      const findings = await store.listFindings({
-        siteId: site.siteId,
-        detectOrigin: site.detectOnly ? origin : undefined,
-        userId: site.userId,
-        includeInformational: true,
-      })
-      const whatChanged =
-        drained.status === 'complete' || drained.status === 'partial'
-          ? buildWhatChangedDigest({
-              currentRunId: active.id,
-              previousRunId: pickPreviousTerminalRunId(allRuns, active.id),
-              findings,
-            })
-          : null
-      return {
-        siteId: site.siteId,
-        userId: site.userId,
-        origin,
-        decision: { action: 'run' },
-        resumed: true,
-        runId: active.id,
-        status: drained.status,
-        finishedAt: drained.finishedAt,
-        urlsFound: run?.urlsFound,
-        urlsDiscovered: run?.urlsDiscovered,
-        urlsCrawled: run?.urlsCrawled,
-        pagesRendered: run?.pagesRendered,
-        pagesRenderFailed: run?.pagesRenderFailed,
-        urlCap: run?.urlCap ?? null,
-        isPartial: run?.isPartial,
-        coverageNotes: run?.coverageNotes,
-        resolvedCount,
-        regressedCount,
-        whatChanged,
-      }
-    }
   }
 
   const paused = decision.action === 'skip' && decision.reason === 'two_consecutive_scheduled_failures'
@@ -468,19 +362,22 @@ export async function runScheduledRecrawlForSite(
 
   const pageQuota = { maxPages: resolved.maxPages, planLabel: resolved.planLabel }
 
-  let runId: string
   try {
-    ;({ runId } = await startCrawlRun({
-      siteId: site.detectOnly ? null : site.siteId,
+    // The last crawl's page count is close enough to refuse early; the first
+    // tick checks again with the pages it finds.
+    await (opts?.storageCheck ?? ((pages: number) => assertCrawlFitsStorage(pages)))(
+      Math.min(prior[0]?.urlsDiscovered ?? 0, pageQuota.maxPages),
+    )
+    const { runId } = await enqueueCrawlRun({
+      siteId: site.siteId,
       userId: site.userId,
       origin,
       detectOnly: site.detectOnly === true,
       store,
-      maxUrls: pageQuota.maxPages,
-      planPageLimit: { planLabel: pageQuota.planLabel },
-      storageCheck: opts?.storageCheck ?? ((pages) => assertCrawlFitsStorage(pages)),
+      pending: { maxUrls: pageQuota.maxPages, planLabel: pageQuota.planLabel },
       trigger: 'scheduled',
-    }))
+    })
+    return { siteId: site.siteId, userId: site.userId, origin, decision: { action: 'run' }, runId }
   } catch (err) {
     await release(site.userId)
     // Not started: reported here, and tried again tomorrow.
@@ -495,131 +392,60 @@ export async function runScheduledRecrawlForSite(
       error: err instanceof Error ? err.message : String(err),
     }
   }
-
-  const drained = await drainCrawlRunToTerminal(runId, store)
-  const run = await store.getRun(runId)
-  const { resolvedCount, regressedCount } = await countResolvedAndRegressed(
-    store,
-    {
-      siteId: site.siteId,
-      detectOrigin: site.detectOnly ? origin : null,
-      userId: site.userId,
-    },
-    runId,
-    drained.finishedAt,
-  )
-
-  const allRuns = site.siteId
-    ? await store.listRunsForSite(site.siteId)
-    : await store.listRunsForDetectOrigin(site.userId, origin)
-  const findings = await store.listFindings({
-    siteId: site.siteId,
-    detectOrigin: site.detectOnly ? origin : undefined,
-    userId: site.userId,
-    includeInformational: true,
-  })
-  const whatChanged =
-    drained.status === 'complete' || drained.status === 'partial'
-      ? buildWhatChangedDigest({
-          currentRunId: runId,
-          previousRunId: pickPreviousTerminalRunId(allRuns, runId),
-          findings,
-        })
-      : null
-
-  return {
-    siteId: site.siteId,
-    userId: site.userId,
-    origin,
-    decision: { action: 'run' },
-    resumed: false,
-    runId,
-    status: drained.status,
-    finishedAt: drained.finishedAt,
-    urlsFound: run?.urlsFound,
-    urlsDiscovered: run?.urlsDiscovered,
-    urlsCrawled: run?.urlsCrawled,
-    pagesRendered: run?.pagesRendered,
-    pagesRenderFailed: run?.pagesRenderFailed,
-    urlCap: run?.urlCap ?? null,
-    isPartial: run?.isPartial,
-    coverageNotes: run?.coverageNotes,
-    resolvedCount,
-    regressedCount,
-    whatChanged,
-    error:
-      drained.status === 'failed'
-        ? run?.errorDetail || 'scheduled crawl failed'
-        : undefined,
-  }
 }
 
-/**
- * Cron entry: process many sites. Caps how many *new* starts per invocation
- * so Hobby maxDuration stays honest; in-progress resumes are preferred.
- */
+/** Cron entry: create the runs of the sites that are due, within a few seconds. */
 export async function runScheduledRecrawlPass(
   sites: ScheduledSiteInput[],
   opts?: {
     store?: FindingsStore
     nowMs?: number
+    /** Runs this call may create. */
     maxNewStarts?: number
     domainFilter?: string | null
-    resumeInProgress?: boolean
     schedule?: ScheduleStore
+    storageCheck?: (pages: number) => Promise<unknown>
+    budgetMs?: number
   },
 ): Promise<{
   processed: ScheduledRecrawlSiteResult[]
   started: number
   skipped: number
   failed: number
+  /** Due sites left for the next call. */
+  left: number
 }> {
   const filter = opts?.domainFilter?.replace(/^www\./, '').toLowerCase() ?? null
-  const maxNew = opts?.maxNewStarts ?? 3
+  const maxNew = opts?.maxNewStarts ?? MAX_OPEN_SCHEDULED_RUNS
+  const stopAt = Date.now() + (opts?.budgetMs ?? SCHEDULER_BUDGET_MS)
+  const wanted = sites.filter((site) => {
+    if (!filter) return true
+    let host = site.origin.toLowerCase()
+    try {
+      host = new URL(site.origin).hostname.replace(/^www\./, '').toLowerCase()
+    } catch {
+      /* compared as it is */
+    }
+    return host === filter || host.endsWith(`.${filter}`)
+  })
   const processed: ScheduledRecrawlSiteResult[] = []
   let started = 0
-  let skipped = 0
-  let failed = 0
-
-  for (const site of sites) {
-    const host = (() => {
-      try {
-        return new URL(site.origin).hostname.replace(/^www\./, '').toLowerCase()
-      } catch {
-        return site.origin.toLowerCase()
-      }
-    })()
-    if (filter && host !== filter && !host.endsWith(`.${filter}`)) {
-      continue
-    }
-
-    // Prefer finishing in-progress scheduled runs before burning new quota.
+  for (const site of wanted) {
+    if (started >= maxNew || Date.now() >= stopAt) break
     const result = await runScheduledRecrawlForSite(site, {
       store: opts?.store,
       nowMs: opts?.nowMs,
-      resumeInProgress: opts?.resumeInProgress !== false,
       schedule: opts?.schedule,
+      storageCheck: opts?.storageCheck,
     })
-
-    if (result.decision.action === 'skip') {
-      skipped += 1
-      processed.push(result)
-      continue
-    }
-
-    if (result.error || result.status === 'failed') {
-      failed += 1
-    } else if (!result.resumed) {
-      started += 1
-    }
-
+    if (result.runId) started += 1
     processed.push(result)
-
-    const newStarts = processed.filter(
-      (p) => p.decision.action === 'run' && p.runId && !p.resumed,
-    ).length
-    if (newStarts >= maxNew) break
   }
-
-  return { processed, started, skipped, failed }
+  return {
+    processed,
+    started,
+    skipped: processed.filter((p) => p.decision.action === 'skip').length,
+    failed: processed.filter((p) => p.error).length,
+    left: wanted.length - processed.length,
+  }
 }

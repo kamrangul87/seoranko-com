@@ -489,9 +489,14 @@ export type CrawlRunRecord = {
   noProgressTicks?: number
   /** Backoff: no tick starts before this (ISO). */
   nextTickNotBefore?: string | null
+  /** Set until the first tick has found the site's pages (scheduled crawls). */
+  pendingDiscovery?: PendingDiscovery | null
   /** Post-crawl checks that did not run, with the reason. */
   postCrawlErrors?: PostCrawlError[]
 }
+
+/** What a run created without discovery needs for its first tick. */
+export type PendingDiscovery = { maxUrls: number; planLabel: string }
 
 export type PostCrawlError = { phase: string; reason: string; at: string }
 
