@@ -11,6 +11,7 @@ import emits from './__fixtures__/seed-run-b4ad9cf0-emits.json'
 import { compareFindingsExact, loadExpectedFindings } from './compare'
 import { classifyFindingBucket } from '@/lib/fix-strategies/findings-ui/buckets'
 import { rollupAndClassify, type DetectorEmit } from '@/lib/fix-strategies/findings-ui/crawl/run-detectors'
+import { isReportableDepth } from '@/lib/fix-strategies/topic-45/reportable'
 import { isTransformRegistered } from '@/lib/fix-strategies/findings-ui/fix-run/apply-registry'
 
 function observedFromSeedEmits() {
@@ -18,7 +19,9 @@ function observedFromSeedEmits() {
     ...e,
     bucket: classifyFindingBucket({ verdict: e.verdict, kind: e.kind, topicId: e.topicId }),
   })) as DetectorEmit[]
-  const { findings } = rollupAndClassify(input)
+  // Click depth is no longer emitted up to 4 clicks (topic-45/reportable.ts).
+  const emitted = input.filter((e) => e.topicId !== '45' || isReportableDepth(e.evidenceValues?.depth as number | undefined))
+  const { findings } = rollupAndClassify(emitted)
   return findings.map((f) => {
     const promote = f.bucket === 'actionable' && /^auto-/.test(f.verdict) && isTransformRegistered(f.topicId, f.verdict)
     const members = (f.evidenceValues?.memberUrls as string[] | undefined) ?? undefined
