@@ -20,7 +20,12 @@ describe('sources of the JavaScript finding', () => {
       let res: Response | null = null
       for (let i = 0; i < 3 && res?.status !== 200; i++) {
         if (i) await new Promise((r) => setTimeout(r, 3_000))
-        res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; SEORANKO-CI)' } }).catch(() => null)
+        // Google picks the language from the runner's location unless asked (30 Dec: Turkish).
+        const english = new URL(url)
+        if (english.hostname === 'developers.google.com') english.searchParams.set('hl', 'en')
+        res = await fetch(english, {
+          headers: { 'user-agent': 'Mozilla/5.0 (compatible; SEORANKO-CI)', 'accept-language': 'en' },
+        }).catch(() => null)
       }
       expect(res?.status).toBe(200)
       const text = (await res!.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
