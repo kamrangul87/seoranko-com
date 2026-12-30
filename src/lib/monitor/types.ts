@@ -14,6 +14,7 @@ export type IncidentKind =
   | 'tls-3'
   | 'tls-expired'
   | 'ai-blocked'
+  | 'not-readable'
   | 'unreachable'
 
 export type PageValue = {
@@ -28,6 +29,9 @@ export type PageValue = {
   robots?: string
   noindex?: boolean
   canonical?: string | null
+  /** Words and internal links in the HTML, before any JavaScript. */
+  words?: number
+  links?: number
 }
 
 export type RobotsValue = {

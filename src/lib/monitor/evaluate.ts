@@ -4,6 +4,7 @@
  */
 import { canonicalUrlsEquivalent } from '@/lib/index-diagnosis/canonical-equivalence'
 import { isSelfCanonical } from '@/lib/fix-strategies/shared/response-signals'
+import { MIN_EXTRA_RENDERED_WORDS, MIN_RENDERED_INTERNAL_LINKS, RAW_WORDS_MIN_SHARE } from '@/lib/crawl-render/page-facts'
 import { AI_CRAWLERS, SITEMAP_DROP_FRACTION, TLS_URGENT_DAYS, TLS_WARN_DAYS } from './constants'
 import type { Baseline, IncidentKind, PageValue, Severity, SiteValues, Verdict } from './types'
 
@@ -28,6 +29,16 @@ export function canonicalPointsAway(p: PageValue): boolean {
   if (!p.canonical) return false
   return !sameHostname(p.canonical, finalOf(p)) || !samePage(finalOf(p), p.canonical)
 }
+
+/** The page's HTML lost its text or links, as when a deploy moves rendering to the browser. */
+function lostItsContent(was: PageValue, p: PageValue): boolean {
+  const [before, after] = [was.words ?? 0, p.words ?? 0]
+  const text = before - after >= MIN_EXTRA_RENDERED_WORDS && after < before * RAW_WORDS_MIN_SHARE
+  return text || ((was.links ?? 0) >= MIN_RENDERED_INTERNAL_LINKS && p.links === 0)
+}
+
+const htmlHas = (p: PageValue) =>
+  `${(p.words ?? 0).toLocaleString('en')} words and ${(p.links ?? 0).toLocaleString('en')} internal links in the HTML`
 
 export function evaluate(input: {
   values: SiteValues
@@ -83,6 +94,10 @@ export function evaluate(input: {
       was?.canonical ?? 'No canonical',
       p.canonical ?? 'No canonical',
     )
+    // Baselines saved before this check have no word count: no verdict yet.
+    if (p.words != null && was?.words != null) {
+      add('not-readable', 'info', p.url, wasUp && lostItsContent(was, p), htmlHas(was), htmlHas(p))
+    }
   }
 
   const robots = values.robots
@@ -164,7 +179,7 @@ export function nextBaseline(baseline: Baseline | null, values: SiteValues, verd
 
   for (const p of values.pages ?? []) {
     if (!isKnown(p)) continue
-    if (!broken(['site-down', 'page-error', 'redirect', 'noindex', 'canonical'], p.url)) next.pages[p.url] = p
+    if (!broken(['site-down', 'page-error', 'redirect', 'noindex', 'canonical', 'not-readable'], p.url)) next.pages[p.url] = p
   }
   const r = values.robots
   if (r && r.state !== 'unknown' && !broken(['robots-error', 'robots-blocks', 'ai-blocked']) && !(r.state === 'error' && next.robots)) {

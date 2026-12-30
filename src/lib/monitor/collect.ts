@@ -13,6 +13,8 @@ import { parseSitemapXml } from '@/lib/fix-strategies/shared/sitemap-xml'
 import { normalizeFixStrategyUrl } from '@/lib/fix-strategies/shared/url-normalize'
 import type { SafeFetchResult } from '@/lib/fix-strategies/findings-ui/crawl/safe-crawl-fetch'
 import { pickDeclaredCanonical } from '@/lib/fix-strategies/topic-14/detect'
+import { internalLinks } from '@/lib/crawl-render/read-facts'
+import { visibleWordCount } from '@/lib/crawl-render/shell'
 import { AI_CRAWLERS, FETCH_TIMEOUT_MS, MAX_REQUESTS_PER_CHECK, REQUEST_GAP_MS, SEARCH_CRAWLER } from './constants'
 import type { Baseline, PageValue, RobotsValue, SitemapValue, SiteValues, TlsValue } from './types'
 
@@ -65,6 +67,8 @@ export function readPage(url: string, r: SafeFetchResult): PageValue {
   page.noindex = robots.hasNoindex
   const { decl } = pickDeclaredCanonical(extractCanonicalDeclarations(r.text, r.headers, r.finalUrl, type))
   page.canonical = decl ? (decl.normalized ?? decl.raw).slice(0, 500) : null
+  page.words = visibleWordCount(r.text)
+  page.links = internalLinks(r.text, r.finalUrl).size
   return page
 }
 

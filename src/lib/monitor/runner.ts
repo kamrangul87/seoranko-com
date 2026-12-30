@@ -68,7 +68,7 @@ export type RunnerDeps = CollectDeps & {
 }
 
 const keyOf = (v: { kind: string; url: string }) => `${v.kind}|${v.url}`
-const PAGE_KINDS: ReadonlySet<IncidentKind> = new Set(['site-down', 'page-error', 'redirect', 'noindex', 'canonical', 'robots-blocks'])
+const PAGE_KINDS: ReadonlySet<IncidentKind> = new Set(['site-down', 'page-error', 'redirect', 'noindex', 'canonical', 'robots-blocks', 'not-readable'])
 const TLS_KINDS: IncidentKind[] = ['tls-14', 'tls-3', 'tls-expired']
 
 export const homepageOf = (domain: string) => `https://${domain}/`
