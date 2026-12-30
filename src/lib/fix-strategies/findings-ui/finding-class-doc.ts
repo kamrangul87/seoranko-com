@@ -4,7 +4,7 @@
  */
 import { FINDING_CLASSIFICATION, FINDING_CLASS_LABEL, type FindingClass } from './finding-class'
 
-const ORDER: FindingClass[] = ['BLOCKS_INDEXING', 'QUALITY', 'ENHANCEMENT', 'TOOL_LIMITATION']
+const ORDER: FindingClass[] = ['BLOCKS_INDEXING', 'QUALITY', 'ENHANCEMENT', 'NOT_A_FINDING', 'TOOL_LIMITATION']
 
 function cell(s: string): string {
   return s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
@@ -23,11 +23,13 @@ export function renderFindingsClassificationDoc(): string {
   lines.push('| **BLOCKS_INDEXING** | Stops crawling, indexing, canonicalisation or rendering. | The only class that can be actionable: **Ready to fix** / **Needs you**. |')
   lines.push('| **QUALITY** | Real, but Google still crawls and indexes the page. | Informational, collapsed by default. |')
   lines.push('| **ENHANCEMENT** | Optional structured data / rich-result markup. | Informational, collapsed by default. |')
+  lines.push('| **NOT_A_FINDING** | Checked, but not something Google Search asks for (legal compliance, tags Google ignores). | Never shown to customers: engineering view only. |')
   lines.push('| **TOOL_LIMITATION** | SEORANKO couldn\'t measure something. | Never a site finding: listed under "Couldn\'t be measured" in the run\'s coverage note. |')
   lines.push('')
   lines.push('Rules applied everywhere (`classifyFindingBucket`):')
   lines.push('')
   lines.push('- A finding is actionable only if its code is BLOCKS_INDEXING **and** its verdict is an actionable one (`auto-*`, `human-review*`, `observation-*` or a dossier verdict). Verdicts that are already informational stay informational.')
+  lines.push('- "Needs you" and "Blocks indexing" list BLOCKS_INDEXING findings only, whatever the verdict or the stored surface class says.')
   lines.push('- Unknown codes are QUALITY, never actionable.')
   lines.push('- Verdicts meaning "couldn\'t measure" (`*-unreadable-dimensions`, `indeterminate-*`, `human-review-indeterminate`, `client_only-limited`) are TOOL_LIMITATION whatever the code.')
   lines.push('- Non-blocking findings with the same cause on many pages (same code, verdict and detail — one template or markup block) are one finding that "affects N pages".')

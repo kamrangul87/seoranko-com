@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { classifyFinding, FINDING_CLASSIFICATION } from './finding-class'
+import { findingTone } from './site-view'
 import {
   isOwnerActionableFinding,
   isReportOnlyOrInformational,
@@ -63,31 +65,43 @@ describe('list-groups', () => {
     expect(partitionPresentFindings([f]).info.map((x) => x.id)).toEqual(['stale-58'])
   })
 
-  it('keeps human-review Topic 72 in Needs you, not For information', () => {
-    const f = ui({
-      id: 't72',
-      topicId: '72',
-      verdict: 'human-review-jurisdiction-not-set',
-      bucket: 'actionable',
-      surfaceClass: 'human-review',
-      reportOnly: false,
-    })
-    const parts = partitionPresentFindings([f])
-    expect(parts.needsYou.map((x) => x.id)).toEqual(['t72'])
-    expect(parts.info).toHaveLength(0)
+  it('Needs you takes only problems that block indexing, for every code and verdict', () => {
+    const verdicts = ['auto-fix', 'human-review', 'human-review-consent-missing', 'observation-x']
+    for (const e of FINDING_CLASSIFICATION) {
+      for (const verdict of [...verdicts, ...Object.keys(e.verdictClass ?? {}), ...Object.keys(e.verdictCopy ?? {})]) {
+        for (const topicId of e.topicIds) {
+          for (const bucket of ['actionable', 'informational'] as const) {
+            const row = { id: `${e.kind}/${verdict}`, topicId, kind: e.kind, verdict, bucket, surfaceClass: 'human-review' as const, reportOnly: false }
+            const f = ui({ ...row, findingClass: classifyFinding(row) })
+            const wanted = classifyFinding(row) === 'BLOCKS_INDEXING' && bucket === 'actionable'
+            expect(partitionPresentFindings([f]).needsYou.length, `${f.id} (${bucket})`).toBe(wanted ? 1 : 0)
+            // The customer's Audit page: "Blocks indexing" and "Needs you".
+            if (['blocks', 'needs'].includes(findingTone(f))) expect(f.findingClass, f.id).toBe('BLOCKS_INDEXING')
+          }
+        }
+      }
+    }
+  })
+
+  it('a privacy check is never a finding, even when stored as human-review', () => {
+    const f = ui({ id: 't72', topicId: '72', kind: 'privacy/consent', verdict: 'human-review-consent-missing', surfaceClass: 'human-review', reportOnly: false })
+    expect(classifyFinding(f)).toBe('NOT_A_FINDING')
+    expect(partitionPresentFindings([f]).needsYou).toHaveLength(0)
+    expect(findingTone(f)).toBe('info')
   })
 
   it('excludes report-only from Needs you and the actionable count', () => {
     const report = ui({ id: 't58' })
     const human = ui({
-      id: 't72',
-      topicId: '72',
-      verdict: 'human-review-jurisdiction-not-set',
+      id: 'noindex',
+      topicId: '19',
+      kind: 'indexability/noindex-should-index',
+      verdict: 'human-review',
       surfaceClass: 'human-review',
       reportOnly: false,
     })
     const parts = partitionPresentFindings([report, human])
-    expect(parts.needsYou.map((x) => x.id)).toEqual(['t72'])
+    expect(parts.needsYou.map((x) => x.id)).toEqual(['noindex'])
     expect(parts.info.map((x) => x.id)).toEqual(['t58'])
     expect(
       ownerFacingFindingCounts({

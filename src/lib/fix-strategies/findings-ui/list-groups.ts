@@ -3,16 +3,32 @@
  * Report-only / informational findings are never "Needs you" work.
  */
 
+import { classifyFinding } from './finding-class'
 import { isCurrentlyPresentFindingStatus } from './finding-status'
 import type { FindingBucket, FindingSurfaceClass, UiFinding } from './types'
 
+/** The finding's class from its code and verdict; null when it carries neither. */
+function classOf(f: { findingClass?: string; kind?: string; verdict?: string; topicId?: string }): string | null {
+  if (f.findingClass) return f.findingClass
+  if (!f.kind || !f.verdict) return null
+  return classifyFinding({ kind: f.kind, verdict: f.verdict, topicId: f.topicId })
+}
+
 export function isReportOnlyOrInformational(f: {
+  findingClass?: string
+  kind?: string
+  topicId?: string
   bucket?: FindingBucket | string
   reportOnly?: boolean
   surfaceClass?: FindingSurfaceClass | string
   verdict?: string
 }): boolean {
-  // Human-review always stays in Needs you, even if rollup stamped reportOnly.
+  // Only a problem that blocks indexing can need the owner. Checked first: a
+  // "human-review" verdict on a legal check once put it under "Needs you".
+  const cls = classOf(f)
+  if (cls && cls !== 'BLOCKS_INDEXING') return true
+  if (f.bucket === 'informational') return true
+  // Human-review stays in Needs you, even if rollup stamped reportOnly.
   if (f.surfaceClass === 'human-review') return false
   if (typeof f.verdict === 'string' && f.verdict.startsWith('human-review-')) {
     return false
@@ -20,7 +36,6 @@ export function isReportOnlyOrInformational(f: {
   // Topic 58 weak direction — absence from GSC top rows is not a defect.
   if (f.verdict === 'in-crawl-not-in-gsc-weak') return true
   if (f.reportOnly) return true
-  if (f.bucket === 'informational') return true
   if (f.surfaceClass === 'informational' || f.surfaceClass === 'report-only') {
     return true
   }
@@ -31,6 +46,10 @@ export function isOwnerActionableFinding(f: {
   bucket?: FindingBucket | string
   reportOnly?: boolean
   surfaceClass?: FindingSurfaceClass | string
+  findingClass?: string
+  kind?: string
+  verdict?: string
+  topicId?: string
   status?: string | null
 }): boolean {
   if (f.status && !isCurrentlyPresentFindingStatus(f.status)) return false

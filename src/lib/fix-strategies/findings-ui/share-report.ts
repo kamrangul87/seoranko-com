@@ -15,6 +15,7 @@
  * share-report.test.ts against the same BANNED_CLAIM_WORDS_RE.
  */
 
+import { loadShownFindings } from './shown-findings'
 import type { FindingsStore } from './crawl'
 import { persistedToUiFinding } from './map-persisted'
 import { ownerPlainEnglish } from './owner-copy'
@@ -151,10 +152,7 @@ export async function buildShareableReport(input: {
 }): Promise<ShareableReport> {
   const from = input.from ?? null
   const to = input.to ?? null
-  const rows = await input.store.listFindings({
-    siteId: input.siteId,
-    includeInformational: true,
-  })
+  const { rows } = await loadShownFindings(input.store, { siteId: input.siteId })
   const outcomes = await (input.loadOutcomes ?? loadSiteOutcomesFromSupabase)(
     input.siteId,
   )

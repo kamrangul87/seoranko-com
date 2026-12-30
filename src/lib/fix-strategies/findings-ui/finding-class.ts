@@ -12,6 +12,9 @@
  *    Informational, collapsed by default.
  *  - ENHANCEMENT: optional structured data / rich-result markup.
  *    Informational, collapsed by default.
+ *  - NOT_A_FINDING: checked, but not something Google Search asks for (legal
+ *    compliance, tags Google ignores). Never shown to customers: engineering
+ *    view only.
  *  - TOOL_LIMITATION: SEORANKO could not measure something. Never a site
  *    finding: it is counted in the run's coverage note.
  *
@@ -20,7 +23,7 @@
  * (scripts/generate-findings-classification.ts) and a test keeps them equal.
  */
 
-export type FindingClass = 'BLOCKS_INDEXING' | 'QUALITY' | 'ENHANCEMENT' | 'TOOL_LIMITATION'
+export type FindingClass = 'BLOCKS_INDEXING' | 'QUALITY' | 'ENHANCEMENT' | 'NOT_A_FINDING' | 'TOOL_LIMITATION'
 
 export type FindingSource = { title: string; url: string }
 
@@ -38,6 +41,8 @@ export type FindingClassEntry = {
   extraSources?: FindingSource[]
   /** Verdict-specific class where one code covers cases of different weight. */
   verdictClass?: Record<string, FindingClass>
+  /** Title and reason for verdicts that detect something else than the code's own title says. */
+  verdictCopy?: Record<string, { title: string; why: string }>
   /** Note for the classification doc (why this class). */
   note?: string
 }
@@ -119,7 +124,13 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'canonical/html-header-disagree', topicIds: ['16'], cls: 'BLOCKS_INDEXING', title: 'HTML and HTTP header give different canonicals', why: 'Conflicting canonical signals make Google ignore them.', source: S.canonical },
   { kind: 'canonical/multiple-tags', topicIds: ['17'], cls: 'BLOCKS_INDEXING', title: 'Page has more than one canonical tag', why: 'With several canonicals Google ignores all of them.', source: S.canonical },
   { kind: 'gsc/google-chosen-canonical-mismatch', topicIds: ['55'], cls: 'BLOCKS_INDEXING', title: 'Google chose a different canonical', why: 'Search Console shows Google indexing another URL instead of the one you declared.', source: S.urlInspection },
-  { kind: 'pagination/series-misconfigured', topicIds: ['71'], cls: 'BLOCKS_INDEXING', title: 'Paginated pages canonicalise to page 1', why: 'Pointing page 2+ at page 1 hides the items on later pages from Google.', source: S.pagination },
+  { kind: 'pagination/series-misconfigured', topicIds: ['71'], cls: 'BLOCKS_INDEXING', title: 'Paginated pages canonicalise to page 1', why: 'Pointing page 2+ at page 1 hides the items on later pages from Google.', source: S.pagination,
+    verdictClass: { 'informational-rel-next-prev-unused-by-google': 'NOT_A_FINDING' },
+    verdictCopy: {
+      'fragment-only-pagination': { title: 'Page numbers use # links Google ignores', why: 'Google ignores everything after #, so later pages may never be found.' },
+      'noncrawlable-next-without-href': { title: 'The next page has no link Google can follow', why: 'Google follows links, not buttons, so later pages may never be found.' },
+    },
+    note: 'rel="next"/"prev" links alone are not a problem: Google no longer uses them.' },
 
   // ── Noindex / robots ──────────────────────────────────────────────────
   { kind: 'indexability/noindex-should-index', topicIds: ['19'], cls: 'BLOCKS_INDEXING', verdictClass: { 'indeterminate-generateMetadata': 'TOOL_LIMITATION' }, title: 'Page you want in Google is marked noindex', why: 'Google will not index a page with a noindex directive.', source: S.robotsMeta, extraSources: [S.noindex] },
@@ -142,7 +153,7 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'sitemap/indexable-urls-absent', topicIds: ['27'], cls: 'QUALITY', verdictClass: { 'report-omission-orphaned': 'BLOCKS_INDEXING' }, title: 'Pages missing from the sitemap', why: 'Google still finds pages through links; a page that is neither linked nor in the sitemap can\'t be discovered.', source: S.sitemaps, note: 'Blocking only when the page is also not linked (orphaned).' },
   { kind: 'sitemap/not-referenced-in-robots', topicIds: ['28'], cls: 'QUALITY', title: 'robots.txt doesn\'t mention the sitemap', why: 'Optional: the sitemap can also be submitted in Search Console.', source: S.sitemaps },
   { kind: 'internal-links/orphan-pages', topicIds: ['43'], cls: 'BLOCKS_INDEXING', verdictClass: { 'finding-orphan-in-sitemap-lower': 'QUALITY', 'client_only-limited': 'TOOL_LIMITATION' }, title: 'Pages no other page links to', why: 'Google discovers pages through links and sitemaps; a page with neither can\'t be found.', source: S.links, note: 'An orphan that is in the sitemap is still discoverable: QUALITY.' },
-  { kind: 'internal-links/crawl-depth', topicIds: ['45'], cls: 'QUALITY', title: 'Pages are many clicks from the home page', why: 'Deep pages are still crawled; shallower ones are found and refreshed sooner.', source: S.siteStructure },
+  { kind: 'internal-links/crawl-depth', topicIds: ['45'], cls: 'QUALITY', verdictClass: { 'metric-pagination-pattern': 'NOT_A_FINDING' }, title: 'Pages are more than 4 clicks from the home page', why: 'Deep pages are still crawled; shallower ones are found and refreshed sooner.', source: S.siteStructure, note: '4 clicks is SEORANKO\'s own limit, not a Google rule. Counts crawled HTML pages only.' },
   { kind: 'internal-links/excessive-depth', topicIds: ['45'], cls: 'QUALITY', title: 'Pages are many clicks from the home page', why: 'Deep pages are still crawled; shallower ones are found and refreshed sooner.', source: S.siteStructure },
   { kind: 'internal-links/no-outbound-content-links', topicIds: ['related'], cls: 'QUALITY', title: 'Article doesn\'t link to related pages', why: 'Linking helps Google understand related content; it doesn\'t affect whether this page is indexed.', source: S.links },
   { kind: 'internal-links/related-articles', topicIds: ['related'], cls: 'QUALITY', title: 'Article doesn\'t link to related pages', why: 'Linking helps Google understand related content; it doesn\'t affect whether this page is indexed.', source: S.links },
@@ -162,7 +173,11 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'head/duplicate-titles-descriptions', topicIds: ['33'], cls: 'QUALITY', title: 'Several pages share a title or description', why: 'Distinct titles help searchers; duplicates don\'t stop indexing.', source: S.titleLink },
   { kind: 'head/lang-declaration', topicIds: ['34'], cls: 'QUALITY', title: 'Page language not declared', why: 'Google detects language from the visible content and doesn\'t use the lang attribute.', source: S.multiRegional },
   { kind: 'head/missing-or-wrong-lang', topicIds: ['34'], cls: 'QUALITY', title: 'Page language not declared', why: 'Google detects language from the visible content and doesn\'t use the lang attribute.', source: S.multiRegional },
-  { kind: 'performance/img-missing-dimensions', topicIds: ['49'], cls: 'QUALITY', verdictClass: { 'human-review-unreadable-dimensions': 'TOOL_LIMITATION' }, title: 'Images without width and height', why: 'Missing sizes cause layout shift (a page-experience signal); they don\'t stop indexing.', source: S.pageExperience, note: '"Unreadable dimensions" means SEORANKO could not read the image file: a tool limitation.' },
+  { kind: 'performance/img-missing-dimensions', topicIds: ['49'], cls: 'QUALITY', verdictClass: { 'human-review-unreadable-dimensions': 'TOOL_LIMITATION' }, title: 'Images without width and height', why: 'Missing sizes cause layout shift (a page-experience signal); they don\'t stop indexing.',
+    verdictCopy: {
+      'finding-wrong-ratio': { title: 'Image width and height don\'t match the image file\'s shape', why: 'The browser reserves the wrong space, so the image is stretched or the page shifts; it doesn\'t stop indexing.' },
+      'finding-srcset-ratio-mismatch': { title: 'Versions of one image have different shapes', why: 'The space reserved fits only some screen sizes, so the page can shift; it doesn\'t stop indexing.' },
+    }, source: S.pageExperience, note: '"Unreadable dimensions" means SEORANKO could not read the image file: a tool limitation.' },
 
   // ── Structured data (rich results) ────────────────────────────────────
   { kind: 'structured-data/required-properties-absent', topicIds: ['35'], cls: 'ENHANCEMENT', title: 'Structured data is missing properties Google needs for a rich result', why: 'Without them the page is still indexed but can\'t show that rich result.', source: S.searchGallery },
@@ -181,7 +196,7 @@ export const FINDING_CLASSIFICATION: readonly FindingClassEntry[] = [
   { kind: 'gsc/impressions-no-internal-links', topicIds: ['59'], cls: 'QUALITY', title: 'Pages getting search impressions have no internal links', why: 'Linking to pages that already earn impressions helps Google weigh them; they are indexed already.', source: S.links },
 
   // ── Not a search issue ────────────────────────────────────────────────
-  { kind: 'privacy/consent', topicIds: ['72'], cls: 'QUALITY', title: 'Privacy and consent check', why: 'A legal-compliance check, not a Google Search requirement: it never affects indexing.', source: S.essentials, note: 'Google Search Essentials lists no privacy or consent requirement; shown for information only.' },
+  { kind: 'privacy/consent', topicIds: ['72'], cls: 'NOT_A_FINDING', title: 'Privacy and consent check', why: 'A legal-compliance check, not a Google Search requirement: it never affects indexing.', source: S.essentials, note: 'Google Search Essentials lists no privacy or consent requirement. Legal compliance is out of scope: engineering view only.' },
 ]
 
 const BY_KIND = new Map<string, FindingClassEntry>(FINDING_CLASSIFICATION.map((e) => [e.kind, e]))
@@ -221,18 +236,24 @@ export function classifyFinding(input: {
   return entry.verdictClass?.[input.verdict] ?? entry.cls
 }
 
+/** Checks kept for engineers only: these topics never reach a customer's findings. */
+export const ENGINEERING_ONLY_TOPICS: readonly string[] = FINDING_CLASSIFICATION.filter((e) => e.cls === 'NOT_A_FINDING').flatMap((e) => e.topicIds)
+
 export function findingCopy(input: {
   kind?: string | null
   verdict: string
   topicId?: string | null
 }): { title: string; why: string; source: FindingSource } | null {
   const e = findingClassEntry(input.kind, input.topicId)
-  return e ? { title: e.title, why: e.why, source: e.source } : null
+  if (!e) return null
+  const own = e.verdictCopy?.[input.verdict]
+  return { title: own?.title ?? e.title, why: own?.why ?? e.why, source: e.source }
 }
 
 export const FINDING_CLASS_LABEL: Record<FindingClass, string> = {
   BLOCKS_INDEXING: 'Blocks indexing',
   QUALITY: 'Quality (doesn\'t block indexing)',
   ENHANCEMENT: 'Optional rich-result markup',
+  NOT_A_FINDING: 'Checked, not a finding',
   TOOL_LIMITATION: 'Couldn\'t be measured',
 }

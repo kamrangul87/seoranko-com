@@ -18,7 +18,7 @@ describe('docs/FINDINGS-CLASSIFICATION.md', () => {
     for (const e of FINDING_CLASSIFICATION) {
       expect(kinds.has(e.kind), e.kind).toBe(false)
       kinds.add(e.kind)
-      expect(['BLOCKS_INDEXING', 'QUALITY', 'ENHANCEMENT', 'TOOL_LIMITATION']).toContain(e.cls)
+      expect(['BLOCKS_INDEXING', 'QUALITY', 'ENHANCEMENT', 'NOT_A_FINDING', 'TOOL_LIMITATION']).toContain(e.cls)
       expect(e.source.url).toMatch(/^https:\/\/(developers\.google\.com\/search|support\.google\.com\/webmasters)/)
       expect(e.title).not.toMatch(/[a-z]+-[a-z]+-[a-z]+/) // no kebab-case code names
       expect(e.why.length).toBeGreaterThan(20)

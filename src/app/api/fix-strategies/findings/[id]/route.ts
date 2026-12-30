@@ -3,6 +3,8 @@ import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { cookies } from 'next/headers'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
 import { persistedToUiFinding } from '@/lib/fix-strategies/findings-ui/map-persisted'
+import { fillMissingPageStatus } from '@/lib/fix-strategies/findings-ui/page-status'
+import { scoreStoredFindings } from '@/lib/fix-strategies/findings-ui/stored-finding-rules'
 import { latestFixRunItemForFinding } from '@/lib/fix-strategies/findings-ui/fix-run/latest-item'
 import { isFixTypePaused } from '@/lib/fix-strategies/findings-ui/fix-run/failure-learning'
 import { isFindingId } from '@/lib/fix-strategies/findings-ui/is-finding-id'
@@ -80,9 +82,11 @@ export async function GET(
   if (!row || row.userId !== user.id) {
     return NextResponse.json({ error: 'Finding not found' }, { status: 404 })
   }
-  if (row.bucket === 'internal') {
+  const scored = row.bucket === 'internal' ? undefined : scoreStoredFindings([row]).shown[0]
+  if (!scored) {
     return NextResponse.json({ error: 'Finding not found' }, { status: 404 })
   }
+  const [shown] = await fillMissingPageStatus(store, [scored])
 
   const evidence = await store.listEvidenceForFinding(row.id)
   const fixRunItem = await latestFixRunItemForFinding({
@@ -91,7 +95,7 @@ export async function GET(
   })
   const fixTypePaused = await isFixTypePaused(row.topicId, row.verdict)
   const fixContext = await loadFixContext(supabase, store, user.id, row.siteId)
-  const finding = persistedToUiFinding(row, evidence, {
+  const finding = persistedToUiFinding(shown ?? scored, evidence, {
     fixFlow: fixRunItem
       ? { prUrl: fixRunItem.prUrl, prNumber: fixRunItem.prNumber }
       : null,

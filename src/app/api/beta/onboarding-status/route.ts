@@ -3,6 +3,7 @@ import { createSupabaseSsrClient } from '@/lib/supabase/ssr-client'
 import { createSupabaseJsClient } from '@/lib/supabase/js-client'
 import { cookies } from 'next/headers'
 import { getFindingsStore } from '@/lib/fix-strategies/findings-ui/crawl'
+import { loadShownFindings } from '@/lib/fix-strategies/findings-ui/shown-findings'
 import { countsForViewer } from '@/lib/fix-strategies/findings-ui/customer-counts'
 import {
   isFirstCrawlComplete,
@@ -105,7 +106,7 @@ export async function GET() {
         const latest = runs[0] ?? null
         if (latest) {
           const openFindings = countsForViewer(
-            await store.counts({ siteId: firstSiteId }),
+            { ...(await loadShownFindings(store, { siteId: firstSiteId })).counts, internal: 0 },
             user.email,
           )
           crawlSummary = {

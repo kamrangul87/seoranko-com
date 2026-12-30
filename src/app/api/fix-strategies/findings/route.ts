@@ -11,10 +11,10 @@ import {
   buildWhatChangedDigest,
   pickPreviousTerminalRunId,
 } from '@/lib/fix-strategies/findings-ui/crawl/what-changed'
-import {
-  aggregateLeftAlone,
-  persistedToUiFinding,
-} from '@/lib/fix-strategies/findings-ui/map-persisted'
+import { leftAloneForViewer } from '@/lib/fix-strategies/findings-ui/engineering-only'
+import { persistedToUiFinding } from '@/lib/fix-strategies/findings-ui/map-persisted'
+import { loadShownFindings } from '@/lib/fix-strategies/findings-ui/shown-findings'
+import { isMasterUserEmail } from '@/lib/stripe/entitlements'
 import type { FindingsListResponse } from '@/lib/fix-strategies/findings-ui/types'
 import type { CrawlRunRecord } from '@/lib/fix-strategies/findings-ui/crawl/constants'
 import { canRunFixAgent } from '@/lib/fix-strategies/findings-ui/fix-run/master-gate'
@@ -24,7 +24,7 @@ import {
 } from '@/lib/fix-strategies/findings-ui/fix-run/failure-learning'
 import type { SiteSkipReason } from '@/lib/placeholder-sites'
 import { countsForViewer } from '@/lib/fix-strategies/findings-ui/customer-counts'
-import { ownerFacingFindingCounts } from '@/lib/fix-strategies/findings-ui/list-groups'
+import { isReportOnlyOrInformational } from '@/lib/fix-strategies/findings-ui/list-groups'
 
 export const dynamic = 'force-dynamic'
 /**
@@ -51,7 +51,7 @@ function authClient() {
 /**
  * GET /api/fix-strategies/findings?siteId=…
  * Detect-only: ?detectOrigin=https://example.com (no connected site)
- * Optional: informational=1
+ * Optional: informational=1 (the counts and "since last crawl" never depend on it)
  * Internal-bucket rows are never returned.
  */
 /** Crawl run → UI payload (both connected and detect-only scopes). */
@@ -123,14 +123,15 @@ export async function GET(request: Request) {
     const scope = { userId: user.id, detectOrigin: origin }
     const t0 = Date.now()
     // Parallel, bounded reads (latest run LIMIT 1, recent finished LIMIT 10).
-    const [, { latest, recentTerminals }, rows, counts, paused] = await Promise.all([
+    const [, { latest, recentTerminals }, shown, stored, paused] = await Promise.all([
       store.listActiveRuns(scope).then((active) => failAbandonedCrawlRuns(store, active)),
       store.latestRunsForAudit(scope),
-      store.listFindings({ detectOrigin: origin, userId: user.id, includeInformational }),
+      loadShownFindings(store, { detectOrigin: origin, userId: user.id }),
       store.counts({ detectOrigin: origin, userId: user.id }),
       loadPausedFixTypeSet(),
     ])
     const runsMs = Date.now() - t0
+    const rows = shown.rows.filter((r) => includeInformational || !isReportOnlyOrInformational(r))
     const evidenceRows = await store.listEvidenceForFindingIds(rows.map((r) => r.id))
     const evidenceByFinding = new Map<string, typeof evidenceRows>()
     for (const ev of evidenceRows) {
@@ -152,7 +153,7 @@ export async function GET(request: Request) {
       ? buildWhatChangedDigest({
           currentRunId: latest.id,
           previousRunId: pickPreviousTerminalRunId(recentTerminals, latest.id),
-          findings: rows,
+          findings: shown.rows,
         })
       : null
     logAuditGetTiming({ scope: 'detect', runsMs, totalMs: Date.now() - requestStarted, findings: rows.length })
@@ -166,11 +167,17 @@ export async function GET(request: Request) {
       crawl: latest ? crawlPayload(latest) : null,
       whatChanged,
       counts: countsForViewer(
-        ownerFacingFindingCounts({ counts, findings: rows }),
+        { ...shown.counts, internal: stored.internal },
         user.email,
       ),
       findings,
-      leftAlone: aggregateLeftAlone(findings),
+      leftAlone: await leftAloneForViewer({
+        store,
+        runId: latest?.id ?? null,
+        findings,
+        notShown: shown.notShown,
+        engineer: isMasterUserEmail(user.email),
+      }),
     }
     return NextResponse.json(body)
   }
@@ -198,16 +205,17 @@ export async function GET(request: Request) {
   const t0 = Date.now()
   // Two bounded reads (LIMIT 1 + 10, light columns) — never the run history
   // (24 Dec: select=* over every run timed out at 8 s under crawl load).
-  const [, { latest, recentTerminals }, rows, counts, paused, schedule] = await Promise.all([
+  const [, { latest, recentTerminals }, shown, stored, paused, schedule] = await Promise.all([
     store.listActiveRuns({ siteId }).then((active) => failAbandonedCrawlRuns(store, active)),
     store.latestRunsForAudit({ siteId }),
-    store.listFindings({ siteId, includeInformational }),
+    loadShownFindings(store, { siteId }),
     store.counts({ siteId }),
     loadPausedFixTypeSet(),
     supabase.from('crawl_schedule').select('next_crawl_at, skip_reason').eq('site_id', siteId).maybeSingle(),
   ])
   if (schedule.error) console.error('[findings] next crawl date unreadable', { siteId, error: schedule.error.message })
   const runsMs = Date.now() - t0
+  const rows = shown.rows.filter((r) => includeInformational || !isReportOnlyOrInformational(r))
   const evidenceRows = await store.listEvidenceForFindingIds(rows.map((r) => r.id))
   const evidenceByFinding = new Map<string, typeof evidenceRows>()
   for (const ev of evidenceRows) {
@@ -231,7 +239,7 @@ export async function GET(request: Request) {
     ? buildWhatChangedDigest({
         currentRunId: latest.id,
         previousRunId: pickPreviousTerminalRunId(recentTerminals, latest.id),
-        findings: rows,
+        findings: shown.rows,
       })
     : null
   logAuditGetTiming({ scope: 'site', runsMs, totalMs: Date.now() - requestStarted, findings: rows.length })
@@ -247,11 +255,17 @@ export async function GET(request: Request) {
     crawl: latest ? crawlPayload(latest) : null,
     whatChanged,
     counts: countsForViewer(
-      ownerFacingFindingCounts({ counts, findings: rows }),
+      { ...shown.counts, internal: stored.internal },
       user.email,
     ),
     findings,
-    leftAlone: aggregateLeftAlone(findings),
+    leftAlone: await leftAloneForViewer({
+      store,
+      runId: latest?.id ?? null,
+      findings,
+      notShown: shown.notShown,
+      engineer: isMasterUserEmail(user.email),
+    }),
   }
 
   return NextResponse.json(body)
