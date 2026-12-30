@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { MonitorAlerts } from '@/components/MonitorAlerts'
+import { EmailAlertsOff } from '@/components/EmailAlertsOff'
+import { MonitorAlerts, useMonitor } from '@/components/MonitorAlerts'
 import { ButtonLink, Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -75,6 +76,7 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
   const [data, setData] = useState<FindingsListResponse | null>(null)
   const [state, setState] = useState<CrawlStatusState>('loading')
   const [verified, setVerified] = useState<number | null>(null)
+  const monitor = useMonitor(siteId)
 
   const load = useCallback(async () => {
     try {
@@ -144,6 +146,13 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
 
   return (
     <PageBody>
+      {monitor.view && (
+        <EmailAlertsOff
+          view={monitor.view}
+          busy={monitor.busy}
+          onTurnOn={() => void monitor.act('PATCH', { emails: true }, 'Email alerts are on again.')}
+        />
+      )}
       <VerdictBanner
         status={v.status}
         statusLabel={v.statusLabel}
@@ -195,7 +204,7 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
         </MetricRow>
       )}
 
-      <MonitorAlerts siteId={siteId} />
+      <MonitorAlerts siteId={siteId} monitor={monitor} />
 
       {crawl?.status && !running && (
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">

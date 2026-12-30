@@ -86,6 +86,11 @@ export function MonitorSettings({ siteId, domain }: { siteId: string; domain: st
                     <option value="off">Off</option>
                   </Select>
                 </Field>
+                {!view.emails && (
+                  <Notice status="needs" title="Email alerts are off for this site" data-testid="settings-emails-off">
+                    <p>They were turned off here or with the unsubscribe link in an alert email. Set Emails to On to get them again.</p>
+                  </Notice>
+                )}
                 {view.emails && (
                   <Field
                     label="Less urgent alerts"
