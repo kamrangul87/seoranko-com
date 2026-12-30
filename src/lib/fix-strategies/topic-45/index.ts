@@ -3,6 +3,7 @@ export {
   rejectedGoogleDepthThreshold,
   rejectedDepthPreventsIndexing,
 } from './detect'
+export { MAX_NORMAL_CLICK_DEPTH, isDepthPage, isReportableDepth } from './reportable'
 export type {
   DetectTopic45Options,
   DetectTopic45Result,

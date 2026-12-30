@@ -1,7 +1,9 @@
 /**
  * Topic 45 — crawl depth (architecture metric, not a defect).
  *
- * NO depth threshold attributed to Google (N10). Report depth + shortest path.
+ * NO depth threshold attributed to Google (N10). Pages beyond the product's own
+ * threshold (reportable.ts) are reported with depth + shortest path; the depth
+ * of every other page only counts towards the distribution.
  * No severity on any depth value. Non-crawlable links do not reduce depth.
  * Orphans → depth undefined (topic 43). client_only → report honestly.
  */
@@ -11,6 +13,7 @@ import {
   type InternalLinkGraph,
   type BuildLinkGraphOptions,
 } from '@/lib/fix-strategies/shared/internal-link-graph'
+import { isDepthPage, isReportableDepth } from './reportable'
 import { FIX_STRATEGY_PRODUCT_DECISIONS } from '@/lib/fix-strategies/product-decisions'
 
 export type Topic45Verdict =
@@ -51,10 +54,11 @@ export type DetectTopic45Options = {
   /** URLs known to be reached only through pagination archives. */
   paginationPatternUrls?: string[]
   /**
-   * Normalized URLs the crawl attempted. When given, depth is reported only
-   * for these: a linked URL the crawl never fetched (cart / filter / sort
-   * parameters) is not a page of the site's architecture (28 Dec: 1,104
-   * depth rows for a 167-page crawl).
+   * Normalized URLs of the HTML pages the crawl read. When given, depth is
+   * reported only for these, so the count can't exceed the pages crawled: a
+   * linked URL that was never fetched (filter / sort parameters), a file or a
+   * redirect is not a page of the site's architecture (28 Dec: 1,104 depth
+   * rows for a 167-page crawl; 30 Dec: 236, with .webp files).
    */
   measuredUrls?: ReadonlySet<string>
 }
@@ -119,6 +123,7 @@ export function detectCrawlDepth(
   for (const node of graph.nodes) {
     if (node.urlNormalized === graph.homepageNormalized) continue
     if (options.measuredUrls && !options.measuredUrls.has(node.urlNormalized)) continue
+    if (!isDepthPage(node.urlNormalized)) continue
 
     if (node.depth == null) {
       findings.push({
@@ -140,6 +145,8 @@ export function detectCrawlDepth(
     const key = String(node.depth)
     depthDistribution[key] = (depthDistribution[key] ?? 0) + 1
 
+    if (!isReportableDepth(node.depth)) continue
+
     const pathStr = (node.shortestPath ?? []).join(' → ')
     const baseDetail = `Click depth ${node.depth} from homepage (assumed root ${graph.homepageNormalized}). Shortest path: ${pathStr}. Architecture metric only — not a Google threshold.`
 
@@ -159,7 +166,7 @@ export function detectCrawlDepth(
       continue
     }
 
-    // Always report as metric when depth >= 1; no severity ever
+    // Reported as a metric; no severity ever.
     metrics.push({
       kind: 'internal-links/crawl-depth',
       verdict: 'metric-click-depth',

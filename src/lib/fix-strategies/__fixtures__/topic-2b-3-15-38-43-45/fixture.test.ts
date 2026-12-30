@@ -646,8 +646,8 @@ describe('topics 43 + 45 — link graph / depth / client_only', () => {
         status: 200,
       },
     ]
-    // Connect paginated via long chain for pattern label — just give it depth 2
-    pages[0]!.html = htmlWithLinks([chain[0]!, ORIGIN + '/p1'])
+    // Connect paginated via long chain for pattern label — deeper than the reporting threshold
+    pages[5]!.html = htmlWithLinks([chain[5]!, ORIGIN + '/p1'])
     pages.push({
       url: ORIGIN + '/p1',
       html: htmlWithLinks([ORIGIN + '/paginated']),
@@ -667,7 +667,7 @@ describe('topics 43 + 45 — link graph / depth / client_only', () => {
           status: 200,
         },
       ],
-      renderedEdges: [{ fromUrl: home, toUrl: ORIGIN + '/render-deep' }],
+      renderedEdges: [{ fromUrl: chain[4]!, toUrl: ORIGIN + '/render-deep' }],
     })
 
     const r45 = detectCrawlDepth({
@@ -675,10 +675,12 @@ describe('topics 43 + 45 — link graph / depth / client_only', () => {
       paginationPatternUrls: [ORIGIN + '/paginated'],
     })
 
-    const depth2 = r45.metrics.find((m) => m.pageUrl === chain[1])
-    expect(depth2?.depth).toBe(2)
-    expect(depth2?.severity).toBeNull()
-    expect(depth2?.shortestPath?.[0]).toBe(home)
+    // Up to 4 clicks is normal and never reported.
+    expect(r45.metrics.find((m) => m.pageUrl === chain[3])).toBeUndefined()
+    const depth5 = r45.metrics.find((m) => m.pageUrl === chain[4])
+    expect(depth5?.depth).toBe(5)
+    expect(depth5?.severity).toBeNull()
+    expect(depth5?.shortestPath?.[0]).toBe(home)
 
     const depth7 = r45.metrics.find((m) => m.pageUrl === chain[6])
     expect(depth7?.depth).toBe(7)
@@ -709,7 +711,7 @@ describe('topics 43 + 45 — link graph / depth / client_only', () => {
       ),
     ).toBe(true)
 
-    expect(PD.clickDepthReportingThreshold).toBeNull()
+    expect(PD.clickDepthReportingThreshold).toBe(4)
   })
 
   it('client_only graph reported for 43 and 45 — no false orphans', () => {
