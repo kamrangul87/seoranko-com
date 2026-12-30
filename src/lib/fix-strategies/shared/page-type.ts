@@ -22,6 +22,8 @@ export type PageType =
   | 'article'
   | 'legal'
   | 'contact'
+  /** Cart, checkout, account, delivery, FAQ, about: never an article. */
+  | 'service'
   | 'other'
 
 export type PageTypeResult = {
@@ -40,6 +42,11 @@ const LEGAL_PATH =
 const LEGAL_TITLE =
   /\b(privacy policy|cookie policy|cookies policy|terms (and|&) conditions|terms of (service|use)|refund policy|returns? policy|shipping policy|delivery policy|legal notice|imprint|disclaimer)\b/i
 const CONTACT_PATH = /(^|\/)(contact|contact-us|contactus|get-in-touch)(\/|\.html?$|$)/i
+const SHOP_UTILITY_PATH =
+  /(^|\/)(cart|basket|bag|checkout|order-received|order-pay|account|my-account|myaccount|customer|login|log-in|sign-in|register|wishlist|track-order|order-tracking|compare)(\/|\.html?$|$)/i
+/** Service information at the site's top level: /delivery-assembly/, /faq, /size-guide/. */
+const SERVICE_PATH =
+  /^\/(?:pages\/|info\/|help\/)?(?:(?:delivery|shipping|postage|assembly|installation|warranty|guarantee|payment|finance|faqs?|help|support|customer-service|about|about-us|showroom|size-guide|sizing|track|store-locator|stores)(?:-(?:and-)?(?:information|info|details|options|policy|charges|costs?|times?|returns?|delivery|shipping|assembly|installation|collection|methods|us|locator))*)(?:\.html?)?\/?$/i
 const PRODUCT_PATH = /(^|\/)(product|products|item|p)\/[^/]+/i
 const CATEGORY_PATH =
   /(^|\/)(product-category|product-tag|collections?|category|categories|shop|store|catalog|catalogue|department)(\/|$)/i
@@ -48,6 +55,23 @@ const DATED_PATH = /\/(19|20)\d{2}\/(0?[1-9]|1[0-2])\/[^/]+/
 
 function bodyClass(html: string): string {
   return html.match(/<body\b[^>]*\bclass=["']([^"']*)["']/i)?.[1] ?? ''
+}
+
+/**
+ * Whole class names. A word-boundary match read the theme class
+ * `ast-single-post`, which this theme puts on every page, as `single-post`.
+ */
+function hasClass(classes: ReadonlySet<string>, ...names: string[]): boolean {
+  return names.some((n) => classes.has(n))
+}
+
+/**
+ * True when the URL alone says the page can't be an article: shop utility,
+ * legal, contact or service information.
+ */
+export function isNeverArticleUrl(url: string): boolean {
+  const path = pathOf(url)
+  return [SHOP_UTILITY_PATH, SERVICE_PATH, LEGAL_PATH, CONTACT_PATH].some((re) => re.test(path))
 }
 
 function metaProperty(html: string, prop: string): string | null {
@@ -102,7 +126,7 @@ export function detectPageType(input: {
 }): PageTypeResult {
   const html = input.html ?? ''
   const path = pathOf(input.url)
-  const cls = bodyClass(html)
+  const cls = new Set(bodyClass(html).split(/\s+/).filter(Boolean))
   const types = schemaTypes(input.extraction)
   const ogType = (metaProperty(html, 'og:type') ?? '').toLowerCase()
   const shopify = shopifyPageType(html)
@@ -113,10 +137,17 @@ export function detectPageType(input: {
     return { type: 'home', signals: ['path:/'] }
   }
 
+  // Shop utility and service pages before everything a theme or SEO plugin
+  // adds to every page. The platform's own body classes cover translated URLs.
+  if (hasClass(cls, 'woocommerce-cart', 'woocommerce-checkout', 'woocommerce-account', 'woocommerce-order-received')) {
+    return { type: 'service', signals: ['woocommerce:utility-page'] }
+  }
+  if (SHOP_UTILITY_PATH.test(path) || SERVICE_PATH.test(path)) return { type: 'service', signals: [`path:${path}`] }
+
   // Legal and contact before article: CMS pages are often wrapped in
   // <article> and tagged og:type=article by SEO plugins.
   if (LEGAL_PATH.test(path)) return { type: 'legal', signals: [`path:${path}`] }
-  if (/\bpage-template-legal\b|\bprivacy-policy\b/.test(cls)) {
+  if (hasClass(cls, 'page-template-legal', 'privacy-policy')) {
     return { type: 'legal', signals: ['body-class'] }
   }
   if (LEGAL_TITLE.test(title)) return { type: 'legal', signals: ['title'] }
@@ -125,7 +156,7 @@ export function detectPageType(input: {
 
   // Product — platform markers, then schema / OG, then URL.
   const productSignals: string[] = []
-  if (/\bsingle-product\b/.test(cls)) productSignals.push('woocommerce:single-product')
+  if (hasClass(cls, 'single-product')) productSignals.push('woocommerce:single-product')
   if (shopify === 'product') productSignals.push('shopify:pageType=product')
   if (types.some((t) => PRODUCT_TYPES.test(t))) productSignals.push('schema:Product')
   if (ogType === 'product' || ogType === 'product.item' || ogType === 'og:product') {
@@ -139,7 +170,7 @@ export function detectPageType(input: {
 
   // Category / listing.
   const categorySignals: string[] = []
-  if (/\btax-product_cat\b|\btax-product_tag\b|\bpost-type-archive-product\b|\bwoocommerce-shop\b/.test(cls)) {
+  if (hasClass(cls, 'tax-product_cat', 'tax-product_tag', 'post-type-archive-product', 'woocommerce-shop')) {
     categorySignals.push('woocommerce:archive')
   }
   if (shopify === 'collection' || shopify === 'collections') categorySignals.push(`shopify:pageType=${shopify}`)
@@ -150,13 +181,18 @@ export function detectPageType(input: {
   const articleSignals: string[] = []
   if (types.some((t) => ARTICLE_TYPES.test(t))) articleSignals.push('schema:Article')
   if (metaProperty(html, 'article:published_time')) articleSignals.push('article:published_time')
-  if (/\bsingle-post\b|\bpost-template-default\b/.test(cls)) articleSignals.push('wordpress:single-post')
+  if (hasClass(cls, 'single-post', 'post-template-default')) articleSignals.push('wordpress:single-post')
   if (shopify === 'article') articleSignals.push('shopify:pageType=article')
   if (
     /\brel=["']author["']|\bclass=["'][^"']*\b(byline|author-name|entry-author|post-author)\b/i.test(html) &&
     /<time\b[^>]*datetime=/i.test(html)
   ) {
     articleSignals.push('byline+date')
+  }
+  // WordPress marks a static page with `page` + `page-id-…`: never a post,
+  // unless the page itself says it is an article.
+  if (hasClass(cls, 'page') && Array.from(cls).some((c) => /^page-id-\d+$/.test(c)) && !articleSignals.includes('schema:Article')) {
+    return { type: 'other', signals: ['wordpress:page'] }
   }
   if (articleSignals.length > 0) return { type: 'article', signals: articleSignals }
 
