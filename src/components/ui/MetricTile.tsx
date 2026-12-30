@@ -26,9 +26,11 @@ export function MetricTile({
   )
 }
 
-export function MetricRow({ children }: { children: ReactNode }) {
+export function MetricRow({ children, tiles = 4 }: { children: ReactNode; tiles?: 2 | 4 }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line xl:grid-cols-4">
+    <dl
+      className={`grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line ${tiles === 4 ? 'xl:grid-cols-4' : ''}`}
+    >
       {children}
     </dl>
   )

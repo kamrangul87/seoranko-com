@@ -1,3 +1,4 @@
+import type { ReadableView } from '@/lib/crawl-render/readability'
 import type { Evidence, Incident, Severity } from './types'
 
 export type IncidentView = {
@@ -37,4 +38,6 @@ export type MonitorView = {
   recent: IncidentView[]
   homepage: string
   watched: string[]
+  /** The key pages without and with JavaScript; null = no finished crawl yet. */
+  readable: ReadableView | null
 }

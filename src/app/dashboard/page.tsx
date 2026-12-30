@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { EmailAlertsOff } from '@/components/EmailAlertsOff'
+import { ReadableByCrawlers } from '@/components/ReadableByCrawlers'
 import { MonitorAlerts, useMonitor } from '@/components/MonitorAlerts'
 import { ButtonLink, Button, TextLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -281,6 +282,8 @@ function Overview({ siteId, domain }: { siteId: string; domain: string }) {
           </section>
         </div>
       )}
+
+      {crawl?.status && monitor.view && <ReadableByCrawlers view={monitor.view} />}
     </PageBody>
   )
 }
